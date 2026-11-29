@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://dpad.sh/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/alternatives/lazydocker/</loc>
@@ -42,7 +42,7 @@
   </url>
   <url>
     <loc>https://dpad.sh/docs/docker-stats/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/edit-compose-file/</loc>
@@ -54,7 +54,7 @@
   </url>
   <url>
     <loc>https://dpad.sh/docs/getting-started/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/keys/</loc>
