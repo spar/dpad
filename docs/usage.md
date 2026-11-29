@@ -84,16 +84,25 @@ the mouse to the terminal entirely, set `mouse: false` in the
 
 ## Containers
 
+Each row shows the container ID, its name, CPU and memory graphs, its state,
+its uptime, ports and image. A dot before the name shows health for a
+container with a healthcheck: green when healthy, yellow while starting, red
+when unhealthy; there is no dot without a healthcheck. UPTIME shows how long a
+running or paused container has been up, such as `4d 3h`, and how long ago a
+stopped one exited. Exact times come from inspecting each container once, and
+again after an event for it; until then UPTIME rounds as `docker ps` does
+(`4d`).
+
 ### Live CPU and memory
 
-Running containers show a CPU graph with the latest percentage and their memory
-use, updated every second, and the status line adds the totals. The values come
+Running containers show a CPU graph and a memory graph with the latest values,
+updated every second, and the status line adds the totals. The values come
 from the same stats stream as the Stats tab, which starts the first time either
 tab is shown, so opening Containers adds no requests beyond what Stats makes.
 On a remote daemon that is one stream per running container.
 
-`o` → CPU graph cycles the style, and the choice is saved as `cpuGraph:` in the
-[config file](#custom-commands):
+`o` → CPU graph cycles the style of both graphs, and the choice is saved as
+`cpuGraph:` in the [config file](#custom-commands):
 
 | Style | Draws |
 |---|---|
@@ -106,6 +115,12 @@ The graph uses a square-root scale, so 2% is visible next to 40%. Under 0.5% a
 second draws as idle (a dim baseline or dot), and anything above 100% (more
 than one core) fills the cell. Colors follow the theme's usage roles, like the
 Stats bars.
+
+The memory graph is a share of the container's memory limit, or of the host's
+memory when it has none, on the same square-root scale and colors, so a
+container close to its limit fills up and turns red. Any memory in use draws
+at least the lowest level. Below 110 columns both graphs narrow to 7 cells so
+state and uptime still fit at 80 columns.
 
 ### Host panel and System screen
 
@@ -732,7 +747,7 @@ least useful columns are hidden:
 
 | Tab | Hidden first |
 |---|---|
-| Containers | container ID, then image; with a CPU graph on, then state, health, memory and CPU |
+| Containers | container ID, then image, then ports; with a CPU graph on, then memory and CPU |
 | Images | image ID, then created |
 | Stats | disk I/O, memory bar, PIDS, CPU bar, network, memory usage |
 

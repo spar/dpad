@@ -384,3 +384,57 @@ func TestStatusLineBoldsNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestUptimeShowsTwoUnits(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		45 * time.Second:               "45s",
+		12*time.Minute + 5*time.Second: "12m",
+		2*time.Hour + 14*time.Minute:   "2h 14m",
+		4*24*time.Hour + 3*time.Hour:   "4d 3h",
+		-time.Second:                   "0s",
+	} {
+		if got := Uptime(d); got != want {
+			t.Errorf("Uptime(%v) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+func TestStatusAgeShortensDockerStatus(t *testing.T) {
+	for status, want := range map[string]string{
+		"Up 4 days (healthy)":       "4d",
+		"Up About an hour":          "1h",
+		"Up Less than a second":     "0s",
+		"Up 2 weeks (Paused)":       "2w",
+		"Exited (0) 53 minutes ago": "53m ago",
+		"Exited (137) 3 months ago": "3mo ago",
+		"Created":                   "Created",
+	} {
+		if got := StatusAge(status); got != want {
+			t.Errorf("StatusAge(%q) = %q, want %q", status, got, want)
+		}
+	}
+}
+
+func TestContainerViewRowUsesInspectTimes(t *testing.T) {
+	now := time.Unix(1_000_000, 0)
+	running := container.Summary{ID: "abc", Names: []string{"/web"}, State: container.StateRunning, Status: "Up 4 days (healthy)",
+		Health: &container.HealthSummary{Status: container.Healthy}}
+	row := ContainerViewRow(running, now.Add(-(4*24+3)*time.Hour), time.Time{}, now)
+	if got := ansi.Strip(row[3]); got != "4d 3h" {
+		t.Errorf("uptime = %q, want 4d 3h", got)
+	}
+	if got := ansi.Strip(row[1]); got != "● web" {
+		t.Errorf("name = %q, want a health dot before it", got)
+	}
+	if got := ansi.Strip(ContainerViewRow(running, time.Time{}, time.Time{}, now)[3]); got != "4d" {
+		t.Errorf("uptime without inspect = %q, want 4d", got)
+	}
+	exited := container.Summary{ID: "abc", Names: []string{"/job"}, State: container.StateExited, Status: "Exited (1) 2 hours ago"}
+	row = ContainerViewRow(exited, now.Add(-3*time.Hour), now.Add(-2*time.Hour-5*time.Minute), now)
+	if got := ansi.Strip(row[3]); got != "2h 5m ago" {
+		t.Errorf("exited uptime = %q, want 2h 5m ago", got)
+	}
+	if got := ansi.Strip(row[1]); got != "  job" {
+		t.Errorf("name without a healthcheck = %q, want a blank dot", got)
+	}
+}

@@ -3,7 +3,7 @@ title: docker stats, sorted and readable: per-second rates and history
 heading: Readable docker stats
 nav: Docker stats
 description: Sort docker stats by CPU or memory, see network and disk as per-second rates, and get two-minute sparklines and Compose project totals with dpad.
-updated: 2026-11-28
+updated: 2026-11-29
 order: 4
 related: /docs/compose-logs/, /docs/events/, /docs/remote-docker-ssh/
 -->
@@ -54,7 +54,7 @@ related: /docs/compose-logs/, /docs/events/, /docs/remote-docker-ssh/
 <h3>How rates are measured</h3>
 <p>Rates come from the daemon's own timestamps and counter differences between samples, not totals divided by uptime. The first sample of a container, a counter reset, or a gap of more than ten seconds shows <code>—</code> until there is a new baseline. An idle container shows <code>0B/s</code>.</p>
 
-<h2>The Containers tab shows CPU too</h2>
-<p>You don't need the Stats tab for a quick look: every running container on the Containers tab has a small CPU graph and its memory, from the same stream. Press <kbd>o</kbd> and choose CPU graph to switch between a braille graph, bars, a single meter, or off.</p>
+<h2>The Containers tab shows CPU and memory too</h2>
+<p>You don't need the Stats tab for a quick look: every running container on the Containers tab has a small CPU graph and a memory graph, from the same stream. The memory graph is a share of the container's memory limit (or the host's memory when it has none), so one close to its limit fills up and turns red. Press <kbd>o</kbd> and choose CPU graph to switch both between a braille graph, bars, a single meter, or off.</p>
 
 <p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#stats">Stats</a> and <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#live-cpu-and-memory">Live CPU and memory</a>.</p>

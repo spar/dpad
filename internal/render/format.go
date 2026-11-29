@@ -34,6 +34,46 @@ func Ago(unix int64) string {
 	return units.HumanDuration(time.Since(time.Unix(unix, 0))) + " ago"
 }
 
+// Uptime formats a duration as its two largest units, such as "4d 3h",
+// "2h 14m" or "12m".
+func Uptime(d time.Duration) string {
+	d = max(d, 0)
+	days, h, m := int(d.Hours())/24, int(d.Hours())%24, int(d.Minutes())%60
+	switch {
+	case days > 0:
+		return fmt.Sprintf("%dd %dh", days, h)
+	case h > 0:
+		return fmt.Sprintf("%dh %dm", h, m)
+	case m > 0:
+		return fmt.Sprintf("%dm", m)
+	}
+	return fmt.Sprintf("%ds", int(d.Seconds()))
+}
+
+var statusAgeRe = regexp.MustCompile(`^(?:Up|Exited \(-?\d+\)) (Less than a second|About a minute|About an hour|(\d+) (second|minute|hour|day|week|month|year)s?)( ago)?`)
+
+// StatusAge shortens the age in docker's status text the way Uptime writes
+// it: "Up 4 days (healthy)" is "4d", "Exited (0) 53 minutes ago" is "53m ago".
+// Other text, such as "Created", is returned as is.
+func StatusAge(status string) string {
+	m := statusAgeRe.FindStringSubmatch(status)
+	if m == nil {
+		return status
+	}
+	var age string
+	switch m[1] {
+	case "Less than a second":
+		age = "0s"
+	case "About a minute":
+		age = "1m"
+	case "About an hour":
+		age = "1h"
+	default:
+		age = m[2] + map[string]string{"second": "s", "minute": "m", "hour": "h", "day": "d", "week": "w", "month": "mo", "year": "y"}[m[3]]
+	}
+	return age + m[4]
+}
+
 var exitRe = regexp.MustCompile(`Exited \((-?\d+)\)`)
 
 // ExitCode extracts the exit code from a status string like "Exited (1) 2 hours ago".
