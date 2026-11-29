@@ -26,7 +26,7 @@ func TestStatsHistoryRecentFillsLoneMissingSeconds(t *testing.T) {
 	}{{1000, 10}, {1002, 30}, {1003, 40}, {1006, 50}, {1008, 60}} {
 		h.add(docker.Stats{CPUPercent: s.cpu}, time.Unix(s.at, 0), received)
 	}
-	cpu, present := h.recent(1009, 10)
+	cpu, _, present := h.recent(1009, 10)
 	wantPresent := []bool{true, true, true, true, false, false, true, true, true, true}
 	wantCPU := []float64{10, 10, 30, 40, 0, 0, 50, 50, 60, 60}
 	for i := range cpu {
@@ -99,7 +99,7 @@ func TestContainersUsageFitsEightyColumns(t *testing.T) {
 	stats.history["a"].add(stats.data["a"], time.Now(), time.Now())
 	v.rowCache = nil
 	view := ansi.Strip(v.View())
-	for _, want := range []string{"NAME", "STATUS", "CPU", "MEM", "PORTS", "38.4%", "5.8G", "11434/tcp"} {
+	for _, want := range []string{"NAME", "CPU", "MEM", "STATE", "UPTIME", "38.4%", "5.8G", "34h"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("80 columns lack %q:\n%s", want, view)
 		}
@@ -155,5 +155,57 @@ func TestUnknownCPUGraphFallsBackAndReports(t *testing.T) {
 	a.configure(config.Config{CPUGraph: "sparkles"}, nil)
 	if a.containers().graph != defaultCPUGraph || !a.flashErr || !strings.Contains(a.flash, "sparkles") {
 		t.Fatalf("graph %q, flash %q", a.containers().graph, a.flash)
+	}
+}
+
+func TestContainersShowUptimeFromInspect(t *testing.T) {
+	started := time.Now().Add(-(4*24 + 3) * time.Hour).Add(-time.Minute)
+	client := &fakeClient{inspect: container.InspectResponse{State: &container.State{
+		StartedAt: started.Format(time.RFC3339Nano), FinishedAt: "0001-01-01T00:00:00Z",
+	}}}
+	v := NewContainersView(context.Background(), client)
+	v.SetSize(140, 10)
+	cmd := v.Update(containersMsg{items: []container.Summary{
+		{ID: "a", Names: []string{"/web"}, Image: "nginx", State: container.StateRunning, Status: "Up 4 days"},
+		{ID: "b", Names: []string{"/new"}, Image: "nginx", State: container.StateCreated, Status: "Created"},
+	}})
+	if view := ansi.Strip(v.View()); !strings.Contains(view, "4d ") || strings.Contains(view, "4d 3h") {
+		t.Fatalf("before inspect the uptime should come from the status text:\n%s", view)
+	}
+	if cmd == nil {
+		t.Fatal("no inspect started")
+	}
+	v.Update(cmd())
+	if got := client.actions; len(got) != 1 || got[0] != "inspect a" {
+		t.Errorf("inspected %v, want only the running container", got)
+	}
+	if view := ansi.Strip(v.View()); !strings.Contains(view, "4d 3h") {
+		t.Errorf("uptime not from inspect:\n%s", view)
+	}
+
+	v.Update(eventsBatchMsg{updates: []docker.EventUpdate{{Event: docker.ContainerEvent{ID: "a", Action: "restart"}}}})
+	if _, ok := v.times["a"]; ok {
+		t.Error("an event should drop the container's cached start time")
+	}
+}
+
+func TestContainersGraphsNarrowBelowOneHundredTenColumns(t *testing.T) {
+	ctx := context.Background()
+	stats := NewStatsView(ctx, &fakeClient{}, sortx.CPU, false)
+	v := NewContainersView(ctx, &fakeClient{})
+	v.usage = stats
+	v.setGraph(render.GraphBars)
+	stats.data["a"] = docker.Stats{ID: "a", CPUPercent: 10, MemUsage: 10 << 20, MemLimit: 64 << 20}
+	stats.history["a"] = &statsHistory{}
+	stats.history["a"].add(stats.data["a"], time.Now(), time.Now())
+	for _, tc := range []struct{ width, graph int }{{150, render.GraphWidth}, {80, render.NarrowGraphWidth}} {
+		v.SetSize(tc.width, 10)
+		cpu, mem := v.usageCells("a", time.Now())
+		if w := ansi.StringWidth(cpu); w != tc.graph+7 {
+			t.Errorf("%d columns: CPU cell is %d wide, want %d", tc.width, w, tc.graph+7)
+		}
+		if w := ansi.StringWidth(mem); w != tc.graph+6 {
+			t.Errorf("%d columns: MEM cell is %d wide, want %d", tc.width, w, tc.graph+6)
+		}
 	}
 }
