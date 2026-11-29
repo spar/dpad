@@ -88,6 +88,38 @@ func TestUnusedBuildCacheSkipsInUseAndPutsLargestFirst(t *testing.T) {
 	}
 }
 
+func TestSystemPruneTargetsFollowDockerSystemPruneAll(t *testing.T) {
+	containers := []container.Summary{
+		{ID: "web", Names: []string{"/web"}, State: container.StateRunning, ImageID: "nginx",
+			NetworkSettings: &container.NetworkSettingsSummary{Networks: map[string]*network.EndpointSettings{"front": {}}}},
+		{ID: "job", Names: []string{"/job"}, State: container.StateExited, ImageID: "batch",
+			NetworkSettings: &container.NetworkSettingsSummary{Networks: map[string]*network.EndpointSettings{"jobs": {}}}},
+	}
+	networks := []network.Summary{
+		{Network: network.Network{ID: "n1", Name: "front"}},
+		{Network: network.Network{ID: "n2", Name: "jobs"}},
+		{Network: network.Network{ID: "n3", Name: "bridge"}},
+	}
+	images := []image.Summary{
+		{ID: "nginx", RepoTags: []string{"nginx:1"}, Created: 3},
+		{ID: "batch", RepoTags: []string{"batch:1"}, Created: 2},
+		{ID: "dangling", Created: 1},
+	}
+	records := []build.CacheRecord{{ID: "r1", Size: 4}, {ID: "busy", InUse: true}}
+	got := SystemPruneTargets(containers, networks, images, records)
+	// The stopped container goes first, so its network and image go too.
+	if !slices.Equal(ids(got), []string{"job", "n2", "batch", "dangling", "r1"}) {
+		t.Fatal(ids(got))
+	}
+	kinds := []PruneKind{}
+	for _, t := range got {
+		kinds = append(kinds, t.Kind)
+	}
+	if !slices.Equal(kinds, []PruneKind{PruneContainers, PruneNetworks, PruneImages, PruneImages, PruneBuildCache}) {
+		t.Fatal(kinds)
+	}
+}
+
 type pruneEngine struct {
 	engine
 	removed []string

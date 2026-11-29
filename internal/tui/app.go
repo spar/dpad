@@ -856,7 +856,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"e", "open a shell in the selected container (choose executable, enter to open)"},
 		{"S / x / R", "start (or unpause) / stop / restart selected container"},
 		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},
-		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache"},
+		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
 		{"C", "choose a color theme, previewed as you move"},
 		{"o", "settings: theme, Docker context, editor, mouse, config file location"},
 		{"I", "system: the daemon's host, engine versions, usage and docker system df"},

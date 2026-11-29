@@ -119,6 +119,48 @@ func TestPruneBuildCacheMarksWhatTheDaemonRemoved(t *testing.T) {
 	}
 }
 
+func TestSystemPruneRemovesKindsInOrderAndSaysWhatGoes(t *testing.T) {
+	f := &fakeClient{
+		pruneTargets: map[docker.PruneKind][]docker.PruneTarget{docker.PruneSystem: {
+			{Kind: docker.PruneContainers, ID: "c1", Name: "job", Size: -1},
+			{Kind: docker.PruneContainers, ID: "c2", Name: "old", Size: -1},
+			{Kind: docker.PruneNetworks, ID: "n1", Name: "jobs", Size: -1},
+			{Kind: docker.PruneImages, ID: "i1", Name: "batch:1", Tags: []string{"batch:1"}, Size: 2048},
+			{Kind: docker.PruneBuildCache, ID: "r1", Name: "r1", Size: 10},
+		}},
+		buildCacheDeleted: []string{"r1"},
+	}
+	v, load := newPruneView(t.Context(), f, docker.PruneContainers, 160, 20)
+	defer v.Close()
+	v.Update(load())
+	v.Update(v.HandleKey("shift+tab")())
+	if v.kind != docker.PruneSystem || v.HandleKey("a") != nil {
+		t.Fatalf("shift+tab from containers should reach system with no all toggle, got %s", v.kind)
+	}
+	view := ansi.Strip(v.View() + v.Footer())
+	for _, want := range []string{"y remove 5", "prune system · 2 containers · 1 network · 1 image · 1 cache record · 2.06kB", "Unused tagged images go too; volumes are kept.", "TYPE", "container", "network", "image", "build cache"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("missing %q:\n%s", want, view)
+		}
+	}
+	finishPrune(t, v, v.Update(v.HandleKey("y")()))
+	removals := f.actions[len(f.actions)-5:]
+	if got := slices.Sorted(slices.Values(removals[:2])); !slices.Equal(got, []string{"prune containers c1", "prune containers c2"}) {
+		t.Fatal(f.actions)
+	}
+	if !slices.Equal(removals[2:], []string{"prune networks n1", "prune images i1", "prune build cache "}) {
+		t.Fatal(f.actions)
+	}
+	for _, r := range v.items {
+		if r.status != "removed" {
+			t.Fatalf("rows %+v", v.items)
+		}
+	}
+	if v.stage != "done" || !strings.Contains(v.note, "Build cache: Reclaimed 1.02kB") {
+		t.Fatalf("stage %s note %q", v.stage, v.note)
+	}
+}
+
 func TestPruneIsNotOfferedOnEvents(t *testing.T) {
 	a := newTestApp()
 	a.client = &fakeClient{}
