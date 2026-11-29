@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -49,8 +50,11 @@ func newPruneView(ctx context.Context, c dockerClient, kind docker.PruneKind, wi
 			status = render.Error.Render(status)
 		}
 		cells := []string{r.target.Name, r.target.Detail, size, status}
-		if len(v.columns) == 3 {
+		if !slices.ContainsFunc(v.columns, func(c render.Column) bool { return c.Header == "SIZE" }) {
 			cells = slices.Delete(cells, 2, 3)
+		}
+		if v.kind == docker.PruneSystem {
+			cells = slices.Insert(cells, 0, systemKindLabel(r.target.Kind))
 		}
 		return []row{{key: r.target.ID, cells: cells}}
 	}
@@ -60,6 +64,43 @@ func newPruneView(ctx context.Context, c dockerClient, kind docker.PruneKind, wi
 }
 
 func pruneTargetID(t docker.PruneTarget) string { return t.ID }
+
+func systemKindLabel(k docker.PruneKind) string {
+	if k == docker.PruneContainers {
+		return "container"
+	}
+	return strings.TrimSuffix(string(k), "s")
+}
+
+// systemCounts counts a system prune's targets by kind for the title, so the
+// confirmation says what y removes.
+func systemCounts(targets []docker.PruneTarget) string {
+	parts := []string{}
+	for _, k := range []docker.PruneKind{docker.PruneContainers, docker.PruneNetworks, docker.PruneImages, docker.PruneBuildCache} {
+		n := 0
+		for _, t := range targets {
+			if t.Kind == k {
+				n++
+			}
+		}
+		if n > 0 {
+			noun := map[docker.PruneKind]string{
+				docker.PruneContainers: "container",
+				docker.PruneNetworks:   "network",
+				docker.PruneImages:     "image",
+				docker.PruneBuildCache: "cache record",
+			}[k]
+			if n > 1 {
+				noun += "s"
+			}
+			parts = append(parts, fmt.Sprintf("%d %s", n, noun))
+		}
+	}
+	if len(parts) == 0 {
+		return "nothing to remove"
+	}
+	return strings.Join(parts, " · ")
+}
 
 // allLabel names what the "a" toggle adds, for kinds that have one.
 func (v *pruneView) allLabel() string {
@@ -95,9 +136,12 @@ func (v *pruneView) Update(msg tea.Msg) tea.Cmd {
 		same := slices.EqualFunc(v.targets, msg.targets, func(a, b docker.PruneTarget) bool {
 			return a.ID == b.ID && slices.Equal(a.Tags, b.Tags)
 		})
-		v.columns = []render.Column{{Header: "NAME", Max: 40}, {Header: "DETAILS", Max: 60}, {Header: "RESULT"}}
+		v.columns = []render.Column{{Header: "NAME", Max: 40}, {Header: "DETAILS", Max: 60, Min: 10}, {Header: "RESULT"}}
 		if slices.ContainsFunc(msg.targets, func(t docker.PruneTarget) bool { return t.Size >= 0 }) {
 			v.columns = slices.Insert(v.columns, 2, render.Column{Header: "SIZE", Align: render.Right})
+		}
+		if v.kind == docker.PruneSystem {
+			v.columns = slices.Insert(v.columns, 0, render.Column{Header: "TYPE"})
 		}
 		v.showTargets(msg.targets)
 		if !msg.checking || !same {
@@ -136,6 +180,9 @@ const pruneUnknownHint = "it may have been removed, refresh to check"
 // their parents, and four at a time otherwise. Build cache is pruned in one
 // request; an empty-ID result carries a note for the view.
 func runPrune(ctx, viewCtx context.Context, c dockerClient, kind docker.PruneKind, targets []docker.PruneTarget) <-chan projectResult {
+	if kind == docker.PruneSystem {
+		return runSystemPrune(ctx, viewCtx, c, targets)
+	}
 	if kind != docker.PruneBuildCache {
 		workers := projectWorkers
 		if kind == docker.PruneImages {
@@ -184,6 +231,44 @@ func runPrune(ctx, viewCtx context.Context, c dockerClient, kind docker.PruneKin
 			note += fmt.Sprintf(" %d records created after the preview were also removed.", extra)
 		}
 		send(projectResult{"", "", note})
+	}()
+	return out
+}
+
+// runSystemPrune prunes each kind in turn, in the order docker system prune
+// uses, so the containers go before the networks and images they held.
+func runSystemPrune(ctx, viewCtx context.Context, c dockerClient, targets []docker.PruneTarget) <-chan projectResult {
+	out := make(chan projectResult, 64)
+	send := func(r projectResult) {
+		select {
+		case out <- r:
+		case <-viewCtx.Done():
+		}
+	}
+	go func() {
+		defer close(out)
+		note := "Finished. Return to the list to see what remains, or press tab to prune something else."
+		for _, kind := range []docker.PruneKind{docker.PruneContainers, docker.PruneNetworks, docker.PruneImages, docker.PruneBuildCache} {
+			phase := slices.DeleteFunc(slices.Clone(targets), func(t docker.PruneTarget) bool { return t.Kind != kind })
+			if len(phase) == 0 {
+				continue
+			}
+			if ctx.Err() != nil {
+				for _, t := range phase {
+					send(projectResult{t.ID, "cancelled", "Not started"})
+				}
+				continue
+			}
+			for r := range runPrune(ctx, viewCtx, c, kind, phase) {
+				switch {
+				case r.id != "":
+					send(r)
+				case kind == docker.PruneBuildCache:
+					note = "Finished. Build cache: " + strings.TrimPrefix(r.detail, "Finished. ")
+				}
+			}
+		}
+		send(projectResult{detail: note})
 	}()
 	return out
 }
@@ -240,6 +325,9 @@ func (v *pruneView) View() string {
 		}
 	}
 	title := fmt.Sprintf("prune %s · %d to remove", v.kind, len(v.targets))
+	if v.kind == docker.PruneSystem {
+		title = "prune system · " + systemCounts(v.targets)
+	}
 	if known {
 		title += " · " + render.Size(size)
 	}
@@ -261,6 +349,7 @@ func (v *pruneView) View() string {
 			docker.PruneVolumes:    "Anonymous volumes no container mounts.",
 			docker.PruneNetworks:   "User-defined networks no container uses.",
 			docker.PruneBuildCache: "Build cache records not in use by a running build.",
+			docker.PruneSystem:     "Same as docker system prune -a. Unused tagged images go too; volumes are kept.",
 		}[v.kind]
 		if v.all {
 			note = map[docker.PruneKind]string{

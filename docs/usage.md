@@ -12,7 +12,7 @@ overview, installation and screenshots, see the [README](../README.md).
 - [Events](#events)
 - [Volumes](#volumes)
 - [Networks](#networks)
-- [Prune](#prune): stopped containers, unused images, volumes, networks and build cache
+- [Prune](#prune): stopped containers, unused images, volumes, networks and build cache, or a whole system prune
 - [Stats](#stats): Compose grouping, history sparklines, I/O rates, stream recovery
 - [Custom commands](#custom-commands): the config file, key bindings, templates
 - [Narrow terminals](#narrow-terminals)
@@ -50,7 +50,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `e` (Projects, on a project row) | edit one of the project's Compose files in your editor, then review, save and update |
 | `D` (Projects, on a project row) | preview `docker compose down` for the project; `v` also deletes its volumes |
 | `u` / `U` (Projects) | preview image updates for the selected project / all discovered projects |
-| `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache (asks y) |
+| `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache, or a `docker system prune -a` (asks y) |
 | `ctrl+r` | refresh |
 | `c` (list tabs) | choose a Docker context for this session |
 | `C` | choose a color theme; the screen previews each one (`enter` keeps it and saves it to `config.yaml`, `esc` cancels) |
@@ -580,6 +580,7 @@ Press `X` to preview a prune. It opens on the kind that matches the tab
 | volumes | anonymous volumes no container mounts | named volumes no container mounts |
 | networks | user-defined networks no container uses | |
 | build cache | build cache records not in use | |
+| system | all of the above except volumes, with every unused image, tagged or not | |
 
 "No container" includes stopped containers, so an image or volume that a
 stopped container still references stays. The defaults match `docker container
@@ -587,6 +588,14 @@ prune`, `docker image prune`, `docker volume prune`, `docker network prune` and
 `docker builder prune --all`; `a` matches `docker image prune --all` and
 `docker volume prune --all`. Sizes are shown for images (including shared layers)
 and build cache.
+
+`system` matches `docker system prune --all`: stopped containers, then the
+networks and images (tagged or not) that no remaining container uses, then unused
+build cache. Because the stopped containers go first, an image or network that
+only they used is listed too. Volumes are kept, as without `--volumes`. The title
+counts each kind, and a `TYPE` column says what each row is. Removal runs the
+kinds in that order, so containers are gone before their networks and images. It
+is one `shift+tab` from stopped containers.
 
 After `y`, the list is read again. If it changed, the new preview is shown and
 needs another `y`. Otherwise `dp` removes exactly the previewed resources, one
