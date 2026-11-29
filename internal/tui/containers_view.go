@@ -3,7 +3,9 @@ package tui
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,6 +21,8 @@ type (
 		items []container.Summary
 		err   error
 	}
+	// containerTimesMsg carries start and finish times read with inspect.
+	containerTimesMsg         struct{ times map[string]containerTimes }
 	containersTickMsg         struct{}
 	containersEventRefreshMsg struct{ generation uint64 }
 	// refreshMsg asks list tabs to reload now (e.g. after start/stop).
@@ -42,13 +46,21 @@ type ContainersView struct {
 	// the theme.
 	cells      map[string][]string
 	cellsTheme int
+	// times holds each container's start and finish, read once with inspect
+	// and again after an event for it, since docker's status text only says
+	// "Up 4 days".
+	times        map[string]containerTimes
+	timesLoading bool
+	narrowGraphs bool
 }
+
+type containerTimes struct{ started, finished time.Time }
 
 func NewContainersView(ctx context.Context, c dockerClient) *ContainersView {
 	v := &ContainersView{ctx: ctx, client: c, graph: render.GraphOff, list: list[container.Summary]{
-		columns: render.ContainerColumns,
+		columns: render.ContainerViewColumns,
 		keys:    sortx.ContainerKeys,
-		sortCol: map[sortx.Key]int{sortx.Name: 1, sortx.Status: 3},
+		sortCol: map[sortx.Key]int{sortx.Name: 1, sortx.Status: 2},
 		key:     sortx.Status,
 		match: func(c container.Summary, f string) bool {
 			return matches(f, docker.ContainerName(c.Names), c.Image, c.ID, string(c.State))
@@ -67,13 +79,13 @@ func (v *ContainersView) containerRows(c container.Summary) []row {
 	}
 	cells, ok := v.cells[c.ID]
 	if !ok {
-		cells = render.ContainerRow(c)
-		cells[1] = render.ImageIcon(c.Image) + cells[1]
+		t := v.times[c.ID]
+		cells = render.ContainerViewRow(c, t.started, t.finished, time.Now())
 		v.cells[c.ID] = cells
 	}
 	if v.showUsage() {
 		cpu, mem := v.usageCells(c.ID, time.Now())
-		cells = slices.Insert(slices.Clip(cells), len(cells)-1, cpu, mem)
+		cells = slices.Insert(slices.Clip(cells), 2, cpu, mem)
 	}
 	return []row{{key: c.ID, cells: cells, id: c.ID, name: docker.ContainerName(c.Names)}}
 }
@@ -86,16 +98,81 @@ func (v *ContainersView) usageCells(id string, now time.Time) (string, string) {
 	if !ok || h == nil || v.usage.health[id].err != nil {
 		return "", ""
 	}
-	cpu, present := h.recent(h.endSecond(now), render.GraphSamples)
-	return render.CPUGraph(v.graph, cpu, present), render.CompactSize(s.MemUsage)
+	cpu, mem, present := h.recent(h.endSecond(now), render.GraphSamples)
+	width := render.GraphWidth
+	if v.narrowGraphs {
+		width = render.NarrowGraphWidth
+	}
+	return render.CPUGraph(v.graph, cpu, present, width), render.MemGraph(v.graph, mem, present, s.MemLimit, width)
+}
+
+// narrowGraphWidth is the terminal width below which the CPU and memory
+// graphs shrink, so state and uptime still fit at 80 columns.
+const narrowGraphWidth = 110
+
+func (v *ContainersView) SetSize(width, height int) {
+	v.list.SetSize(width, height)
+	if narrow := width < narrowGraphWidth; narrow != v.narrowGraphs {
+		v.narrowGraphs, v.rowCache = narrow, nil
+	}
+}
+
+// loadTimes inspects the containers whose start or finish isn't known yet.
+func (v *ContainersView) loadTimes() tea.Cmd {
+	if v.timesLoading {
+		return nil
+	}
+	var ids []string
+	for _, c := range v.items {
+		if _, ok := v.times[c.ID]; !ok && c.State != container.StateCreated {
+			ids = append(ids, c.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	v.timesLoading = true
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
+		defer cancel()
+		var mu sync.Mutex
+		times := map[string]containerTimes{}
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, 8)
+		for _, id := range ids {
+			wg.Go(func() {
+				sem <- struct{}{}
+				defer func() { <-sem }()
+				in, err := v.client.Inspect(ctx, id)
+				if err != nil || in.State == nil {
+					return
+				}
+				mu.Lock()
+				times[id] = containerTimes{started: dockerTime(in.State.StartedAt), finished: dockerTime(in.State.FinishedAt)}
+				mu.Unlock()
+			})
+		}
+		wg.Wait()
+		return containerTimesMsg{times}
+	}
+}
+
+// dockerTime parses an inspect timestamp; docker writes the zero time as
+// 0001-01-01 for a container that never started or never stopped.
+func dockerTime(s string) time.Time {
+	t, err := time.Parse(time.RFC3339Nano, s)
+	if err != nil || t.Year() <= 1 {
+		return time.Time{}
+	}
+	return t
 }
 
 // setGraph switches the CPU graph style; watchUsage starts the stream it needs.
 func (v *ContainersView) setGraph(style string) {
 	v.graph = style
-	v.columns = render.ContainerColumns
+	v.columns, v.sortCol[sortx.Status] = render.ContainerViewColumns, 2
 	if v.showUsage() {
-		v.columns = render.ContainerUsageColumns
+		v.columns, v.sortCol[sortx.Status] = render.ContainerViewUsageColumns, 4
 	}
 	v.rowCache = nil
 }
@@ -142,7 +219,27 @@ func (v *ContainersView) Update(msg tea.Msg) tea.Cmd {
 		if again {
 			return v.load()
 		}
+		if msg.err == nil {
+			live := make(map[string]containerTimes, len(msg.items))
+			for _, c := range msg.items {
+				if t, ok := v.times[c.ID]; ok {
+					live[c.ID] = t
+				}
+			}
+			v.times = live
+			return v.loadTimes()
+		}
+	case containerTimesMsg:
+		v.timesLoading = false
+		if v.times == nil {
+			v.times = map[string]containerTimes{}
+		}
+		maps.Copy(v.times, msg.times)
+		v.cells, v.rowCache = nil, nil
 	case eventsBatchMsg:
+		for _, u := range msg.updates {
+			delete(v.times, u.Event.ID)
+		}
 		for _, u := range msg.updates {
 			if u.Subscribed {
 				return v.load()

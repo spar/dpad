@@ -144,7 +144,7 @@ the commands you already know and fills those gaps:
 |---|:---:|:---:|
 | Colored container states and a health column | | ✓ |
 | Sort `ps`, `images` and `stats` by any column | | ✓ |
-| Live CPU graph and memory on every running container in the list | | ✓ |
+| Live CPU and memory graphs on every running container in the list | | ✓ |
 | CPU and memory bars, plus two-minute sparklines | | ✓ |
 | Network and disk throughput per second | totals only | ✓ |
 | Logs from several containers interleaved, with level highlighting | one container¹ | ✓ |
@@ -192,9 +192,9 @@ saved current context.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/containers.svg" alt="Containers tab with the host panel above the list, then colored states, health, ports and a braille CPU graph and memory for each running container" width="100%"><br>
+      <img src="docs/images/containers.svg" alt="Containers tab with the host panel above the list, then braille CPU and memory graphs, colored states, uptime and a health dot for each container" width="100%"><br>
       <b>Containers</b><br>
-      <sub>The host panel on top shows the machine's CPU, memory, load and uptime next to what Docker uses (<code>t</code> hides it). Below it, states, health and ports in color, with a live CPU graph and memory for each running container. Start, stop, restart, pause, kill and remove with a confirmation; <code>e</code> opens a shell.</sub>
+      <sub>The host panel on top shows the machine's CPU, memory, load and uptime next to what Docker uses (<code>t</code> hides it). Below it, live CPU and memory graphs for each running container, then state, uptime and ports in color, with a dot before the name for health. Start, stop, restart, pause, kill and remove with a confirmation; <code>e</code> opens a shell.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/projects.svg" alt="Projects tab grouping containers by Compose project and service" width="100%"><br>

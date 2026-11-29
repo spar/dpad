@@ -240,6 +240,21 @@ func HealthBadge(status string) string {
 	return ""
 }
 
+// HealthDot is a dot in the health color, or a space for a container
+// without a healthcheck.
+func HealthDot(status string) string {
+	h := active.Health
+	switch status {
+	case "healthy":
+		return fg(h.Healthy.C()).Render("●")
+	case "unhealthy":
+		return fg(h.Unhealthy.C()).Render("●")
+	case "starting":
+		return fg(h.Starting.C()).Render("●")
+	}
+	return " "
+}
+
 // PercentStyle colors a usage percentage: low <50, medium <80, high otherwise.
 func PercentStyle(p float64) lipgloss.Style {
 	u := active.Usage

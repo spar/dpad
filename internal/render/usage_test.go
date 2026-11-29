@@ -25,7 +25,7 @@ func TestCPUGraphStylesKeepTheirWidth(t *testing.T) {
 	}
 	present[len(present)-1] = true
 	for _, style := range []string{GraphBraille, GraphBars, GraphMeter} {
-		got := ansi.Strip(CPUGraph(style, samples, present))
+		got := ansi.Strip(CPUGraph(style, samples, present, GraphWidth))
 		if w := ansi.StringWidth(got); w != GraphWidth+7 {
 			t.Errorf("%s: width %d, want %d: %q", style, w, GraphWidth+7, got)
 		}
@@ -36,14 +36,14 @@ func TestCPUGraphStylesKeepTheirWidth(t *testing.T) {
 }
 
 func TestCPUGraphDrawsIdleGapsAndShortHistory(t *testing.T) {
-	if got := CPUGraph(GraphBars, []float64{5}, []bool{false}); got != "" {
+	if got := CPUGraph(GraphBars, []float64{5}, []bool{false}, GraphWidth); got != "" {
 		t.Errorf("no samples should draw nothing, got %q", got)
 	}
-	got := ansi.Strip(CPUGraph(GraphBars, []float64{0, 0, 30}, []bool{true, false, true}))
+	got := ansi.Strip(CPUGraph(GraphBars, []float64{0, 0, 30}, []bool{true, false, true}, GraphWidth))
 	if want := strings.Repeat(" ", GraphWidth-3) + "· ▅  30.0%"; got != want {
 		t.Errorf("bars = %q, want %q", got, want)
 	}
-	got = ansi.Strip(CPUGraph(GraphBraille, []float64{0, 100, 0, 0}, []bool{true, true, true, true}))
+	got = ansi.Strip(CPUGraph(GraphBraille, []float64{0, 100, 0, 0}, []bool{true, true, true, true}, GraphWidth))
 	if want := strings.Repeat(" ", GraphWidth-2) + "⢸⣀   0.0%"; got != want {
 		t.Errorf("braille = %q, want %q", got, want)
 	}
@@ -56,5 +56,27 @@ func TestCompactSize(t *testing.T) {
 		if got := CompactSize(b); got != want {
 			t.Errorf("CompactSize(%d) = %q, want %q", b, got, want)
 		}
+	}
+}
+
+func TestMemGraphScalesToTheLimitAndShowsTheLatestSize(t *testing.T) {
+	samples := []float64{100 << 20, 200 << 20, 400 << 20}
+	present := []bool{true, true, true}
+	for _, style := range []string{GraphBraille, GraphBars, GraphMeter} {
+		got := ansi.Strip(MemGraph(style, samples, present, 512<<20, NarrowGraphWidth))
+		if w := ansi.StringWidth(got); w != NarrowGraphWidth+6 {
+			t.Errorf("%s: width %d, want %d: %q", style, w, NarrowGraphWidth+6, got)
+		}
+		if !strings.HasSuffix(got, " 400M") {
+			t.Errorf("%s: latest size missing: %q", style, got)
+		}
+	}
+	// A few MB of a large host still draws, at the lowest level.
+	got := ansi.Strip(MemGraph(GraphBraille, []float64{8 << 20, 8 << 20}, []bool{true, true}, 16<<30, NarrowGraphWidth))
+	if want := strings.Repeat(" ", NarrowGraphWidth-1) + "⣀    8M"; got != want {
+		t.Errorf("braille = %q, want %q", got, want)
+	}
+	if got := MemGraph(GraphBraille, []float64{1}, []bool{false}, 1, GraphWidth); got != "" {
+		t.Errorf("no samples should draw nothing, got %q", got)
 	}
 }

@@ -148,24 +148,25 @@ func (v *StatsView) historyPanel(id, name string, now time.Time) string {
 	return text
 }
 
-// recent returns the average CPU of each of the n seconds ending at end,
-// oldest first, and whether that second had a sample. Samples arrive about a
-// second apart, each at its own moment, so a lone second without one takes
-// its predecessor's value rather than drawing as a gap.
-func (h *statsHistory) recent(end int64, n int) ([]float64, []bool) {
-	cpu, present := make([]float64, n), make([]bool, n)
+// recent returns the average CPU and memory of each of the n seconds ending
+// at end, oldest first, and whether that second had a sample. Samples arrive
+// about a second apart, each at its own moment, so a lone second without one
+// takes its predecessor's values rather than drawing as a gap.
+func (h *statsHistory) recent(end int64, n int) (cpu, mem []float64, present []bool) {
+	cpu, mem, present = make([]float64, n), make([]float64, n), make([]bool, n)
 	start := end - int64(n) + 1
 	for _, b := range h.buckets {
 		if b.count == 0 || b.second < start || b.second > end {
 			continue
 		}
 		cpu[b.second-start] = b.cpuSum / float64(b.count)
+		mem[b.second-start] = b.memSum / float64(b.count)
 		present[b.second-start] = true
 	}
 	for i := 1; i < n; i++ {
 		if !present[i] && present[i-1] && (i == n-1 || present[i+1]) {
-			cpu[i], present[i] = cpu[i-1], true
+			cpu[i], mem[i], present[i] = cpu[i-1], mem[i-1], true
 		}
 	}
-	return cpu, present
+	return cpu, mem, present
 }
