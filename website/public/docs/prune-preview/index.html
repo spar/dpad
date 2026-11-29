@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docker prune dry run: see what will be removed first · dpad</title>
-<meta name="description" content="docker system prune has no dry-run flag. dpad lists the exact containers, images, volumes, networks and build cache a prune would remove, then removes those.">
+<meta name="description" content="docker system prune has no dry-run flag. dpad lists exactly what a prune, or a whole docker system prune -a, would remove, then removes only those.">
 <link rel="canonical" href="https://dpad.sh/docs/prune-preview/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="dpad">
 <meta property="og:url" content="https://dpad.sh/docs/prune-preview/">
 <meta property="og:title" content="Docker prune dry run: see what will be removed first · dpad">
-<meta property="og:description" content="docker system prune has no dry-run flag. dpad lists the exact containers, images, volumes, networks and build cache a prune would remove, then removes those.">
+<meta property="og:description" content="docker system prune has no dry-run flag. dpad lists exactly what a prune, or a whole docker system prune -a, would remove, then removes only those.">
 <meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=1f68b62805">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -46,8 +46,8 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
-    "description": "docker system prune has no dry-run flag. dpad lists the exact containers, images, volumes, networks and build cache a prune would remove, then removes those.",
+    "dateModified": "2026-11-29",
+    "description": "docker system prune has no dry-run flag. dpad lists exactly what a prune, or a whole docker system prune -a, would remove, then removes only those.",
     "headline": "Preview a Docker prune before it deletes",
     "image": "https://dpad.sh/assets/og-image.png?v=1f68b62805",
     "inLanguage": "en",
@@ -136,7 +136,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Prune with a preview</nav>
   <h1>Preview a Docker prune before it deletes</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 29 November 2026</p>
 <p class="lead">Docker's prune commands have no dry-run option. <code>docker system prune</code> tells you which kinds of things it will remove, such as "all stopped containers", and asks <code>y/N</code>, but not which ones. dpad shows the list first.</p>
 <p class="callout">Source: Docker's <a href="https://docs.docker.com/reference/cli/docker/system/prune/">docker system prune reference</a> lists <code>--all</code>, <code>--filter</code>, <code>--force</code> and <code>--volumes</code>, and no dry-run flag.</p>
 
@@ -157,9 +157,14 @@
     <tr><td>Volumes</td><td>anonymous volumes no container mounts</td><td>also named volumes no container mounts</td><td><code>docker volume prune</code> (<code>--all</code>)</td></tr>
     <tr><td>Networks</td><td>user-defined networks no container uses</td><td></td><td><code>docker network prune</code></td></tr>
     <tr><td>Build cache</td><td>build cache records not in use</td><td></td><td><code>docker builder prune --all</code></td></tr>
+    <tr><td>System</td><td>all of the above except volumes, with every unused image, tagged or not</td><td></td><td><code>docker system prune --all</code></td></tr>
   </tbody>
 </table>
 <p>"No container" includes stopped ones, so an image or volume that a stopped container still uses stays. Sizes are shown for images and build cache. Image sizes include layers shared with other images, so they are not a promise of disk space freed.</p>
+
+<h2>A whole system prune</h2>
+<p>The last kind, <b>system</b>, is one <kbd>shift+tab</kbd> from stopped containers. It lists what <code>docker system prune -a</code> would remove: stopped containers, then the networks and images (tagged or not) that no remaining container uses, then unused build cache. An image that only a stopped container used is on the list, because that container goes first. Volumes are kept, as they are without <code>--volumes</code>.</p>
+<p>The title counts each kind, for example <code>prune system · 3 containers · 1 network · 12 images · 40 cache records · 2.1GB</code>, and a <code>TYPE</code> column says what each row is. After <kbd>y</kbd>, the kinds are removed in that order.</p>
 
 <h2>Only what you saw</h2>
 <p>After <kbd>y</kbd>, dpad reads the list again. If it changed since the preview, you get the new preview and need another <kbd>y</kbd>. Otherwise it removes exactly the resources you saw, one request each and never forced, so anything that started being used in the meantime fails with Docker's error instead of disappearing. Each row then says <code>removed</code>, <code>failed</code> or <code>unknown</code> (interrupted, may have applied); select a failed row to read the error. <kbd>esc</kbd> during removal cancels the rest.</p>

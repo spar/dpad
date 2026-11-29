@@ -22,13 +22,15 @@ const (
 	PruneVolumes    PruneKind = "volumes"
 	PruneNetworks   PruneKind = "networks"
 	PruneBuildCache PruneKind = "build cache"
+	PruneSystem     PruneKind = "system"
 )
 
-var PruneKinds = []PruneKind{PruneContainers, PruneImages, PruneVolumes, PruneNetworks, PruneBuildCache}
+var PruneKinds = []PruneKind{PruneContainers, PruneImages, PruneVolumes, PruneNetworks, PruneBuildCache, PruneSystem}
 
 // PruneTarget is one resource a prune preview lists. Prune removes exactly the
 // previewed targets, except build cache, which the daemon prunes as a whole.
 type PruneTarget struct {
+	Kind             PruneKind // set by a system prune, which mixes kinds
 	ID, Name, Detail string
 	Size             int64 // bytes; -1 when unknown
 	Tags             []string
@@ -131,6 +133,33 @@ func UnusedBuildCache(records []build.CacheRecord) []PruneTarget {
 	return out
 }
 
+// SystemPruneTargets lists what docker system prune --all removes, in its
+// order: stopped containers, then the networks and every image (tagged or
+// not) that no remaining container uses, then unused build cache. Volumes are
+// left alone, as without --volumes.
+func SystemPruneTargets(containers []container.Summary, networks []network.Summary, images []image.Summary, records []build.CacheRecord) []PruneTarget {
+	stopped := StoppedContainers(containers)
+	remaining := slices.DeleteFunc(slices.Clone(containers), func(c container.Summary) bool {
+		return slices.ContainsFunc(stopped, func(t PruneTarget) bool { return t.ID == c.ID })
+	})
+	out := []PruneTarget{}
+	for _, group := range []struct {
+		kind    PruneKind
+		targets []PruneTarget
+	}{
+		{PruneContainers, stopped},
+		{PruneNetworks, UnusedNetworks(networks, remaining)},
+		{PruneImages, UnusedImages(images, remaining, true)},
+		{PruneBuildCache, UnusedBuildCache(records)},
+	} {
+		for _, t := range group.targets {
+			t.Kind = group.kind
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 func shortID(id string) string {
 	if _, hex, ok := strings.Cut(id, ":"); ok {
 		id = hex
@@ -152,6 +181,17 @@ func (c *Client) PruneTargets(ctx context.Context, kind PruneKind, all bool) ([]
 		return nil, err
 	}
 	switch kind {
+	case PruneSystem:
+		networks, err := c.Networks(ctx)
+		if err != nil {
+			return nil, err
+		}
+		images, err := c.Images(ctx)
+		if err != nil {
+			return nil, err
+		}
+		res, err := c.api.DiskUsage(ctx, client.DiskUsageOptions{BuildCache: true, Verbose: true})
+		return SystemPruneTargets(containers, networks, images, res.BuildCache.Items), err
 	case PruneImages:
 		images, err := c.Images(ctx)
 		return UnusedImages(images, containers, all), err
