@@ -1,16 +1,14 @@
 <!--
 title: dpad: stop juggling docker ps, stats and logs
 description: dpad (dp) is an open source terminal UI and CLI for Docker: live container stats with sparklines, multi-container logs and Compose project controls. Anything else goes straight to docker.
-og: One screen to rule them all: live stats, multi-container logs, Compose project controls and a full-screen terminal UI for the docker CLI.
-updated: 2026-11-29
+og: A terminal UI and CLI for Docker: live stats with sparklines, logs from many containers in one stream and Compose project controls. Anything else goes straight to docker.
+updated: 2026-11-30
 layout: bare
 -->
-<main>
+<main class="home">
 <div class="wrap hero">
-  <span class="pill"><b>●</b> open source · macOS, Linux and Windows</span>
-  <h1>Stop juggling<br><code>docker ps</code>, <code>stats</code> and <code>logs</code>.</h1>
-  <p class="tagline">One screen to rule them all.</p>
-  <p class="lede"><code>dp</code> adds live stats with sparklines, multi-container logs, Compose project controls and a full-screen terminal UI. Anything it doesn't enhance goes straight to <code>docker</code>.</p>
+  <h1>Stop juggling <code>docker ps</code>, <code>stats</code> and <code>logs</code>.</h1>
+  <p class="lede"><code>dp</code> is a terminal UI and CLI for Docker. It adds live stats with sparklines, logs from many containers in one stream and Compose project controls. Any command it doesn't enhance goes straight to <code>docker</code>. Open source, for macOS, Linux and Windows.</p>
 
   <div class="install" data-tabs>
     <div class="tabs" role="tablist">
@@ -24,100 +22,80 @@ layout: bare
     <div class="cmd" data-panel="sh" hidden><code><span class="p">$</span>curl -fsSL https://dpad.sh/install | sh</code><button type="button" class="copy">copy</button></div>
     <div class="cmd" data-panel="ps" hidden><code><span class="p">&gt;</span>irm https://dpad.sh/install.ps1 | iex</code><button type="button" class="copy">copy</button></div>
   </div>
-  <p class="sub">Then run <code>dp</code>. Needs a running Docker engine and the Docker CLI.</p>
+  <p class="sub">Then run <code>dp</code>. Needs a running Docker engine and the Docker CLI. <a class="link" href="/docs/getting-started/">Getting started</a></p>
 
-  <div class="demo"><picture><source media="(min-width: 700px)" srcset="/assets/shots/demo.svg"><img src="/assets/shots/demo-still.svg" width="1348" height="634" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex"></picture></div>
-
-  <div class="strip">
-    <div><code><i>dp</i></code><p>Opens the full-screen terminal UI.</p></div>
-    <div><code><i>dp</i> ps -a</code><p>Colored, sortable <code>ps</code> with a health column.</p></div>
-    <div><code><i>dp</i> stats --sort mem</code><p>Live stats, biggest memory users first.</p></div>
-    <div><code><i>dp</i> logs -f api worker</code><p>Services or containers in one stream.</p></div>
-  </div>
+  <div class="demo"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/shots/demo-still.svg"><source media="(min-width: 700px)" srcset="/assets/shots/demo.svg"><img src="/assets/shots/demo-still.svg" width="1348" height="634" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex"></picture></div>
 </div>
 
+<section id="commands" class="wrap">
+  <h2>The same commands, with more on screen</h2>
+  <table class="compare">
+    <thead><tr><th>You type</th><th>Instead of</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td><code>dp</code></td><td><code>docker ps</code> in a watch loop</td><td>A full-screen UI with tabs for containers, images, stats, projects, events, volumes and networks</td></tr>
+      <tr><td><code>dp ps -a</code></td><td><code>docker ps -a</code></td><td>Colored states, a health column and sorting</td></tr>
+      <tr><td><code>dp stats --sort mem</code></td><td><code>docker stats</code></td><td>Live stats sorted by memory, with CPU and memory bars</td></tr>
+      <tr><td><code>dp logs -f api worker</code></td><td>one <code>docker logs -f</code> per container</td><td>Compose services or containers merged into one stream</td></tr>
+      <tr><td><code>dp run</code>, <code>dp build</code>, …</td><td>the same <code>docker</code> command</td><td>Nothing: dp passes it to <code>docker</code> unchanged</td></tr>
+    </tbody>
+  </table>
+</section>
+
 <section id="features" class="wrap">
-  <span class="kicker k-green">why dp</span>
-  <h2>Keep the commands you know.<br>Lose the grep pipelines.</h2>
-  <p class="intro"><code>docker ps</code> and <code>docker stats</code> are fine for a quick look. Once you run more than a handful of containers, dp fills the gaps, and every other command and flag passes through unchanged.</p>
+  <h2>What the terminal UI shows</h2>
 
-  <div class="tour">
-    <div class="feature panel k-cyan">
-      <div class="text">
-        <div class="step"><span class="kicker"><kbd>1</kbd> containers tab</span><span class="num">01 / 04</span></div>
-        <h2>Every container, live</h2>
-        <ul>
-          <li>The <b>host's CPU, memory, load and uptime</b> on top, next to what Docker uses.</li>
-          <li>States, health and ports in color.</li>
-          <li><b>Braille CPU and memory graphs</b> on each running container.</li>
-          <li>Start, stop, restart, pause, kill and remove with a confirmation.</li>
-          <li><kbd>e</kbd> opens a shell inside.</li>
-        </ul>
-        <a class="more" href="/docs/getting-started/">Getting started</a>
-      </div>
-      <div class="shot"><img src="/assets/shots/containers.svg" width="1348" height="634" loading="lazy" alt="Containers tab with the host panel on top, then colored states, health, ports and a braille CPU graph and memory for each running container"></div>
+  <div class="feature">
+    <div class="text">
+      <h3><kbd>1</kbd> Containers</h3>
+      <p>The host's CPU, memory, load and uptime on top, next to what Docker uses. Below, every container with its state, health and ports in color, and braille CPU and memory graphs for the running ones. Start, stop, restart, pause, kill and remove after a confirmation, or press <kbd>e</kbd> for a shell inside.</p>
+      <a class="more" href="/docs/getting-started/">Getting started</a>
     </div>
-
-    <div class="feature panel flip k-yellow">
-      <div class="text">
-        <div class="step"><span class="kicker"><kbd>3</kbd> stats tab</span><span class="num">02 / 04</span></div>
-        <h2>Live stats you can read at a glance</h2>
-        <ul>
-          <li>CPU and memory bars that <b>change color</b> as usage climbs.</li>
-          <li>Network and disk as <b>rates per second</b>; <kbd>t</kbd> for totals.</li>
-          <li>Sort by any column with <kbd>s</kbd>, reverse with <kbd>r</kbd>.</li>
-          <li>Two-minute <b>sparklines</b> with average and peak.</li>
-        </ul>
-        <a class="more" href="/docs/docker-stats/">Read the stats guide</a>
-      </div>
-      <div class="shot"><img src="/assets/shots/stats.svg" width="1348" height="634" loading="lazy" alt="Stats tab: containers sorted by CPU with usage bars, network rates, PIDs and a CPU and memory history panel"></div>
-    </div>
-
-    <div class="feature panel k-blue">
-      <div class="text">
-        <div class="step"><span class="kicker"><kbd>enter</kbd> logs</span><span class="num">03 / 04</span></div>
-        <h2>A whole project's logs in one stream</h2>
-        <ul>
-          <li>Follow one container, several, or a <b>whole Compose project</b>.</li>
-          <li>Log levels highlighted in plain text, JSON, logfmt and nginx.</li>
-          <li><kbd>/</kbd> filters by <b>regex</b>, including lines still arriving.</li>
-          <li>Follows containers as they scale, restart or get recreated.</li>
-        </ul>
-        <a class="more" href="/docs/compose-logs/">Read the logs guide</a>
-      </div>
-      <div class="shot"><img src="/assets/shots/logs.svg" width="1348" height="634" loading="lazy" alt="Project log viewer following many containers, filtered by a regex with the matches highlighted"></div>
-    </div>
-
-    <div class="feature panel flip k-magenta">
-      <div class="text">
-        <div class="step"><span class="kicker"><kbd>4</kbd> projects tab</span><span class="num">04 / 04</span></div>
-        <h2>Compose projects, start to finish</h2>
-        <ul>
-          <li>Grouped by project and service, with running and unhealthy counts.</li>
-          <li><kbd>u</kbd> previews and runs <code>pull</code> + <code>up -d</code>.</li>
-          <li><kbd>e</kbd> edits the Compose file, <b>checks it and shows the diff</b> before saving, also over SSH.</li>
-        </ul>
-        <a class="more" href="/docs/update-compose-images/">Update images</a> <a class="more" href="/docs/edit-compose-file/">Edit Compose files</a>
-      </div>
-      <div class="shot"><img src="/assets/shots/compose-edit.svg" width="1348" height="634" loading="lazy" alt="Reviewing an edit to a Compose file: valid, the image change it makes, and a diff"></div>
-    </div>
+    <div class="shot"><img src="/assets/shots/containers.svg" width="1348" height="634" loading="lazy" alt="Containers tab with the host panel on top, then colored states, health, ports and a braille CPU graph and memory for each running container"></div>
   </div>
 
-  <div class="grid4">
-    <div class="card k-cyan"><img src="/assets/shots/details.svg" width="1348" height="634" loading="lazy" alt="Container details: state, configuration and health check results"><div><h3>Details <span>d</span></h3><p>State, exit code, OOM status, restart policy, health checks, ports, networks and mounts.</p></div></div>
-    <div class="card k-green"><img src="/assets/shots/events.svg" width="1348" height="634" loading="lazy" alt="Events tab showing kill, stop, start, pause and restart events"><div><h3>Events <span>5</span></h3><p>A live timeline of lifecycle and health events, filterable by container, project, service or type.</p></div></div>
-    <div class="card k-red"><img src="/assets/shots/prune.svg" width="1348" height="634" loading="lazy" alt="Prune preview listing the stopped containers that would be removed"><div><h3>Prune <span>X</span></h3><p>Lists exactly what a prune would remove, then removes only those after <kbd>y</kbd>.</p></div></div>
-    <div class="card k-yellow"><img src="/assets/shots/settings.svg" width="1348" height="634" loading="lazy" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, icons, mouse setting and config file"><div><h3>Settings <span>o</span></h3><p>Theme, Docker context, editor, CPU graph style, host panel, icons and mouse, saved to <code>config.yaml</code>.</p></div></div>
-    <div class="card k-cyan"><img src="/assets/shots/system.svg" width="1348" height="634" loading="lazy" alt="System screen with host and engine details, CPU, memory and disk usage, and a docker system df table"><div><h3>System <span>I</span></h3><p>The host and engine at a glance: OS, kernel, cores, memory, versions, drivers, disk usage and reclaimable space. Over SSH, the server's.</p></div></div>
+  <div class="feature">
+    <div class="text">
+      <h3><kbd>3</kbd> Stats</h3>
+      <p>CPU and memory bars that turn yellow and red as usage climbs. Network and disk as rates per second, or totals with <kbd>t</kbd>. Sort by any column with <kbd>s</kbd> and reverse with <kbd>r</kbd>. The selected container gets two-minute sparklines with average and peak.</p>
+      <a class="more" href="/docs/docker-stats/">Stats guide</a>
+    </div>
+    <div class="shot"><img src="/assets/shots/stats.svg" width="1348" height="634" loading="lazy" alt="Stats tab: containers sorted by CPU with usage bars, network rates, PIDs and a CPU and memory history panel"></div>
   </div>
+
+  <div class="feature">
+    <div class="text">
+      <h3><kbd>enter</kbd> Logs</h3>
+      <p>Follow one container, several, or a whole Compose project in one stream. Log levels are highlighted in plain text, JSON, logfmt and nginx lines. <kbd>/</kbd> filters by regex, including lines still arriving, and the stream keeps up as containers scale, restart or get recreated.</p>
+      <a class="more" href="/docs/compose-logs/">Logs guide</a>
+    </div>
+    <div class="shot"><img src="/assets/shots/logs.svg" width="1348" height="634" loading="lazy" alt="Project log viewer following many containers, filtered by a regex with the matches highlighted"></div>
+  </div>
+
+  <div class="feature">
+    <div class="text">
+      <h3><kbd>4</kbd> Projects</h3>
+      <p>Compose projects grouped by service, with running and unhealthy counts. <kbd>u</kbd> previews and runs <code>pull</code> and <code>up -d</code>. <kbd>e</kbd> edits the Compose file, checks it and shows the diff before saving, also over SSH.</p>
+      <a class="more" href="/docs/update-compose-images/">Update images</a> <a class="more" href="/docs/edit-compose-file/">Edit Compose files</a>
+    </div>
+    <div class="shot"><img src="/assets/shots/compose-edit.svg" width="1348" height="634" loading="lazy" alt="Reviewing an edit to a Compose file: valid, the image change it makes, and a diff"></div>
+  </div>
+
+  <h3 class="keys-title">Other keys</h3>
+  <dl class="keys">
+    <div><dt><kbd>d</kbd> Details</dt><dd>State, exit code, OOM status, restart policy, health checks, ports, networks and mounts of the selected container.</dd></div>
+    <div><dt><kbd>5</kbd> Events</dt><dd>A live timeline of lifecycle and health events, filterable by container, project, service or type. <a class="link" href="/docs/events/">Guide</a></dd></div>
+    <div><dt><kbd>X</kbd> Prune</dt><dd>Lists exactly what a prune would remove, then removes only those after you confirm. <a class="link" href="/docs/prune-preview/">Guide</a></dd></div>
+    <div><dt><kbd>I</kbd> System</dt><dd>The host and engine: OS, kernel, cores, memory, versions, drivers, disk usage and reclaimable space. Over SSH, the server's. <a class="link" href="/docs/docker-host-usage/">Guide</a></dd></div>
+    <div><dt><kbd>o</kbd> Settings</dt><dd>Theme, Docker context, editor, CPU graph style, host panel, icons and mouse, saved to <code>config.yaml</code>. <a class="link" href="/docs/config/">Guide</a></dd></div>
+    <div><dt><kbd>?</kbd> Help</dt><dd>The keys for the view you are in. <a class="link" href="/docs/keys/">All keyboard shortcuts</a></dd></div>
+  </dl>
 </section>
 
 <section id="themes" class="wrap">
-  <span class="kicker k-magenta">themes</span>
-  <h2>Eleven built-in themes, or bring your own</h2>
-  <p class="intro">The default follows your terminal's own palette. Press <kbd>C</kbd> to switch, or <a class="link" href="/docs/themes/">add a theme</a> as one YAML file.</p>
+  <h2>Themes</h2>
+  <p class="intro">Eleven built-in themes. The default follows your terminal's own palette. Press <kbd>C</kbd> to switch, or <a class="link" href="/docs/themes/">add a theme</a> as one YAML file.</p>
   <div class="themes">
-    <figure class="theme on"><a href="/assets/themes/default.svg" data-zoom aria-label="Enlarge the default theme"><img src="/assets/themes/default.svg" width="1348" height="634" loading="lazy" alt="dpad with the default theme"></a><figcaption>default</figcaption></figure>
+    <figure class="theme"><a href="/assets/themes/default.svg" data-zoom aria-label="Enlarge the default theme"><img src="/assets/themes/default.svg" width="1348" height="634" loading="lazy" alt="dpad with the default theme"></a><figcaption>default</figcaption></figure>
     <figure class="theme"><a href="/assets/themes/catppuccin-mocha.svg" data-zoom aria-label="Enlarge the catppuccin-mocha theme"><img src="/assets/themes/catppuccin-mocha.svg" width="1348" height="634" loading="lazy" alt="dpad with the catppuccin-mocha theme"></a><figcaption>catppuccin-mocha</figcaption></figure>
     <figure class="theme"><a href="/assets/themes/dracula.svg" data-zoom aria-label="Enlarge the dracula theme"><img src="/assets/themes/dracula.svg" width="1348" height="634" loading="lazy" alt="dpad with the dracula theme"></a><figcaption>dracula</figcaption></figure>
     <figure class="theme"><a href="/assets/themes/nord.svg" data-zoom aria-label="Enlarge the nord theme"><img src="/assets/themes/nord.svg" width="1348" height="634" loading="lazy" alt="dpad with the nord theme"></a><figcaption>nord</figcaption></figure>
@@ -132,31 +110,24 @@ layout: bare
 </section>
 
 <section id="install" class="wrap">
-  <span class="kicker k-green">install</span>
-  <h2>One command on any platform</h2>
-  <div class="ways">
-    <div class="way"><h3>Homebrew</h3><p>macOS and Linux</p><pre><span class="p">$</span> brew install spar/tap/dpad</pre></div>
-    <div class="way"><h3>Install script</h3><p>macOS and Linux, no package manager. Checks the SHA-256.</p><pre><span class="p">$</span> curl -fsSL https://dpad.sh/install | sh</pre></div>
-    <div class="way"><h3>Scoop</h3><p>Windows</p><pre><span class="p">&gt;</span> scoop bucket add spar https://github.com/spar/scoop-bucket
-<span class="p">&gt;</span> scoop install spar/dpad</pre></div>
-    <div class="way"><h3>PowerShell script</h3><p>Windows, no package manager. Checks the SHA-256.</p><pre><span class="p">&gt;</span> irm https://dpad.sh/install.ps1 | iex</pre></div>
-  </div>
+  <h2>Install</h2>
+  <table class="compare install-table">
+    <thead><tr><th>Platform</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td>macOS, Linux (Homebrew)</td><td><code><span class="p">$</span> brew install spar/tap/dpad</code></td></tr>
+      <tr><td>macOS, Linux (script)</td><td><code><span class="p">$</span> curl -fsSL https://dpad.sh/install | sh</code></td></tr>
+      <tr><td>Windows (Scoop)</td><td><code><span class="p">&gt;</span> scoop bucket add spar https://github.com/spar/scoop-bucket</code><br><code><span class="p">&gt;</span> scoop install spar/dpad</code></td></tr>
+      <tr><td>Windows (PowerShell script)</td><td><code><span class="p">&gt;</span> irm https://dpad.sh/install.ps1 | iex</code></td></tr>
+    </tbody>
+  </table>
+  <p class="note">The scripts install <code>dpad</code> and <code>dp</code> for your user and check each download against the release's SHA-256 checksums. Release archives for every platform carry signed build provenance: <a class="link" href="https://github.com/spar/dpad/releases/latest">latest release</a>.</p>
   <p class="note">Coming from lazydocker? <a class="link" href="/compare/lazydocker/">See how they compare</a>. Running Docker on a server? <a class="link" href="/docs/remote-docker-ssh/">Use dp over SSH</a>.</p>
-  <p class="note">The scripts install <code>dpad</code> and <code>dp</code> for your user. Release archives for every platform carry SHA-256 checksums and signed build provenance: <a class="link" href="https://github.com/spar/dpad/releases/latest">latest release</a>.</p>
 </section>
-
-<div class="wrap">
-  <div class="cta">
-    <h2>Try it on your containers</h2>
-    <p class="intro">Nothing to configure. <code>dp</code> uses your existing Docker contexts and <code>DOCKER_HOST</code>.</p>
-    <div class="install"><div class="cmd"><code><span class="p">$</span>brew install spar/tap/dpad &amp;&amp; dp</code><button type="button" class="copy">copy</button></div></div>
-  </div>
-</div>
 </main>
 
 <dialog class="zoom" aria-label="Theme preview">
   <figure>
-    <img src="" alt="">
+    <img src="/assets/themes/default.svg" width="1348" height="634" loading="lazy" alt="dpad with the default theme">
     <figcaption><button type="button" class="prev" aria-label="Previous theme">‹</button><span></span><button type="button" class="next" aria-label="Next theme">›</button></figcaption>
   </figure>
   <button type="button" class="close" aria-label="Close">esc</button>
