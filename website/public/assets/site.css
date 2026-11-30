@@ -113,6 +113,16 @@ h1 { font: 700 60px/1.08 var(--sans); letter-spacing: -0.03em; margin: 22px 0 18
 .sub .link { margin-left: 6px; }
 
 .demo { margin: 48px 0 0; }
+/* Headline left, intro and install right, demo across both. The demo SVG
+   draws its window inset from the image edge, so pull it out to line up. */
+@media (min-width: 861px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 64px; align-items: center; }
+  .hero h1 { font-size: 54px; line-height: 1.12; margin: 0; }
+  .hero-side .lede { font-size: 17px; margin-bottom: 24px; }
+  .hero-side .install { width: 100%; }
+  .hero .sub { margin-bottom: 0; }
+  .demo { grid-column: 1 / -1; margin: 56px -1.9% 0; }
+}
 .demo img { display: block; width: 100%; }
 
 /* sections */

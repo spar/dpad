@@ -8,6 +8,7 @@ layout: bare
 <main class="home">
 <div class="wrap hero">
   <h1>Stop juggling <code>docker ps</code>, <code>stats</code> and <code>logs</code>.</h1>
+  <div class="hero-side">
   <p class="lede"><code>dp</code> is a terminal UI and CLI for Docker. It adds live stats with sparklines, logs from many containers in one stream and Compose project controls. Any command it doesn't enhance goes straight to <code>docker</code>. Open source, for macOS, Linux and Windows.</p>
 
   <div class="install" data-tabs>
@@ -23,6 +24,7 @@ layout: bare
     <div class="cmd" data-panel="ps" hidden><code><span class="p">&gt;</span>irm https://dpad.sh/install.ps1 | iex</code><button type="button" class="copy">copy</button></div>
   </div>
   <p class="sub">Then run <code>dp</code>. Needs a running Docker engine and the Docker CLI. <a class="link" href="/docs/getting-started/">Getting started</a></p>
+  </div>
 
   <div class="demo"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/shots/demo-still.svg"><source media="(min-width: 700px)" srcset="/assets/shots/demo.svg"><img src="/assets/shots/demo-still.svg" width="1348" height="634" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex"></picture></div>
 </div>
