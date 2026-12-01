@@ -6,7 +6,9 @@ LDFLAGS := -s -w -X github.com/spar/dpad/cmd.version=$(VERSION)
 # Prefer the compose plugin, fall back to standalone docker-compose.
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo docker-compose)
 # One Compose project per folder under testenv/.
-DEMO_PROJECTS := bookshop monitoring homelab
+# edge first: it creates the network the others join. Down runs in reverse.
+DEMO_PROJECTS := edge bookshop monitoring homelab
+DEMO_PROJECTS_DOWN := homelab monitoring bookshop edge
 demo = $(COMPOSE) -f testenv/$(1)/compose.yaml
 
 GOLANGCI_LINT ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
@@ -70,7 +72,7 @@ demo-extras:
 
 demo-down:
 	-$(call demo,homelab) unpause uptime-kuma
-	$(foreach p,$(DEMO_PROJECTS),$(call demo,$(p)) down -v --remove-orphans;)
+	$(foreach p,$(DEMO_PROJECTS_DOWN),$(call demo,$(p)) down -v --remove-orphans;)
 	-docker rm -f api-canary
 	-docker image prune -f --filter label=dpad.demo=true
 

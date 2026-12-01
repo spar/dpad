@@ -14,6 +14,7 @@ services:
     cpus: 0.9
     ports:
       - "8096:8096"
+    networks: [default, edge]
     healthcheck:
       start_period: 1h
 
@@ -23,6 +24,7 @@ services:
     restart: unless-stopped
     ports:
       - "8081:80"
+    networks: [default, edge]
     volumes:
       - vaultwarden-data:/data
 
@@ -36,6 +38,7 @@ services:
       disable: true
     ports:
       - "3001:3001"
+    networks: [default, edge]
     volumes:
       - uptime-kuma-data:/app/data
 
@@ -54,6 +57,12 @@ services:
     container_name: ddns
     command: ["sh", "-c", "echo 'INFO updating home.example.net'; echo 'ERROR dns update failed: invalid API token, exiting' >&2; exit 3"]
     restart: "no"
+
+# Created by the edge project; its Caddy proxies jellyfin, vaultwarden and
+# uptime-kuma.
+networks:
+  edge:
+    external: true
 
 volumes:
   vaultwarden-data:

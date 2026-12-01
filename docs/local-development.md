@@ -176,11 +176,11 @@ To remove it, run `make uninstall` (use the same `PREFIX` you installed with).
 
 ## 4. Start the demo environment
 
-`testenv/` holds three Compose projects that look like a real machine: a
+`testenv/` holds four Compose projects that look like a real machine: a
 `bookshop` web app (nginx, a Python API, billing and worker services, Postgres
 and Redis), a `monitoring` stack (Prometheus, Grafana, Alertmanager,
-node-exporter) and a `homelab` (Jellyfin, Vaultwarden, Uptime Kuma, a backup
-job). Each container also exercises a dp feature: a CPU hog, a container near
+node-exporter), a `homelab` (Jellyfin, Vaultwarden, Uptime Kuma, a backup
+job) and an `edge` project with Traefik and Caddy routing domains to them. Each container also exercises a dp feature: a CPU hog, a container near
 its memory limit, an unhealthy one, a crash-looping one, a paused one, several
 log formats, and network and disk I/O generators.
 

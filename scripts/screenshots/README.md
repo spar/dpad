@@ -29,7 +29,7 @@ To write somewhere other than `docs/images`, run
 ## How it works
 
 1. `drive.py` runs `dp` in a pseudo-terminal at a fixed size, types the keys
-   listed in a scenario (`tui.json`, `themes.json`, `settings.json`, `cli.json`) and saves everything `dp`
+   listed in a scenario (`tui.json`, `themes.json`, `map.json`, `settings.json`, `cli.json`) and saves everything `dp`
    writes at each `snap` step and, while recording, ten times a second.
    The TUI scenario restarts, pauses and stops a few demo containers so the
    Events tab has something to show; they are running again afterwards. It
@@ -41,7 +41,11 @@ To write somewhere other than `docs/images`, run
    a window frame. Text stays text, and bars, box lines and braille graphs are drawn as shapes, so the
    images are sharp at any size or zoom. The recorded frames become
    `demo.svg`, a looping CSS animation that draws each distinct row once.
-3. `font.py` embeds the JetBrains Mono and Nerd Font glyphs each image uses,
+3. `graph.js` opens the page `dp graph` writes in headless Chromium, with
+   Caddy's routes traced, and saves it as `graph.png`. It needs
+   [Playwright](https://playwright.dev/); without it the run keeps the
+   existing `graph.png`.
+4. `font.py` embeds the JetBrains Mono and Nerd Font glyphs each image uses,
    so the images look the same in every browser without the fonts installed.
 
 Every run uses `icons: nerd`, whatever terminal you run it from.
