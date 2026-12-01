@@ -14,7 +14,7 @@ demo = $(COMPOSE) -f testenv/$(1)/compose.yaml
 GOLANGCI_LINT ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK   ?= golang.org/x/vuln/cmd/govulncheck@v1.9.0
 
-.PHONY: build install uninstall run test vet lint vuln clean demo-up demo-extras demo-down demo-status screenshots website
+.PHONY: build install uninstall run test vet lint vuln clean demo-up demo-extras demo-down demo-status screenshots website website-demo
 
 # Static, reproducible build: no cgo, no local paths in the binary.
 build:
@@ -88,3 +88,10 @@ screenshots:
 # Run it after `make screenshots` or a change to website/pages.
 website:
 	go run ./website/sync
+
+# Records the running demo (make demo-up, then wait a few minutes) and rebuilds
+# the live demo on dpad.sh/try/. Run it by hand when the demo should change;
+# commit website/demo/snapshot.json.gz and website/public/demo/dpad.wasm.
+website-demo:
+	go run ./website/demo/record website/demo/snapshot.json.gz
+	website/demo/build.sh

@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 {{- end}}
 <meta name="theme-color" content="#0a0e1f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' '{{bootHash}}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'{{if .Page.Wasm}} 'unsafe-inline'{{end}}; font-src 'self'; script-src 'self' '{{bootHash}}'{{if .Page.Wasm}} 'wasm-unsafe-eval'{{end}}; connect-src {{if .Page.Wasm}}'self'{{else}}'none'{{end}}; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
