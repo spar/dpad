@@ -48,6 +48,14 @@ func (a *App) configure(cfg config.Config, err error) {
 	default:
 		err = errors.Join(err, fmt.Errorf("hostPanel: %q is not on or off", cfg.HostPanel))
 	}
+	a.proxyConfig = true
+	switch cfg.ProxyConfig {
+	case "", "on":
+	case "off":
+		a.proxyConfig = false
+	default:
+		err = errors.Join(err, fmt.Errorf("proxyConfig: %q is not on or off", cfg.ProxyConfig))
+	}
 	if err != nil && a.flash == "" {
 		a.flash, a.flashErr = "config: "+strings.Join(strings.Fields(err.Error()), " "), true
 	}

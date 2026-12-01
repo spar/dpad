@@ -37,6 +37,10 @@ type Config struct {
 	// HostPanel is off to hide the host and Docker usage rows on the
 	// Containers tab. Empty means on.
 	HostPanel string `yaml:"hostPanel"`
+	// ProxyConfig is off to stop the Map screen and dp graph from running
+	// read-only commands in reverse proxy containers to read their routes.
+	// Empty means on.
+	ProxyConfig string `yaml:"proxyConfig"`
 }
 
 // ComposeProject holds per-project settings for Compose updates, keyed by
@@ -73,7 +77,7 @@ const (
 var ReservedKeys = []string{
 	"q", "ctrl+c", "tab", "shift+tab", "left", "right", "up", "down", "h", "j", "k", "l",
 	"/", "esc", "?", "ctrl+r", "enter", "space", "pgup", "pgdown", "ctrl+u", "ctrl+d", "home", "end", "g", "G",
-	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "c", "C", "o", "I",
+	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "c", "C", "o", "I", "M",
 	"s", "r", "t", "v", "m", "n", "i", "p", "a",
 	"1", "2", "3", "4", "5", "6", "7", "8", "9",
 }
@@ -273,6 +277,10 @@ func SaveCPUGraph(style string) error { return save("cpuGraph", style) }
 // SaveHostPanel sets hostPanel: in the config file, or removes it when mode
 // is empty.
 func SaveHostPanel(mode string) error { return save("hostPanel", mode) }
+
+// SaveProxyConfig sets proxyConfig: in the config file, or removes it when
+// mode is empty.
+func SaveProxyConfig(mode string) error { return save("proxyConfig", mode) }
 
 // SaveIcons sets icons: in the config file.
 func SaveIcons(mode string) error { return save("icons", mode) }

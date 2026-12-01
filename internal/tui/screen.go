@@ -65,6 +65,10 @@ func (a *App) screens() []screen {
 	if a.imageDetails != nil {
 		open = append(open, a.imageDetails)
 	}
+	// The Map sits under the details it opens.
+	if a.mapView != nil {
+		open = append(open, a.mapView)
+	}
 	return open
 }
 

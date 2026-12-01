@@ -125,7 +125,7 @@ so "dp network ls" or "dp ps --format ..." behave exactly like docker.`,
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "disable colored output (also honors NO_COLOR)")
 	root.PersistentFlags().StringVar(&themeName, "theme", "", "color theme, by name or path to a .yaml file (also $DPAD_THEME; dp themes lists them)")
 	root.PersistentFlags().StringVar(&debugLog, "debug-log", "", "append a diagnostic log to this file, for bug reports (also $DPAD_DEBUG_LOG); nothing is sent anywhere")
-	root.AddCommand(newPsCmd(), newImagesCmd(), newStatsCmd(), newLogsCmd(), newThemesCmd())
+	root.AddCommand(newPsCmd(), newImagesCmd(), newStatsCmd(), newLogsCmd(), newThemesCmd(), newGraphCmd())
 
 	// Flags we don't implement (e.g. `ps --format`) mean the user wants docker's behavior.
 	root.SetFlagErrorFunc(func(*cobra.Command, error) error { return errPassthrough })

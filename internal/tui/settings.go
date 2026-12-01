@@ -44,6 +44,7 @@ func (a *App) openSettings() {
 			return a.containers().graph + " " + render.Dim.Render("· Containers tab; enter cycles "+strings.Join(render.GraphStyles, "/"))
 		}, open: a.cycleCPUGraph},
 		{name: "Host panel", key: "t", value: a.hostPanelValue, open: a.toggleHostPanel},
+		{name: "Proxy config", value: a.proxyConfigValue, open: a.toggleProxyConfig},
 		{name: "Icons", value: a.iconsValue, open: func() tea.Cmd { a.cycleIcons(); return nil }},
 		{name: "Mouse", value: func() string {
 			if a.mouse {
