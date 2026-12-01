@@ -87,6 +87,8 @@ p, li, dd, td { text-wrap: pretty; }
 :root[data-theme="light"] .mode .moon { display: none; }
 .gh { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 4px; padding: 7px 12px; font-size: 14px; color: var(--text); }
 .gh svg { width: 16px; height: 16px; fill: currentColor; }
+.gh:hover { border-color: var(--brand); }
+.note.star { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 28px; }
 
 /* hero */
 .hero { padding-top: 72px; padding-bottom: 28px; }
