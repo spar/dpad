@@ -34,6 +34,7 @@ type page struct {
 	Order       int    // position in the sidebar
 	Layout      string // "article" (the default) or "bare" for pages that draw their own <main>
 	NoIndex     bool
+	Wasm        bool // runs WebAssembly fetched from the site (the live demo)
 	RelatedRefs []string
 	Body        template.HTML
 }
@@ -112,6 +113,8 @@ func parsePage(rel string, b []byte) (page, error) {
 			p.Layout = value
 		case "noindex":
 			p.NoIndex = value == "true"
+		case "wasm":
+			p.Wasm = value == "true"
 		case "related":
 			for r := range strings.SplitSeq(value, ",") {
 				p.RelatedRefs = append(p.RelatedRefs, strings.TrimSpace(r))

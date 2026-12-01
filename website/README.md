@@ -67,6 +67,7 @@ related: /docs/contexts/, /docs/edit-compose-file/
 | `related` | up to three pages listed at the end |
 | `layout` | `bare` for pages that draw their own `<main>` (the home page and 404) |
 | `noindex` | `true` keeps it out of search engines and the sitemap |
+| `wasm` | `true` lets the page run WebAssembly, fetch from the site and use inline styles (the live demo) |
 
 `pages/docs/remote-docker-ssh.html` is served at `/docs/remote-docker-ssh/`.
 A new guide goes in `pages/docs/`, a link to it goes on `pages/docs/index.html`,
@@ -83,6 +84,25 @@ For `ink` these are the captures in `docs/images/light/`, which
 the dark screenshots recolored with the paper theme's palette. Run it after
 `make screenshots` and commit the result; `go test ./...` fails while the
 copies are stale.
+
+## Live demo
+
+`/try/` runs the real TUI in the browser: `website/demo/main.go` compiled to
+WebAssembly, drawn by xterm.js (self-hosted in `public/demo/`), fed by
+`internal/demo`, which replays `demo/snapshot.json.gz`, a recording of the demo
+environment. The page loads the 16 MB wasm (about 4 MB over the wire) itself;
+nothing else on the site does.
+
+It is rebuilt by hand, not on every change. To update it:
+
+1. `make demo-up`, then wait a few minutes for health checks and logs.
+2. `make website-demo`. It records the demo for 90 seconds into
+   `demo/snapshot.json.gz` and builds `public/demo/dpad.wasm`.
+3. Check it with the preview below, then commit both files.
+
+Bubble Tea and docker/go-connections don't build for `GOOS=js` yet, so
+`demo/build.sh` builds against patched copies of them in a temporary folder
+and leaves `go.mod` alone.
 
 ## Changing the light look
 
