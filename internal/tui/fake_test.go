@@ -22,6 +22,8 @@ type fakeClient struct {
 	inspectErr     error
 	imageInfo      docker.ImageInfo
 	imageErr       error
+	imageEnv       []string
+	imageLabels    map[string]string
 	pingErr        error
 	volumes        []volume.Volume
 	volumeInfo     volume.Volume
@@ -60,6 +62,11 @@ func (f *fakeClient) Images(context.Context) ([]image.Summary, error) { return f
 func (f *fakeClient) ImageDetails(_ context.Context, id string) (docker.ImageInfo, error) {
 	_ = f.record("image inspect", id)
 	return f.imageInfo, f.imageErr
+}
+
+func (f *fakeClient) ImageConfig(_ context.Context, id string) ([]string, map[string]string, error) {
+	_ = f.record("image config", id)
+	return f.imageEnv, f.imageLabels, f.imageErr
 }
 
 func (f *fakeClient) RemoveImage(_ context.Context, removal docker.ImageRemoval) error {
