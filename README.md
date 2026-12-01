@@ -204,7 +204,7 @@ saved current context.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/details.svg" alt="Container details: state, configuration and health check results" width="100%"><br>
+      <img src="docs/images/details.svg" alt="Container details: overview, Compose info, networks with IPs and DNS names, environment with secrets masked, labels" width="100%"><br>
       <b>Details</b><br>
       <sub>State, exit code, OOM status, restart policy, health checks, ports, networks and mounts. Environment variables are left out.</sub>
     </td>
