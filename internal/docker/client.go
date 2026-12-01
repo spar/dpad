@@ -55,6 +55,9 @@ type engine interface {
 	ServerVersion(context.Context, client.ServerVersionOptions) (client.ServerVersionResult, error)
 	DaemonHost() string
 	BuildCachePrune(context.Context, client.BuildCachePruneOptions) (client.BuildCachePruneResult, error)
+	ExecCreate(context.Context, string, client.ExecCreateOptions) (client.ExecCreateResult, error)
+	ExecAttach(context.Context, string, client.ExecAttachOptions) (client.ExecAttachResult, error)
+	ExecInspect(context.Context, string, client.ExecInspectOptions) (client.ExecInspectResult, error)
 }
 
 var _ engine = (*client.Client)(nil)

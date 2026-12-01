@@ -317,3 +317,10 @@ func Swatch(t *theme.Theme) string {
 	}
 	return b.String()
 }
+
+// Foreground is a style with foreground c from the theme; nil keeps the
+// terminal's color.
+func Foreground(c color.Color) lipgloss.Style { return fg(c) }
+
+// PortsStyle is the style of published ports.
+func PortsStyle() lipgloss.Style { return portsStyle() }

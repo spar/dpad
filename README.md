@@ -293,6 +293,7 @@ theme is one YAML file, so you can write your own or contribute one. See the
 | `dp ps [-a] [-f name=value...] [--sort name\|created\|status] [-r]` | State colors (running, exited ok/error, paused, restarting), a health badge, and compact `8080→80/tcp` ports |
 | `dp images [--sort size\|created\|name] [-r]` | Human sizes and a total-size footer; dangling images are dimmed |
 | `dp stats [--sort cpu\|mem\|net\|io\|pids\|name] [-r] [--no-stream] [--totals]` | Live sorting, CPU/memory bars, network/disk throughput; `t` toggles rates and totals |
+| `dp graph [-f html\|mermaid\|d2\|dot\|json] [-o FILE]` | Maps Compose projects, shared networks and reverse proxy routes (Caddy, Traefik, Nginx Proxy Manager, SWAG, nginx-proxy, nginx) as a self-contained web page, or as a graph for other tools. `M` shows the same map in the TUI |
 | `dp themes` | Lists the color themes with a swatch of each; pick one with `--theme`, `DPAD_THEME` or `theme:` in `config.yaml` |
 | `dp logs [-f] [-n N] [-t] [--since T] [--grep RE] TARGET...` | Accepts containers, Compose services and projects, and unique name prefixes. Interleaves containers with colored name prefixes, highlights log levels, marks stderr with `┃`, highlights `--grep` matches |
 
