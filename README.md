@@ -8,8 +8,9 @@
 
 One screen to rule them all.
 
-`dp` adds live stats with sparklines, multi-container logs, Compose project controls<br>
-and a full-screen terminal UI. Anything it doesn't enhance goes straight to `docker`.
+`dp` adds live stats with sparklines, multi-container logs, Compose project controls,<br>
+a map of your reverse proxy routes and networks, and a full-screen terminal UI.<br>
+Anything it doesn't enhance goes straight to `docker`.
 
 [![Latest release](https://img.shields.io/github/v/release/spar/dpad)](https://github.com/spar/dpad/releases/latest)
 [![CI](https://github.com/spar/dpad/actions/workflows/ci.yml/badge.svg)](https://github.com/spar/dpad/actions/workflows/ci.yml)
@@ -27,7 +28,7 @@ brew install spar/tap/dpad
 
 **[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Commands](#commands) · [Compared with other tools](#compared-with-other-tools) · [Docs](#documentation)**
 
-<img src="docs/images/demo.svg" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex" width="100%">
+<img src="docs/images/demo.svg" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex, the container details and the Map of proxy routes and networks" width="100%">
 
 </div>
 
@@ -128,10 +129,11 @@ dp stats --sort mem   # live stats, biggest memory users first
 dp logs -f api worker # Compose services or containers, one stream
 ```
 
-Want something to look at? `make demo-up` starts three demo Compose projects
-(a web shop, a monitoring stack and a homelab, about 20 containers) that
-exercise every feature (busy CPUs, memory near its limit, health checks,
-crash loops, JSON and logfmt logs). `make demo-down` removes them.
+Want something to look at? `make demo-up` starts four demo Compose projects
+(a web shop, a monitoring stack and a homelab behind Traefik and Caddy, about
+20 containers) that exercise every feature (busy CPUs, memory near its limit,
+health checks, crash loops, JSON and logfmt logs, proxy routes).
+`make demo-down` removes them.
 
 ## Why dp
 
@@ -151,8 +153,10 @@ the commands you already know and fills those gaps:
 | Regex filter over buffered logs, with match highlighting | | ✓ |
 | Compose projects: grouped stats, project logs, start/stop/restart, image updates | per project dir¹ | ✓ |
 | Edit a Compose file, check it and review the diff before saving, also over SSH | | ✓ |
+| Map of which domains reach which containers through Caddy, Traefik or nginx, and the networks between them | | ✓ |
+| Container details with environment (secrets masked), DNS names, aliases and labels | raw JSON | ✓ |
 | Events timeline, volume and network usage, container shells | separate commands | ✓ in one UI |
-| Prune with a list of exactly what will be removed | | ✓ |
+| Prune with a list of exactly what will be removed, up to a full `system prune -a` | | ✓ |
 | Your own commands on a key, mouse support | | ✓ |
 | Every other command and flag | ✓ | ✓ passed through |
 
@@ -187,6 +191,21 @@ saved current context.
 - `w` wraps long lines and `t` shows timestamps.
 - Project logs follow containers as they are scaled, recreated or restarted, and resume from the last timestamp after a reconnect.
 
+### See how traffic reaches your containers
+
+<img src="docs/images/map.svg" alt="Map screen: domains on the left wired to the Caddy and Traefik proxies, then to containers in the bookshop, monitoring and homelab Compose projects, with the shared edge and bookshop_default networks on the right" width="100%">
+
+- `M` opens the Map: domains, reverse proxies, Compose projects and the networks they share, joined by wires.
+- Routes are read from Caddy, Traefik, caddy-docker-proxy, Nginx Proxy Manager, SWAG, nginx-proxy and plain nginx, from labels or from the proxy's own config.
+- `t` traces the selected container's routes and networks. `tab` switches to a routes list, which warns when a routed container is also published on a host port, and to a grid of containers by network.
+- Narrower than 120 columns, the Map shows one container at a time with its routes, networks, addresses and peers.
+
+`dp graph` saves the same map as one self-contained web page and opens it in your
+browser. Click a domain, proxy, container or network to trace its paths.
+`-f mermaid|d2|dot|json` writes it for other tools instead.
+
+<img src="docs/images/graph.png" alt="dp graph web page: domains, proxies, Compose projects and networks laid out in columns with the paths from one domain highlighted" width="100%">
+
 ### Everything else in one place
 
 <table>
@@ -206,7 +225,7 @@ saved current context.
     <td width="50%" valign="top">
       <img src="docs/images/details.svg" alt="Container details: overview, Compose info, networks with IPs and DNS names, environment with secrets masked, labels" width="100%"><br>
       <b>Details</b><br>
-      <sub>State, exit code, OOM status, restart policy, health checks, ports, networks and mounts. Environment variables are left out.</sub>
+      <sub><code>d</code> turns <code>docker inspect</code> into sections: state, Compose info, each network with its IP, DNS names and aliases, ports, environment with secrets masked (<code>s</code> reveals them), labels, mounts and health checks. Two columns in a wide terminal, section tabs in a narrow one.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/events.svg" alt="Events tab showing kill, stop, start, pause and restart events" width="100%"><br>
@@ -218,7 +237,7 @@ saved current context.
     <td width="50%" valign="top">
       <img src="docs/images/prune.svg" alt="Prune preview listing the stopped demo containers that would be removed" width="100%"><br>
       <b>Prune</b><br>
-      <sub><code>X</code> lists the stopped containers, unused images, volumes, networks or build cache a prune would remove, then removes exactly those after <code>y</code>.</sub>
+      <sub><code>X</code> lists the stopped containers, unused images, volumes, networks or build cache a prune would remove, or all of them at once like <code>docker system prune -a</code>, then removes exactly those after <code>y</code>.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/compose-edit.svg" alt="Reviewing an edit to the demo Compose file: valid, the image change it makes, and a diff" width="100%"><br>
@@ -230,7 +249,7 @@ saved current context.
     <td width="50%" valign="top">
       <img src="docs/images/settings.svg" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, icons, mouse setting and config file" width="100%"><br>
       <b>Settings</b><br>
-      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel or icon mode. Theme, editor, graph style, host panel and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
+      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config or icon mode. Theme, editor, graph style, host panel, proxy config and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, and a docker system df table" width="100%"><br>
@@ -289,7 +308,7 @@ theme is one YAML file, so you can write your own or contribute one. See the
 
 | Command | What it adds over docker |
 |---|---|
-| `dp` | Full-screen TUI: Containers, Images, Stats, Projects, Events, Volumes and Networks tabs, with filtering, details, logs, shells and confirmed actions |
+| `dp` | Full-screen TUI: Containers, Images, Stats, Projects, Events, Volumes and Networks tabs, with filtering, details, logs, shells and confirmed actions, plus the Map, System and Prune screens |
 | `dp ps [-a] [-f name=value...] [--sort name\|created\|status] [-r]` | State colors (running, exited ok/error, paused, restarting), a health badge, and compact `8080→80/tcp` ports |
 | `dp images [--sort size\|created\|name] [-r]` | Human sizes and a total-size footer; dangling images are dimmed |
 | `dp stats [--sort cpu\|mem\|net\|io\|pids\|name] [-r] [--no-stream] [--totals]` | Live sorting, CPU/memory bars, network/disk throughput; `t` toggles rates and totals |
@@ -324,9 +343,12 @@ would type `docker`:
 | `e` on a project | edit its Compose file in the built-in editor or your own, check it, then save and update (Projects tab) |
 | `D` on a project | preview and run `docker compose down`, keeping volumes unless you press `v` (Projects tab) |
 | `u` / `U` | update the selected / all Compose projects: `pull`, then `up -d`, with live progress (Projects tab) |
+| `M` | the Map: proxy routes, Compose projects and shared networks |
+| `I` | the System screen: host, engine and `docker system df` |
+| `X` | preview a prune, then remove exactly what it lists |
 | `c` | choose a Docker context |
 | `C` | choose a color theme, previewed live |
-| `o` | settings: theme, Docker context, editor, CPU graph style, icons, mouse, config file location |
+| `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, icons, mouse, config file location |
 | `?` | help for the current view |
 
 The full key list and the behavior of each tab are in [docs/usage.md](docs/usage.md).
@@ -427,6 +449,7 @@ describes the code layout and conventions in more detail.
 | `internal/docker/` | Engine API client, contexts, stats math, events, log streaming |
 | `internal/render/` | styles from the active theme, ANSI-aware table, formatters, log-level highlighting |
 | `internal/theme/` | loads and validates theme files |
+| `internal/topology/` | the Map and `dp graph`: proxy routes, projects and networks |
 | `themes/` | the built-in themes, one YAML file each |
 | `internal/tui/` | the Bubble Tea app and its views |
 | `testenv/` | demo Compose environment |

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-light="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map reverse proxy routes and Docker networks · dpad</title>
+<meta name="description" content="Map which domains reach which containers through Caddy, Traefik or nginx, and the Docker networks between Compose projects, in the terminal or a web page.">
+<link rel="canonical" href="https://dpad.sh/docs/proxy-routes-map/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dpad">
+<meta property="og:url" content="https://dpad.sh/docs/proxy-routes-map/">
+<meta property="og:title" content="Map reverse proxy routes and Docker networks · dpad">
+<meta property="og:description" content="Map which domains reach which containers through Caddy, Traefik or nginx, and the Docker networks between Compose projects, in the terminal or a web page.">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=b0b92333d4">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0e1f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="/assets/logo.svg?v=b0b92333d4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=b0b92333d4">
+<link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=b0b92333d4">
+
+<script>(function () {
+  var root = document.documentElement;
+  root.classList.add('js');
+  try {
+    if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
+  } catch (e) {}
+})();</script>
+<script src="/assets/site.js?v=b0b92333d4" defer></script>
+<script type="application/ld+json">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "about": {
+      "@type": "SoftwareApplication",
+      "name": "dpad",
+      "url": "https://dpad.sh/"
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "dpad",
+      "url": "https://dpad.sh/"
+    },
+    "dateModified": "2026-12-01",
+    "description": "Map which domains reach which containers through Caddy, Traefik or nginx, and the Docker networks between Compose projects, in the terminal or a web page.",
+    "headline": "See which domains reach which containers",
+    "image": "https://dpad.sh/assets/og-image.png?v=b0b92333d4",
+    "inLanguage": "en",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "dpad",
+      "url": "https://dpad.sh/"
+    },
+    "mainEntityOfPage": "https://dpad.sh/docs/proxy-routes-map/",
+    "url": "https://dpad.sh/docs/proxy-routes-map/"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "item": "https://dpad.sh/",
+        "name": "dpad",
+        "position": 1
+      },
+      {
+        "@type": "ListItem",
+        "item": "https://dpad.sh/docs/",
+        "name": "Docs",
+        "position": 2
+      },
+      {
+        "@type": "ListItem",
+        "item": "https://dpad.sh/docs/proxy-routes-map/",
+        "name": "See which domains reach which containers",
+        "position": 3
+      }
+    ]
+  }
+]
+</script>
+</head>
+<body>
+
+<header class="wrap nav">
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=b0b92333d4" alt="" width="34" height="34">dpad</a>
+  <ul>
+    <li><a href="/#install">Install</a></li>
+    <li><a href="/#features">Features</a></li>
+    <li><a href="/docs/">Docs</a></li>
+    <li><a href="/compare/">Compare</a></li>
+    <li><a href="https://github.com/spar/dpad/releases">Releases</a></li>
+  </ul>
+  <div class="right">
+    <button class="mode" type="button" aria-label="Switch between dark and light" title="Switch between dark and light">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a class="gh" href="https://github.com/spar/dpad"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/></svg>Star on GitHub</a>
+  </div>
+</header>
+
+<main class="wrap docs">
+<nav class="side" aria-label="Guides">
+  <p>Guides</p>
+  <ul>
+    <li><a href="/docs/">Overview</a></li>
+    <li><a href="/docs/getting-started/">Getting started</a></li>
+    <li><a href="/docs/remote-docker-ssh/">Remote Docker over SSH</a></li>
+    <li><a href="/docs/compose-logs/">Compose logs</a></li>
+    <li><a href="/docs/docker-stats/">Docker stats</a></li>
+    <li><a href="/docs/update-compose-images/">Update Compose images</a></li>
+    <li><a href="/docs/edit-compose-file/">Edit Compose files</a></li>
+    <li><a href="/docs/prune-preview/">Prune with a preview</a></li>
+    <li><a href="/docs/events/">Events</a></li>
+    <li><a href="/docs/contexts/">Docker contexts</a></li>
+    <li><a href="/docs/themes/">Themes</a></li>
+    <li><a href="/docs/config/">Config and custom commands</a></li>
+    <li><a href="/docs/keys/">Keyboard shortcuts</a></li>
+    <li><a href="/docs/docker-host-usage/">Host and system info</a></li>
+    <li><a href="/docs/proxy-routes-map/" aria-current="page">Map proxy routes</a></li>
+  </ul>
+  <p>Compare</p>
+  <ul>
+    <li><a href="/compare/">Overview</a></li>
+    <li><a href="/compare/lazydocker/">dpad vs lazydocker</a></li>
+    <li><a href="/alternatives/lazydocker/">lazydocker alternatives</a></li>
+    <li><a href="/compare/ctop/">ctop alternative</a></li>
+  </ul>
+</nav>
+<article class="prose">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Map proxy routes</nav>
+  <h1>See which domains reach which containers</h1>
+  <p class="updated">Updated 1 December 2026</p>
+<p class="lead">A reverse proxy keeps its routes in its own config or in labels spread over many Compose files, and <code>docker network inspect</code> shows one network at a time. The Map in dpad puts the domains, proxies, containers and networks on one screen, joined by wires.</p>
+
+<h2>Open the Map</h2>
+<p>In <code>dp</code>, press <kbd>M</kbd> from any tab. It opens on the graph: domains on the left, the proxy that serves each one, the container and port it reaches inside its Compose project, and on the right the networks shared between projects.</p>
+<figure><img src="/assets/shots/map.svg?v=b0b92333d4" width="1348" height="821" loading="lazy" alt="Map screen: domains wired to Caddy and Traefik, then to containers in the bookshop, monitoring and homelab Compose projects, with the shared edge and bookshop_default networks"><figcaption>Caddy and Traefik in front of three Compose projects, with the networks they share.</figcaption></figure>
+
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>tab</kbd></td><td>Switch between graph, routes and networks</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move between containers</td></tr>
+    <tr><td><kbd>t</kbd></td><td>Trace the selected container's routes and networks and dim the rest (graph)</td></tr>
+    <tr><td><kbd>d</kbd> or <kbd>enter</kbd></td><td>Open the container's details</td></tr>
+    <tr><td><kbd>r</kbd></td><td>Read everything again</td></tr>
+  </tbody>
+</table>
+<p>The graph needs 120 columns. In a narrower terminal it shows one container at a time, with its routes, networks, addresses and peers.</p>
+
+<h2>Three views</h2>
+<ul>
+  <li><b>graph</b>: the picture above.</li>
+  <li><b>routes</b>: each proxy, its domains and the container, port, state and network each one reaches. Below, the ports published on the host, with a warning when a routed container is also published on a host port, which lets traffic skip the proxy, and the containers reachable neither way.</li>
+  <li><b>networks</b>: a grid of containers by project against every user-defined network. <kbd>←</kbd> and <kbd>→</kbd> pick a network to see its driver, subnet, the project that created it, the containers that joined from other projects and the DNS names on it.</li>
+</ul>
+
+<h2>Where routes come from</h2>
+<table>
+  <thead><tr><th>Proxy</th><th>Routes are read from</th></tr></thead>
+  <tbody>
+    <tr><td>Caddy</td><td>the admin API inside the container, else <code>caddy adapt</code> on the Caddyfile</td></tr>
+    <tr><td>caddy-docker-proxy</td><td><code>caddy</code> and <code>caddy.reverse_proxy</code> labels</td></tr>
+    <tr><td>Traefik</td><td><code>traefik.http.routers.*.rule</code> labels; file provider routes through its API when <code>--api.insecure</code> is on</td></tr>
+    <tr><td>Nginx Proxy Manager, SWAG, nginx</td><td><code>nginx -T</code> in the container</td></tr>
+    <tr><td>nginx-proxy</td><td><code>VIRTUAL_HOST</code>, <code>VIRTUAL_PORT</code> and <code>VIRTUAL_PATH</code> on the routed containers</td></tr>
+  </tbody>
+</table>
+<p>Reading a proxy's own config runs those read-only commands in its container. To read only labels and environment variables, turn off <b>Proxy config</b> in settings (<kbd>o</kbd>), saved as <code>proxyConfig: off</code> in the <a href="/docs/config/">config file</a>. A proxy whose config can't be read is listed with the reason.</p>
+
+<h2>A web page with <code>dp graph</code></h2>
+<p><code>dp graph</code> writes the same map as one self-contained HTML file and opens it in your browser. Click a domain, proxy, container or network to trace its paths; <kbd>Esc</kbd> clears it. The page loads nothing from the network, so you can keep it or attach it to a ticket.</p>
+<figure><img src="/assets/graph.png?v=b0b92333d4" width="1436" height="1006" loading="lazy" alt="dp graph web page with Caddy's four routes traced to grafana, jellyfin, uptime-kuma and vaultwarden"><figcaption>The page from <code>dp graph</code>, tracing Caddy's routes.</figcaption></figure>
+<pre><code>dp graph                   # open the page in the browser
+dp graph -o map.html       # save it instead
+dp graph -f mermaid        # also d2, dot or json, for docs and other tools
+dp graph --no-proxy-config # labels and environment variables only</code></pre>
+
+<p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#map">Map</a>.</p>
+
+  <aside class="related">
+    <h2>Related</h2>
+    <ul>
+      <li><a href="/docs/docker-host-usage/"><b>Watch the Docker host</b><span>See the Docker host&#39;s CPU, memory, load and disk next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.</span></a></li>
+      <li><a href="/docs/config/"><b>Config file and custom commands</b><span>Bind your own commands to keys in dpad&#39;s config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.</span></a></li>
+      <li><a href="/docs/keys/"><b>Keyboard shortcuts</b><span>Every key in the dpad Docker terminal UI: navigation, container actions, logs, stats, Compose projects, prune, contexts, themes and settings.</span></a></li>
+    </ul>
+  </aside>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>dpad is open source under the GPL-3.0 license.</span>
+    <span><a href="/docs/">Docs</a><a href="/compare/">Compare</a><a href="https://github.com/spar/dpad/releases">Releases</a><a href="https://github.com/spar/dpad/issues">Issues</a><a href="https://github.com/sponsors/spar">Sponsor</a><a href="https://github.com/spar/dpad">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>

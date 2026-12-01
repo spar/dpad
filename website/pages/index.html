@@ -35,6 +35,7 @@ layout: bare
     <thead><tr><th>You type</th><th>Instead of</th><th>What changes</th></tr></thead>
     <tbody>
       <tr><td><code>dp</code></td><td><code>docker ps</code> in a watch loop</td><td>A full-screen UI with tabs for containers, images, stats, projects, events, volumes and networks</td></tr>
+      <tr><td><code>dp graph</code></td><td>reading proxy configs and <code>docker network inspect</code></td><td>A web page of which domains reach which containers, and the networks between them</td></tr>
       <tr><td><code>dp ps -a</code></td><td><code>docker ps -a</code></td><td>Colored states, a health column and sorting</td></tr>
       <tr><td><code>dp stats --sort mem</code></td><td><code>docker stats</code></td><td>Live stats sorted by memory, with CPU and memory bars</td></tr>
       <tr><td><code>dp logs -f api worker</code></td><td>one <code>docker logs -f</code> per container</td><td>Compose services or containers merged into one stream</td></tr>
@@ -82,13 +83,22 @@ layout: bare
     <div class="shot"><img src="/assets/shots/compose-edit.svg" width="1348" height="634" loading="lazy" alt="Reviewing an edit to a Compose file: valid, the image change it makes, and a diff"></div>
   </div>
 
+  <div class="feature">
+    <div class="text">
+      <h3><kbd>M</kbd> Map</h3>
+      <p>Which domains reach which containers, through Caddy, Traefik, Nginx Proxy Manager, SWAG, nginx-proxy or nginx, and the networks your Compose projects share. <kbd>t</kbd> traces one container's paths. <code>dp graph</code> saves the same map as a web page.</p>
+      <a class="more" href="/docs/proxy-routes-map/">Map guide</a>
+    </div>
+    <div class="shot"><img src="/assets/shots/map.svg" width="1348" height="821" loading="lazy" alt="Map screen: domains wired to Caddy and Traefik, then to containers in three Compose projects, with the networks they share"></div>
+  </div>
+
   <h3 class="keys-title">Other keys</h3>
   <dl class="keys">
-    <div><dt><kbd>d</kbd> Details</dt><dd>State, exit code, OOM status, restart policy, health checks, ports, networks and mounts of the selected container.</dd></div>
+    <div><dt><kbd>d</kbd> Details</dt><dd>The selected container's state, Compose info, networks with IPs, DNS names and aliases, ports, environment with secrets masked, labels, mounts and health checks.</dd></div>
     <div><dt><kbd>5</kbd> Events</dt><dd>A live timeline of lifecycle and health events, filterable by container, project, service or type. <a class="link" href="/docs/events/">Guide</a></dd></div>
-    <div><dt><kbd>X</kbd> Prune</dt><dd>Lists exactly what a prune would remove, then removes only those after you confirm. <a class="link" href="/docs/prune-preview/">Guide</a></dd></div>
+    <div><dt><kbd>X</kbd> Prune</dt><dd>Lists exactly what a prune would remove, up to a whole <code>docker system prune -a</code>, then removes only those after you confirm. <a class="link" href="/docs/prune-preview/">Guide</a></dd></div>
     <div><dt><kbd>I</kbd> System</dt><dd>The host and engine: OS, kernel, cores, memory, versions, drivers, disk usage and reclaimable space. Over SSH, the server's. <a class="link" href="/docs/docker-host-usage/">Guide</a></dd></div>
-    <div><dt><kbd>o</kbd> Settings</dt><dd>Theme, Docker context, editor, CPU graph style, host panel, icons and mouse, saved to <code>config.yaml</code>. <a class="link" href="/docs/config/">Guide</a></dd></div>
+    <div><dt><kbd>o</kbd> Settings</dt><dd>Theme, Docker context, editor, CPU graph style, host panel, proxy config, icons and mouse, saved to <code>config.yaml</code>. <a class="link" href="/docs/config/">Guide</a></dd></div>
     <div><dt><kbd>?</kbd> Help</dt><dd>The keys for the view you are in. <a class="link" href="/docs/keys/">All keyboard shortcuts</a></dd></div>
   </dl>
 </section>

@@ -1,0 +1,37 @@
+# Reverse proxies in front of the other demo projects, so the Map screen (M)
+# and `dp graph` have routes to draw. Traefik reads its routes from the
+# labels on bookshop's containers; Caddy from the Caddyfile here. Part of
+# dpad's demo environment; see testenv/README.md.
+name: edge
+
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --api.insecure=true
+    ports:
+      - "8000:80"
+      - "8088:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [edge]
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "9080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [edge]
+
+# The other projects join this network as external, so edge starts first.
+networks:
+  edge:
+    name: edge
