@@ -47,7 +47,7 @@ func TestMapRoutesView(t *testing.T) {
 			t.Errorf("routes view lacks %q:\n%s", want, view)
 		}
 	}
-	press(a, "j")
+	press(a, "g", "j")
 	if a.mapView.selected != "shop-api-1" {
 		t.Errorf("selected %q after j, want shop-api-1", a.mapView.selected)
 	}
