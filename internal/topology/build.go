@@ -3,6 +3,7 @@ package topology
 import (
 	"cmp"
 	"net"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -32,7 +33,7 @@ func Build(host Host, inspected []container.InspectResponse, networks []network.
 			used[e.Network] = true
 		}
 		m.Containers = append(m.Containers, c)
-		if kind, ok := DetectKind(c.Image); ok {
+		if kind, ok := detect(in); ok {
 			m.Proxies = append(m.Proxies, Proxy{Name: c.Name, Kind: kind})
 		}
 	}
@@ -153,6 +154,47 @@ func DetectKind(image string) (Kind, bool) {
 	case last == "nginx-proxy":
 		return NginxProxy, true
 	case last == "nginx" || last == "nginx-unprivileged" || last == "openresty":
+		return Nginx, true
+	}
+	// Custom builds such as caddy-cloudflare or a Compose project's
+	// caddy-caddy keep the name as one word of theirs.
+	words := strings.FieldsFunc(last, func(r rune) bool { return r == '-' || r == '_' || r == '.' })
+	switch {
+	case slices.Contains(words, "caddy"):
+		return Caddy, true
+	case slices.Contains(words, "traefik"):
+		return Traefik, true
+	}
+	return "", false
+}
+
+// detect tells which reverse proxy a container runs: by image name, else
+// by the image's OCI title, else by the program it runs. Images built
+// locally or referenced by ID have no telling name but keep the base
+// image's label and command.
+func detect(in container.InspectResponse) (Kind, bool) {
+	if in.Config == nil {
+		return "", false
+	}
+	if kind, ok := DetectKind(in.Config.Image); ok {
+		return kind, true
+	}
+	switch strings.ToLower(in.Config.Labels["org.opencontainers.image.title"]) {
+	case "caddy":
+		return Caddy, true
+	case "traefik":
+		return Traefik, true
+	}
+	prog := in.Path
+	if strings.HasSuffix(prog, ".sh") && len(in.Args) > 0 {
+		prog = in.Args[0] // an entrypoint script handing over to the program
+	}
+	switch path.Base(prog) {
+	case "caddy":
+		return Caddy, true
+	case "traefik":
+		return Traefik, true
+	case "nginx", "openresty":
 		return Nginx, true
 	}
 	return "", false

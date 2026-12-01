@@ -95,7 +95,12 @@ func TestDetectKind(t *testing.T) {
 			t.Errorf("DetectKind(%q) = %q, %v; want %q", image, got, ok, want)
 		}
 	}
-	for _, image := range []string{"postgres:16", "grafana/grafana", "caddy-builder", ""} {
+	for image, want := range map[string]Kind{"ghcr.io/caddybuilds/caddy-cloudflare:latest": Caddy, "caddy-caddy": Caddy, "my_traefik:3": Traefik} {
+		if got, ok := DetectKind(image); !ok || got != want {
+			t.Errorf("DetectKind(%q) = %q, %v; want %q", image, got, ok, want)
+		}
+	}
+	for _, image := range []string{"postgres:16", "grafana/grafana", "caddybuilder", "nginxish", ""} {
 		if k, ok := DetectKind(image); ok {
 			t.Errorf("DetectKind(%q) = %q, want none", image, k)
 		}
@@ -230,5 +235,25 @@ func TestBuildPorts(t *testing.T) {
 	c, _ := m.Container("web")
 	if len(c.Ports) != 2 || c.Ports[0].Host != "8080" || c.Ports[0].Container != "80/tcp" {
 		t.Errorf("ports = %+v", c.Ports)
+	}
+}
+
+func TestDetectByLabelOrProgram(t *testing.T) {
+	cases := []struct {
+		in   container.InspectResponse
+		want Kind
+	}{
+		{container.InspectResponse{Config: &container.Config{Image: "sha256:3123006362e0", Labels: map[string]string{"org.opencontainers.image.title": "Caddy"}}}, Caddy},
+		{container.InspectResponse{Path: "caddy", Args: []string{"run"}, Config: &container.Config{Image: "home/proxy:v2"}}, Caddy},
+		{container.InspectResponse{Path: "/entrypoint.sh", Args: []string{"traefik", "--api"}, Config: &container.Config{Image: "edge"}}, Traefik},
+		{container.InspectResponse{Path: "/docker-entrypoint.sh", Args: []string{"nginx", "-g", "daemon off;"}, Config: &container.Config{Image: "site"}}, Nginx},
+	}
+	for _, tc := range cases {
+		if got, ok := detect(tc.in); !ok || got != tc.want {
+			t.Errorf("detect(%s %s) = %q, want %q", tc.in.Config.Image, tc.in.Path, got, tc.want)
+		}
+	}
+	if k, ok := detect(container.InspectResponse{Path: "postgres", Config: &container.Config{Image: "db"}}); ok {
+		t.Errorf("postgres detected as %q", k)
 	}
 }
