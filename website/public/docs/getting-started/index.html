@@ -11,17 +11,17 @@
 <meta property="og:url" content="https://dpad.sh/docs/getting-started/">
 <meta property="og:title" content="Get started with dpad, a terminal UI for Docker · dpad">
 <meta property="og:description" content="Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.">
-<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=4ba6beaf8a">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=b0b92333d4">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/logo.svg?v=4ba6beaf8a" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=4ba6beaf8a">
+<link rel="icon" href="/assets/logo.svg?v=b0b92333d4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=b0b92333d4">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=4ba6beaf8a">
+<link rel="stylesheet" href="/assets/site.css?v=b0b92333d4">
 
 <script>(function () {
   var root = document.documentElement;
@@ -30,7 +30,7 @@
     if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
   } catch (e) {}
 })();</script>
-<script src="/assets/site.js?v=4ba6beaf8a" defer></script>
+<script src="/assets/site.js?v=b0b92333d4" defer></script>
 <script type="application/ld+json">
 [
   {
@@ -46,10 +46,10 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-29",
+    "dateModified": "2026-12-01",
     "description": "Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.",
     "headline": "Getting started",
-    "image": "https://dpad.sh/assets/og-image.png?v=4ba6beaf8a",
+    "image": "https://dpad.sh/assets/og-image.png?v=b0b92333d4",
     "inLanguage": "en",
     "isPartOf": {
       "@type": "WebSite",
@@ -89,7 +89,7 @@
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="/"><img src="/assets/logo.svg?v=4ba6beaf8a" alt="" width="34" height="34">dpad</a>
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=b0b92333d4" alt="" width="34" height="34">dpad</a>
   <ul>
     <li><a href="/#install">Install</a></li>
     <li><a href="/#features">Features</a></li>
@@ -124,6 +124,7 @@
     <li><a href="/docs/config/">Config and custom commands</a></li>
     <li><a href="/docs/keys/">Keyboard shortcuts</a></li>
     <li><a href="/docs/docker-host-usage/">Host and system info</a></li>
+    <li><a href="/docs/proxy-routes-map/">Map proxy routes</a></li>
   </ul>
   <p>Compare</p>
   <ul>
@@ -136,7 +137,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Getting started</nav>
   <h1>Getting started</h1>
-  <p class="updated">Updated 29 November 2026</p>
+  <p class="updated">Updated 1 December 2026</p>
 <p class="lead">dpad installs one program with two names, <code>dpad</code> and the short <code>dp</code>. Run <code>dp</code> on its own for the full-screen terminal UI, or use it in place of <code>docker</code> for everyday commands.</p>
 
 <h2>What you need</h2>
@@ -166,7 +167,7 @@
 <h2>Open the TUI</h2>
 <div class="install"><div class="cmd"><code><span class="p">$</span>dp</code><button type="button" class="copy">copy</button></div></div>
 <p>dp connects to the same daemon as <code>docker</code>: it follows <code>DOCKER_HOST</code>, <code>DOCKER_CONTEXT</code> and your current Docker context. There is nothing to configure.</p>
-<figure><img src="/assets/shots/containers.svg?v=4ba6beaf8a" width="1348" height="634" loading="lazy" alt="The Containers tab: the host panel, then colored states, health, ports, and a CPU graph and memory for each running container"><figcaption>The Containers tab, the first thing you see. The host panel on top shows the machine Docker runs on.</figcaption></figure>
+<figure><img src="/assets/shots/containers.svg?v=b0b92333d4" width="1348" height="634" loading="lazy" alt="The Containers tab: the host panel, then colored states, health, ports, and a CPU graph and memory for each running container"><figcaption>The Containers tab, the first thing you see. The host panel on top shows the machine Docker runs on.</figcaption></figure>
 
 <h3>The tabs</h3>
 <table>
@@ -189,7 +190,7 @@
     <tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>j</kbd> <kbd>k</kbd></td><td>Move</td></tr>
     <tr><td><kbd>/</kbd></td><td>Filter the current tab</td></tr>
     <tr><td><kbd>enter</kbd></td><td>Follow the logs of the selected container, or of a whole Compose project</td></tr>
-    <tr><td><kbd>d</kbd></td><td>Details: state, exit code, health checks, ports, networks and mounts</td></tr>
+    <tr><td><kbd>d</kbd></td><td>Details: state, networks with DNS names, ports, environment with secrets masked, labels, mounts and health checks</td></tr>
     <tr><td><kbd>e</kbd></td><td>Open a shell in the container</td></tr>
     <tr><td><kbd>S</kbd> <kbd>x</kbd> <kbd>R</kbd></td><td>Start, stop or restart, after a <code>y/N</code> confirmation</td></tr>
     <tr><td><kbd>esc</kbd></td><td>Back</td></tr>
@@ -210,6 +211,7 @@
 <h2>Next steps</h2>
 <ul>
   <li>Watching a server? <a href="/docs/remote-docker-ssh/">Monitor Docker on a remote server over SSH</a>.</li>
+  <li>Behind a reverse proxy? Press <kbd>M</kbd> to <a href="/docs/proxy-routes-map/">see which domains reach which containers</a>.</li>
   <li>Running Compose? <a href="/docs/compose-logs/">Follow logs from several services</a> and <a href="/docs/update-compose-images/">update images safely</a>.</li>
   <li>Want another look? Press <kbd>C</kbd> for the <a href="/docs/themes/">theme picker</a>.</li>
 </ul>

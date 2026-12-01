@@ -2,7 +2,7 @@
 title: Get started with dpad, a terminal UI for Docker
 heading: Getting started
 description: Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.
-updated: 2026-11-29
+updated: 2026-12-01
 order: 1
 related: /docs/keys/, /docs/remote-docker-ssh/, /docs/compose-logs/
 -->
@@ -58,7 +58,7 @@ related: /docs/keys/, /docs/remote-docker-ssh/, /docs/compose-logs/
     <tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>j</kbd> <kbd>k</kbd></td><td>Move</td></tr>
     <tr><td><kbd>/</kbd></td><td>Filter the current tab</td></tr>
     <tr><td><kbd>enter</kbd></td><td>Follow the logs of the selected container, or of a whole Compose project</td></tr>
-    <tr><td><kbd>d</kbd></td><td>Details: state, exit code, health checks, ports, networks and mounts</td></tr>
+    <tr><td><kbd>d</kbd></td><td>Details: state, networks with DNS names, ports, environment with secrets masked, labels, mounts and health checks</td></tr>
     <tr><td><kbd>e</kbd></td><td>Open a shell in the container</td></tr>
     <tr><td><kbd>S</kbd> <kbd>x</kbd> <kbd>R</kbd></td><td>Start, stop or restart, after a <code>y/N</code> confirmation</td></tr>
     <tr><td><kbd>esc</kbd></td><td>Back</td></tr>
@@ -79,6 +79,7 @@ related: /docs/keys/, /docs/remote-docker-ssh/, /docs/compose-logs/
 <h2>Next steps</h2>
 <ul>
   <li>Watching a server? <a href="/docs/remote-docker-ssh/">Monitor Docker on a remote server over SSH</a>.</li>
+  <li>Behind a reverse proxy? Press <kbd>M</kbd> to <a href="/docs/proxy-routes-map/">see which domains reach which containers</a>.</li>
   <li>Running Compose? <a href="/docs/compose-logs/">Follow logs from several services</a> and <a href="/docs/update-compose-images/">update images safely</a>.</li>
   <li>Want another look? Press <kbd>C</kbd> for the <a href="/docs/themes/">theme picker</a>.</li>
 </ul>

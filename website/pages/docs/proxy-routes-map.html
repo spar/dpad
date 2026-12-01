@@ -1,0 +1,56 @@
+<!--
+title: Map reverse proxy routes and Docker networks
+heading: See which domains reach which containers
+nav: Map proxy routes
+description: Map which domains reach which containers through Caddy, Traefik or nginx, and the Docker networks between Compose projects, in the terminal or a web page.
+updated: 2026-12-01
+order: 14
+related: /docs/docker-host-usage/, /docs/config/, /docs/keys/
+-->
+<p class="lead">A reverse proxy keeps its routes in its own config or in labels spread over many Compose files, and <code>docker network inspect</code> shows one network at a time. The Map in dpad puts the domains, proxies, containers and networks on one screen, joined by wires.</p>
+
+<h2>Open the Map</h2>
+<p>In <code>dp</code>, press <kbd>M</kbd> from any tab. It opens on the graph: domains on the left, the proxy that serves each one, the container and port it reaches inside its Compose project, and on the right the networks shared between projects.</p>
+<figure><img src="/assets/shots/map.svg" width="1348" height="821" loading="lazy" alt="Map screen: domains wired to Caddy and Traefik, then to containers in the bookshop, monitoring and homelab Compose projects, with the shared edge and bookshop_default networks"><figcaption>Caddy and Traefik in front of three Compose projects, with the networks they share.</figcaption></figure>
+
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>tab</kbd></td><td>Switch between graph, routes and networks</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move between containers</td></tr>
+    <tr><td><kbd>t</kbd></td><td>Trace the selected container's routes and networks and dim the rest (graph)</td></tr>
+    <tr><td><kbd>d</kbd> or <kbd>enter</kbd></td><td>Open the container's details</td></tr>
+    <tr><td><kbd>r</kbd></td><td>Read everything again</td></tr>
+  </tbody>
+</table>
+<p>The graph needs 120 columns. In a narrower terminal it shows one container at a time, with its routes, networks, addresses and peers.</p>
+
+<h2>Three views</h2>
+<ul>
+  <li><b>graph</b>: the picture above.</li>
+  <li><b>routes</b>: each proxy, its domains and the container, port, state and network each one reaches. Below, the ports published on the host, with a warning when a routed container is also published on a host port, which lets traffic skip the proxy, and the containers reachable neither way.</li>
+  <li><b>networks</b>: a grid of containers by project against every user-defined network. <kbd>←</kbd> and <kbd>→</kbd> pick a network to see its driver, subnet, the project that created it, the containers that joined from other projects and the DNS names on it.</li>
+</ul>
+
+<h2>Where routes come from</h2>
+<table>
+  <thead><tr><th>Proxy</th><th>Routes are read from</th></tr></thead>
+  <tbody>
+    <tr><td>Caddy</td><td>the admin API inside the container, else <code>caddy adapt</code> on the Caddyfile</td></tr>
+    <tr><td>caddy-docker-proxy</td><td><code>caddy</code> and <code>caddy.reverse_proxy</code> labels</td></tr>
+    <tr><td>Traefik</td><td><code>traefik.http.routers.*.rule</code> labels; file provider routes through its API when <code>--api.insecure</code> is on</td></tr>
+    <tr><td>Nginx Proxy Manager, SWAG, nginx</td><td><code>nginx -T</code> in the container</td></tr>
+    <tr><td>nginx-proxy</td><td><code>VIRTUAL_HOST</code>, <code>VIRTUAL_PORT</code> and <code>VIRTUAL_PATH</code> on the routed containers</td></tr>
+  </tbody>
+</table>
+<p>Reading a proxy's own config runs those read-only commands in its container. To read only labels and environment variables, turn off <b>Proxy config</b> in settings (<kbd>o</kbd>), saved as <code>proxyConfig: off</code> in the <a href="/docs/config/">config file</a>. A proxy whose config can't be read is listed with the reason.</p>
+
+<h2>A web page with <code>dp graph</code></h2>
+<p><code>dp graph</code> writes the same map as one self-contained HTML file and opens it in your browser. Click a domain, proxy, container or network to trace its paths; <kbd>Esc</kbd> clears it. The page loads nothing from the network, so you can keep it or attach it to a ticket.</p>
+<figure><img src="/assets/graph.png" width="1436" height="1006" loading="lazy" alt="dp graph web page with Caddy's four routes traced to grafana, jellyfin, uptime-kuma and vaultwarden"><figcaption>The page from <code>dp graph</code>, tracing Caddy's routes.</figcaption></figure>
+<pre><code>dp graph                   # open the page in the browser
+dp graph -o map.html       # save it instead
+dp graph -f mermaid        # also d2, dot or json, for docs and other tools
+dp graph --no-proxy-config # labels and environment variables only</code></pre>
+
+<p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#map">Map</a>.</p>
