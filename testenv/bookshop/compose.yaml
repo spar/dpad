@@ -34,10 +34,35 @@ services:
       web:
         condition: service_healthy
 
-  # Plain-text logs, and 60 idle workers for the PIDS column.
+  # Plain-text logs, and 60 idle workers for the PIDS column. Its
+  # environment, labels, alias and second network fill the Details screen;
+  # the secrets are demo values.
   api:
     <<: *python
     command: ["sh", "-c", "for i in $$(seq 60); do sleep 1000000 & done; exec sh /scripts/logger-text.sh"]
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: info
+      PORT: "8000"
+      DATABASE_URL: postgres://bookshop:bookshop@db:5432/bookshop
+      REDIS_URL: redis://redis:6379/0
+      SMTP_HOST: mailer
+      SMTP_PASSWORD: demo-only
+      STRIPE_SECRET_KEY: sk_test_demo_only
+      JWT_SECRET: demo-only
+      FEATURE_FLAGS: new-checkout,gift-cards
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.api.rule: Host(`api.bookshop.local`)
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "logger-text"]
+      interval: 10s
+      timeout: 2s
+      retries: 3
+    networks:
+      default:
+        aliases: [orders-api]
+      payments:
     depends_on:
       db:
         condition: service_healthy
@@ -95,6 +120,9 @@ services:
       interval: 5s
       timeout: 2s
       retries: 3
+
+networks:
+  payments:
 
 volumes:
   pgdata:

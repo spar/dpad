@@ -16,7 +16,7 @@
   {"keys": "\r"}, {"wait": 3}, {"snap": "logs"},
   {"keys": "\u001b"}, {"wait": 1.5},
   {"keys": "1"}, {"wait": 1},
-  {"keys": "/"}, {"wait": 0.3}, {"keys": "web", "delay": 0.15}, {"wait": 0.4}, {"keys": "\r"}, {"wait": 1},
+  {"keys": "/"}, {"wait": 0.3}, {"keys": "bookshop-api", "delay": 0.15}, {"wait": 0.4}, {"keys": "\r"}, {"wait": 1},
   {"keys": "d"}, {"wait": 3}, {"snap": "details"},
   {"keys": "\u001b"}, {"wait": 1},
   {"keys": "2"}, {"wait": 2.5},

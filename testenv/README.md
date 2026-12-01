@@ -26,7 +26,7 @@ their usual program, to produce a load or a state on demand.
 |---|---|
 | `bookshop-web-1` | **healthy** badge, multi-port compaction `8080→80/tcp, 8443→443/tcp`, nginx `[error]` lines on stderr (404s) |
 | `bookshop-loadgen-1` | high **NET I/O**; drives `web` with page loads, a 5MB download and 404s |
-| `bookshop-api-1` | plain `INFO/WARN/ERROR/DEBUG` lines, WARN/ERROR on **stderr**; about 61 **PIDS** |
+| `bookshop-api-1` | plain `INFO/WARN/ERROR/DEBUG` lines, WARN/ERROR on **stderr**; about 61 **PIDS**; environment (secrets masked), labels, a network alias and a second network for **Details** |
 | `bookshop-billing-1` | `{"level": "error", ...}` style (JSON) logs, plus a stderr line every 10 records; about 87% of its 64MiB limit → **red** MEM cell |
 | `bookshop-worker-1` | `level=info` style (logfmt) logs; about 60% CPU → **yellow** (0.6 cores) and 59% of 64MiB → **yellow** MEM cell |
 | `bookshop-db-1`, `bookshop-redis-1` | Postgres and Redis with **healthy** badges |
