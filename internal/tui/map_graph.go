@@ -477,7 +477,7 @@ func (v *mapView) focusBody() mapBody {
 			if r.Proxy != c.Name {
 				continue
 			}
-			target := render.Dim.Render(r.Upstream + " (not a container here)")
+			target := render.Dim.Render(r.Upstream + " (no container here answers to it)")
 			if t, ok := m.Container(r.Target); ok {
 				target = mapName(t)
 			}

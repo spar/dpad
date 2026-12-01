@@ -24,6 +24,7 @@ func testMap() topology.Map {
 		Routes: []topology.Route{
 			{Domain: "api.example.com", Proxy: "caddy", Upstream: "api:8000", Target: "shop-api-1", Port: "8000", Source: "admin API"},
 			{Domain: "grafana.lan", Proxy: "caddy", Upstream: "grafana:3000", Target: "grafana", Port: "3000", Source: "admin API"},
+			{Domain: "grafana.local", Proxy: "caddy", Upstream: "grafana:3000", Target: "grafana", Port: "3000", Source: "admin API"},
 		},
 	}
 }
@@ -46,6 +47,9 @@ func TestMapRoutesView(t *testing.T) {
 		if !strings.Contains(view, want) {
 			t.Errorf("routes view lacks %q:\n%s", want, view)
 		}
+	}
+	if n := strings.Count(view, "▶ grafana"); n != 1 || !strings.Contains(view, "grafana.local") {
+		t.Errorf("grafana should be one row with both domains, got %d rows:\n%s", n, view)
 	}
 	press(a, "g", "j")
 	if a.mapView.selected != "shop-api-1" {

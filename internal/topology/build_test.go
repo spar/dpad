@@ -180,6 +180,7 @@ func TestResolvePrefersSharedNetwork(t *testing.T) {
 		spec{name: "caddy", image: "caddy", nets: map[string]string{"front": "10.2.0.2"}},
 		spec{name: "web", image: "a", project: "one", nets: map[string]string{"one_default": "10.3.0.2"}},
 		spec{name: "web", image: "b", project: "two", nets: map[string]string{"front": "10.2.0.3"}, aliases: []string{"shop"}},
+		spec{name: "dockge", image: "louislam/dockge", project: "tools", state: container.StateExited},
 	)
 	cases := map[string]string{
 		"web:80":      "two-web-1",

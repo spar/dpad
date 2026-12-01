@@ -437,5 +437,15 @@ func (m *Map) resolve(proxy, upstream string) string {
 			fallback = c.Name
 		}
 	}
-	return fallback
+	if fallback != "" {
+		return fallback
+	}
+	// A stopped container keeps no DNS names, but Compose would give it its
+	// service name again; containers on the host network have none at all.
+	for _, c := range m.Containers {
+		if c.Name != proxy && c.Service == host {
+			return c.Name
+		}
+	}
+	return ""
 }

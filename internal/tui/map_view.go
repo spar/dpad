@@ -424,28 +424,48 @@ func (v *mapView) routesBody() mapBody {
 			about = append(about, string(p.Kind)+", no routes read")
 		}
 		sel(p.Name, mapDot(pc)+" "+mapProxyStyle().Render(p.Name)+"  "+render.Dim.Render(strings.Join(about, " · ")))
-		for i, r := range routes {
-			branch := "├─ "
-			if i == len(routes)-1 {
-				branch = "╰─ "
+		// One row per container and port, with every domain that reaches it.
+		type group struct {
+			r       topology.Route
+			domains []string
+		}
+		var groups []*group
+		for _, r := range routes {
+			i := slices.IndexFunc(groups, func(g *group) bool {
+				return g.r.Target == r.Target && g.r.Port == r.Port && (r.Target != "" || g.r.Upstream == r.Upstream)
+			})
+			if i < 0 {
+				groups = append(groups, &group{r: r})
+				i = len(groups) - 1
 			}
-			domain := mapRouteStyle().Render(fit(r.Domain+r.Path, domainW+1))
-			name := r.Target
+			groups[i].domains = append(groups[i].domains, r.Domain+r.Path)
+		}
+		for i, g := range groups {
+			branch, more := "├─ ", "│  "
+			if i == len(groups)-1 {
+				branch, more = "╰─ ", "   "
+			}
+			r := g.r
+			domain := mapRouteStyle().Render(fit(g.domains[0], domainW+1))
 			if r.Target == "" {
-				sel("", render.Dim.Render("  "+branch)+domain+render.Dim.Render(" ▶ ")+render.Dim.Render(fit(r.Upstream, targetW))+render.Dim.Render("not a container here"))
-				continue
+				host, _, _ := strings.Cut(r.Upstream, ":")
+				sel("", render.Dim.Render("  "+branch)+domain+render.Dim.Render(" ▶ ")+render.Dim.Render(fit(r.Upstream, targetW))+render.Dim.Render("no container here answers to "+host))
+			} else {
+				c, _ := m.Container(r.Target)
+				port := ""
+				if r.Port != "" {
+					port = ":" + r.Port
+				}
+				network := render.Warn.Render("no shared network")
+				if nets := commonNetworks(pc, c); len(nets) > 0 {
+					network = mapNetStyle().Render(strings.Join(nets, " "))
+				}
+				sel(r.Target, render.Dim.Render("  "+branch)+domain+render.Dim.Render(" ▶ ")+fit(mapName(c), targetW)+
+					render.PortsStyle().Render(pad(port, portW))+pad(mapDot(c)+" "+mapStatus(c), stateW)+network)
 			}
-			c, _ := m.Container(r.Target)
-			port := ""
-			if r.Port != "" {
-				port = ":" + r.Port
+			for _, d := range g.domains[1:] {
+				add(render.Dim.Render("  "+more) + mapRouteStyle().Render(fit(d, domainW+1)))
 			}
-			network := render.Warn.Render("no shared network")
-			if nets := commonNetworks(pc, c); len(nets) > 0 {
-				network = mapNetStyle().Render(strings.Join(nets, " "))
-			}
-			sel(name, render.Dim.Render("  "+branch)+domain+render.Dim.Render(" ▶ ")+fit(mapName(c), targetW)+
-				render.PortsStyle().Render(pad(port, portW))+pad(mapDot(c)+" "+mapStatus(c), stateW)+network)
 		}
 		add("")
 	}
