@@ -300,3 +300,32 @@ html:has(.zoom[open]) { overflow: hidden; }
 
 /* Without JavaScript the switch, tabs and copy buttons can't work, so hide them. */
 :root:not(.js) .mode, :root:not(.js) .tabs, :root:not(.js) .copy { display: none; }
+
+/* the home page's link to the live demo */
+.try-btn { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 11px 18px; border: 1px solid var(--brand); border-radius: 4px; font: 700 15px var(--mono); color: var(--text); }
+.try-btn svg { width: 14px; height: 14px; fill: var(--brand); }
+.try-btn:hover { background: var(--surface-2); }
+
+/* /try/: the live demo fills the window under the header */
+.try { display: flex; flex-direction: column; height: calc(100svh - 72px); min-height: 420px; padding: 0 24px 16px; }
+.try-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 0 12px; }
+.try-bar h1 { font: 700 18px var(--mono); margin: 0; }
+.try-bar p { margin: 0; font-size: 14px; color: var(--dim); }
+.term { position: relative; flex: 1; min-height: 0; background: #141721; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.term-screen { position: absolute; inset: 10px; }
+/* scrollback is off, so xterm.js's scrollbar would only show as a bar */
+.term .xterm .xterm-viewport { overflow-y: hidden; }
+.term-poster { position: absolute; inset: 0; display: grid; place-items: center; }
+.term-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0.3; }
+.term[data-state="running"] .term-poster { display: none; }
+.start { position: relative; font: 700 16px var(--mono); color: #0a0e1f; background: #34d27b; border: 0; border-radius: 4px; padding: 14px 22px; cursor: pointer; }
+.start .dim { color: inherit; opacity: 0.7; font-weight: 400; }
+.start:disabled { cursor: progress; }
+.term-ended { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font: 14px var(--mono); color: #d8dee9; margin: 0; }
+.pad { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.pad button { font: 13px var(--mono); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; cursor: pointer; min-width: 44px; }
+.pad button:hover { color: var(--text); border-color: var(--muted); }
+@media (pointer: fine) and (min-width: 861px) { .pad { display: none; } }
+.try-more { padding-bottom: 64px; }
+@media (max-width: 860px) { .try { padding: 0 12px 12px; height: calc(100svh - 72px); } }
+body > main.try { zoom: 1; }

@@ -1,0 +1,52 @@
+<!--
+title: Try dpad in your browser
+description: Run the dpad terminal UI in your browser on a recorded Docker host with four Compose projects. Follow logs, stop containers, open the Map. Nothing to install.
+updated: 2026-12-01
+layout: bare
+wasm: true
+-->
+<main class="try">
+  <div class="try-bar">
+    <h1>Try <code>dp</code> in your browser</h1>
+    <p>The real TUI, compiled to WebAssembly, on a recorded Docker host. Nothing leaves this tab. Press <kbd>?</kbd> for every key.</p>
+  </div>
+  <div class="term" data-state="idle">
+    <div class="term-screen" id="term" aria-label="dpad terminal"></div>
+    <div class="term-poster">
+      <img src="/assets/shots/demo-still.svg" width="1348" height="634" alt="">
+      <button type="button" class="start">Start the demo <span class="dim">· 4 MB</span></button>
+    </div>
+    <p class="term-ended" hidden>dp quit. Press any key to start it again.</p>
+  </div>
+  <div class="pad" aria-label="Keys for touch screens">
+    <button type="button" data-key="&#x1b;[A" aria-label="Up">↑</button>
+    <button type="button" data-key="&#x1b;[B" aria-label="Down">↓</button>
+    <button type="button" data-key="&#x1b;[D" aria-label="Left">←</button>
+    <button type="button" data-key="&#x1b;[C" aria-label="Right">→</button>
+    <button type="button" data-key="&#x0d;">Enter</button>
+    <button type="button" data-key="&#x1b;">Esc</button>
+    <button type="button" data-key="&#x09;">Tab</button>
+    <button type="button" data-key="d">d details</button>
+    <button type="button" data-key="?">? help</button>
+  </div>
+</main>
+
+<section class="wrap try-more">
+  <h2 class="keys-title">Things to try</h2>
+  <dl class="keys">
+    <div><dt><kbd>1</kbd> to <kbd>7</kbd></dt><dd>Containers, Images, Stats, Projects, Events, Volumes, Networks</dd></div>
+    <div><dt><kbd>Enter</kbd></dt><dd>Follow the selected container's logs</dd></div>
+    <div><dt><kbd>d</kbd></dt><dd>Details: environment, ports, mounts, labels</dd></div>
+    <div><dt><kbd>x</kbd> <kbd>S</kbd> <kbd>R</kbd> <kbd>P</kbd></dt><dd>Stop, start, restart, pause</dd></div>
+    <div><dt><kbd>/</kbd></dt><dd>Filter the list</dd></div>
+    <div><dt><kbd>M</kbd></dt><dd>Map: which domains reach which containers through Traefik and Caddy</dd></div>
+    <div><dt><kbd>I</kbd></dt><dd>System: the host, engine versions and disk usage</dd></div>
+    <div><dt><kbd>C</kbd></dt><dd>Change the theme</dd></div>
+  </dl>
+  <p class="note">The data is a recording of the demo environment, so nothing you do reaches a real daemon. Opening a shell, editing Compose files, Compose commands and switching contexts need a real Docker host: <a class="link" href="/#install">install dp</a> for those.</p>
+</section>
+<link rel="stylesheet" href="/demo/xterm.css">
+<script src="/demo/xterm.js" defer></script>
+<script src="/demo/addon-fit.js" defer></script>
+<script src="/demo/wasm_exec.js" defer></script>
+<script src="/assets/demo.js" defer></script>
