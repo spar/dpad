@@ -36,12 +36,12 @@ type mapView struct {
 
 // The Map's views, in tab order.
 const (
-	mapRoutes = iota
+	mapGraph = iota
+	mapRoutes
 	mapNetworks
-	mapGraph
 )
 
-var mapModes = []string{"routes", "networks", "graph"}
+var mapModes = []string{"graph", "routes", "networks"}
 
 // mapBody is one view drawn: its lines, the lines a cursor can rest on
 // and the container each names, and a panel pinned under the lines.
@@ -265,7 +265,7 @@ func (v *mapView) Footer() string {
 }
 
 var mapHelp = [][2]string{
-	{"tab / shift+tab", "switch view: routes, networks, graph"},
+	{"tab / shift+tab", "switch view: graph, routes, networks"},
 	{"↑↓ / j k, pgup/pgdn, g/G", "move between containers"},
 	{"←→ / h l", "networks: choose the network the panel describes"},
 	{"t", "graph: trace the selected container's routes and networks, dimming the rest"},

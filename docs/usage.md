@@ -590,13 +590,13 @@ offered in the TUI.
 
 ## Map
 
-`M` opens the Map from any tab. It has three views; `tab` switches between them:
+`M` opens the Map from any tab, on the graph. It has three views; `tab` switches between them:
 
 | View | Shows |
 |---|---|
+| graph | domains, proxies, Compose projects and shared networks as boxes joined by wires. `t` traces the selected container's routes and networks and dims the rest. It needs 120 columns; narrower terminals show one container at a time with its routes, networks, addresses and peers |
 | routes | each reverse proxy, the domains it serves, and the container, port, state and shared network each domain reaches. Below that, ports published on the host (with a warning when a routed container is also reachable on a host port, which skips the proxy) and the containers reachable neither way |
 | networks | a grid of containers by project against every user-defined network, with a panel for the network chosen with `←`/`→`: driver, subnet, who created it, containers that joined from other projects, and the DNS names on it |
-| graph | domains, proxies, Compose projects and shared networks as boxes joined by wires. `t` traces the selected container's routes and networks and dims the rest. It needs 120 columns; narrower terminals show one container at a time with its routes, networks, addresses and peers |
 
 `↑`/`↓` move between containers in every view, `enter` or `d` inspects the
 selected one, and `r` reads everything again.

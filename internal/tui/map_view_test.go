@@ -40,6 +40,7 @@ func openTestMap(t *testing.T, width int) *App {
 
 func TestMapRoutesView(t *testing.T) {
 	a := openTestMap(t, 120)
+	press(a, "tab")
 	view := ansi.Strip(a.mapView.View())
 	for _, want := range []string{"caddy", "api.example.com", "shop/api", ":8000", "edge", "PUBLISHED ON THE HOST", "also routed by caddy", "NOT EXPOSED", "db"} {
 		if !strings.Contains(view, want) {
@@ -54,7 +55,7 @@ func TestMapRoutesView(t *testing.T) {
 
 func TestMapNetworksView(t *testing.T) {
 	a := openTestMap(t, 120)
-	press(a, "tab")
+	press(a, "tab", "tab")
 	view := ansi.Strip(a.mapView.View())
 	if !strings.Contains(view, "used by shop, caddy, grafana") {
 		t.Errorf("edge panel missing its users:\n%s", view)
@@ -67,7 +68,6 @@ func TestMapNetworksView(t *testing.T) {
 
 func TestMapGraphAndFocus(t *testing.T) {
 	a := openTestMap(t, 150)
-	press(a, "tab", "tab")
 	view := ansi.Strip(a.mapView.View())
 	for _, want := range []string{"DOMAINS", "PROXIES", "COMPOSE PROJECTS", "SHARED NETWORKS", ":8000▶", "╭─ shop "} {
 		if !strings.Contains(view, want) {
@@ -92,7 +92,7 @@ func TestMapGraphAndFocus(t *testing.T) {
 func TestMapEnterOpensDetailsAbove(t *testing.T) {
 	a := openTestMap(t, 120)
 	a.client = &fakeClient{}
-	press(a, "j", "enter")
+	press(a, "tab", "j", "enter")
 	if a.details == nil || a.screen() != a.details {
 		t.Fatal("enter should open the container's details over the Map")
 	}
