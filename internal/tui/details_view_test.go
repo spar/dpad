@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/moby/moby/api/types/container"
 
 	"github.com/spar/dpad/internal/docker"
@@ -23,15 +25,15 @@ func TestDetailsLoadRefreshAndStaleResults(t *testing.T) {
 	if !strings.Contains(v.View(), "web-id") || v.loading {
 		t.Fatalf("inspect result not shown: %s", v.View())
 	}
-	if len(f.actions) != 1 || f.actions[0] != "inspect web-id" {
+	if len(f.actions) != 2 || f.actions[0] != "inspect web-id" || f.actions[1] != "image config " {
 		t.Fatalf("inspected wrong container: %v", f.actions)
 	}
 	v.Update(key("G"))
 	if v.vp.YOffset() == 0 {
 		t.Fatal("details did not scroll")
 	}
-	v.SetSize(40, 4)
-	if v.vp.Width() != 40 || v.vp.Height() != 4 {
+	v.SetSize(40, 8)
+	if v.vp.Width() != 40 || v.vp.Height() != 8-lipgloss.Height(v.header()) {
 		t.Fatal("details did not resize")
 	}
 	refresh := v.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
@@ -171,8 +173,12 @@ func TestDetailScreenNavigationAndResize(t *testing.T) {
 					}
 				}
 			}
-			v.SetSize(40, 3)
-			if base.vp.Width() != 40 || base.vp.Height() != 3 {
+			v.SetSize(40, 9)
+			height := 9
+			if d, ok := v.(*DetailsView); ok {
+				height -= lipgloss.Height(d.header())
+			}
+			if base.vp.Width() != 40 || base.vp.Height() != height {
 				t.Fatal("detail viewport did not resize")
 			}
 			v.Close()
@@ -180,5 +186,49 @@ func TestDetailScreenNavigationAndResize(t *testing.T) {
 				t.Fatal("closing details leaked its context")
 			}
 		})
+	}
+}
+
+func TestDetailsSectionsSecretsAndImageEnv(t *testing.T) {
+	f := &fakeClient{
+		inspect: container.InspectResponse{Name: "/api", ID: "api-id", Image: "sha256:py", Config: &container.Config{
+			Env: []string{"PATH=/usr/bin", "API_TOKEN=t0ps3cret", "LOG_LEVEL=info"},
+		}},
+		imageEnv: []string{"PATH=/usr/bin"},
+	}
+	v, load := NewDetailsView(t.Context(), f, "api-id", "api", 80, 20)
+	defer v.Close()
+	v.Update(load())
+	if f.actions[1] != "image config sha256:py" {
+		t.Fatalf("image config not loaded: %v", f.actions)
+	}
+	if !strings.Contains(v.View(), "Overview") || !strings.Contains(v.Footer(), "section") {
+		t.Fatalf("narrow details have no section strip:\n%s", v.View())
+	}
+	v.Update(key("tab"))
+	v.Update(key("tab"))
+	view := ansi.Strip(v.View())
+	if !strings.Contains(view, "SET FOR THIS CONTAINER (2)") || !strings.Contains(view, "FROM THE IMAGE (1)") {
+		t.Fatalf("tab did not reach Env, or the image's variables were not split out:\n%s", view)
+	}
+	if strings.Contains(view, "t0ps3cret") {
+		t.Fatal("secret shown before s")
+	}
+	v.Update(key("s"))
+	if !strings.Contains(v.View(), "t0ps3cret") {
+		t.Fatal("s did not reveal secrets")
+	}
+	v.Update(key("shift+tab"))
+	if !strings.Contains(ansi.Strip(v.View()), "NETWORKS") {
+		t.Fatal("shift+tab did not go back a section")
+	}
+	v.SetSize(160, 20)
+	v.Update(key("tab"))
+	view = ansi.Strip(v.View())
+	if strings.Contains(view, "Network 0") || !strings.Contains(view, "OVERVIEW") || !strings.Contains(view, "ENVIRONMENT") {
+		t.Fatalf("wide details are not one page:\n%s", view)
+	}
+	if strings.Contains(v.Footer(), "section") {
+		t.Fatal("wide footer offers sections")
 	}
 }

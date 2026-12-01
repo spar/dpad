@@ -43,6 +43,16 @@ func (c *Client) ImageDetails(ctx context.Context, id string) (ImageInfo, error)
 	return ImageInfo{Image: res.InspectResponse, Containers: ContainersUsingImage(items, res.ID)}, nil
 }
 
+// ImageConfig returns the environment and labels an image sets, which its
+// containers inherit.
+func (c *Client) ImageConfig(ctx context.Context, id string) ([]string, map[string]string, error) {
+	res, err := c.api.ImageInspect(ctx, id)
+	if err != nil || res.Config == nil {
+		return nil, nil, err
+	}
+	return res.Config.Env, res.Config.Labels, nil
+}
+
 func (c *Client) RemoveImage(ctx context.Context, removal ImageRemoval) error {
 	res, err := c.api.ImageInspect(ctx, removal.Reference)
 	if err != nil {

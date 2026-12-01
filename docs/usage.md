@@ -181,12 +181,32 @@ in `dp ps` output.
 
 ### Details
 
-Container details show state, exit code, OOM status, restart count, image,
-entrypoint, command, restart policy, health-check results, ports, networks, and
-mounts. Scroll with `↑↓` / `j k`, `pgup` / `pgdn`, or `g` / `G`; use `←→` to pan
-long lines and `ctrl+r` to refresh the snapshot. Press `enter` to follow logs,
+Container details turn `docker inspect` into sections:
+
+- **Overview**: image, command, working directory, user, restart policy and
+  count, CPU and memory limits, start time, and for a stopped container its exit
+  code, OOM status and error. Compose containers add the project, service,
+  directory, Compose files and dependencies.
+- **Network**: each network with the container's IP, gateway, DNS names, the
+  aliases you configured and MAC address, plus custom DNS servers and extra
+  hosts; then published and exposed ports.
+- **Environment**: the variables the container sets, then the ones it kept from
+  its image, dimmed. Values whose names look secret (`PASSWORD`, `SECRET`,
+  `TOKEN`, `CREDENTIAL`, `PRIVATE`, `AUTH`, `DSN`, or ending in `KEY`, `_PASS`,
+  `_PWD`) and passwords inside URLs show as `••••`; press `s` to show or hide them.
+  The check goes by name only, so a secret under another name stays visible.
+- **Labels**: yours, then the image's, then the `com.docker.compose.*` ones.
+- **Mounts** and **Health**: the health check command, schedule and its recent
+  results.
+
+At 120 columns or wider every section is on one page in two columns, and the
+Compose labels are folded into one line (`L` shows them). Narrower terminals show
+one section at a time: `tab` / `shift+tab` move between them, and each tab shows
+a count. Long values wrap. Scroll with `↑↓` / `j k`, `pgup` / `pgdn`, or `g` /
+`G`, and press `ctrl+r` to refresh the snapshot. Press `enter` to follow logs,
 then `esc` to return to details. From details, `esc` or `q` returns to the list
-with its filter, sort, and selection preserved. Environment variables are omitted.
+with its filter, sort, and selection preserved. Opening details inspects the
+container and its image.
 
 ### Shells
 
