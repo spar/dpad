@@ -66,6 +66,9 @@
       fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace',
       fontSize: 14, lineHeight: 1.15, theme: theme, cursorBlink: false,
       scrollback: 0, macOptionIsMeta: true,
+      // Dim grey text in the TUI palette falls under 4.5:1 on the dark
+      // background; xterm lightens such text until it reads.
+      minimumContrastRatio: 4.5,
       // Bubble Tea sees no tty here, so it writes \n where a raw terminal
       // would need \r\n.
       convertEol: true,
