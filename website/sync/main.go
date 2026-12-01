@@ -23,7 +23,7 @@ import (
 // shots are the docs/images screenshots the site shows.
 var shots = []string{
 	"compose-edit.svg", "containers.svg", "demo.svg", "details.svg", "events.svg",
-	"logs.svg", "projects.svg", "prune.svg", "settings.svg", "stats.svg", "system.svg",
+	"logs.svg", "map.svg", "projects.svg", "prune.svg", "settings.svg", "stats.svg", "system.svg",
 }
 
 // lightShots picks the light look: the copies of the screenshots, and the
@@ -113,7 +113,7 @@ func outputs(root string) (map[string][]byte, error) {
 		out[dst("themes/"+filepath.Base(path))] = b
 	}
 
-	for src, name := range map[string]string{"docs/images/logo.svg": "logo.svg", "docs/images/social-preview.png": "og-image.png", "docs/images/cli.svg": "cli.svg"} {
+	for src, name := range map[string]string{"docs/images/logo.svg": "logo.svg", "docs/images/social-preview.png": "og-image.png", "docs/images/cli.svg": "cli.svg", "docs/images/graph.png": "graph.png"} {
 		b, err := read(src)
 		if err != nil {
 			return nil, err

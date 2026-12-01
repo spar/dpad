@@ -1,0 +1,19 @@
+{
+	auto_https off
+}
+
+http://grafana.home.arpa {
+	reverse_proxy grafana:3000
+}
+
+http://media.home.arpa {
+	reverse_proxy jellyfin:8096
+}
+
+http://vault.home.arpa {
+	reverse_proxy vaultwarden:80
+}
+
+http://status.home.arpa {
+	reverse_proxy uptime-kuma:3001
+}

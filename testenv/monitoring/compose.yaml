@@ -9,6 +9,8 @@ services:
     restart: unless-stopped
     ports:
       - "9090:9090"
+    # Joins the bookshop's network too, as if it scraped the shop's services.
+    networks: [default, bookshop]
     volumes:
       - prometheus-data:/prometheus
 
@@ -20,6 +22,7 @@ services:
     tty: true
     ports:
       - "3000:3000"
+    networks: [default, edge]
     volumes:
       - grafana-data:/var/lib/grafana
 
@@ -37,6 +40,13 @@ services:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9094/-/healthy"]
       interval: 3s
       retries: 1
+
+networks:
+  edge:
+    external: true
+  bookshop:
+    name: bookshop_default
+    external: true
 
 volumes:
   prometheus-data:

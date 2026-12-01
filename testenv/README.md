@@ -1,6 +1,6 @@
 # Demo environment
 
-Three Compose projects that look like a real machine, where each container
+Four Compose projects that look like a real machine, where each container
 also exercises a specific `dp` feature. For setup, see
 [docs/local-development.md](../docs/local-development.md).
 
@@ -14,6 +14,10 @@ make demo-down
 | `bookshop` | `bookshop/compose.yaml` | `bookshop-<service>-1` |
 | `monitoring` | `monitoring/compose.yaml` | named after the service (`container_name`), as many self-hosted setups do |
 | `homelab` | `homelab/compose.yaml` | named after the service |
+| `edge` | `edge/compose.yaml` | `traefik` and `caddy`, the reverse proxies in front of the others |
+
+`edge` starts first because it creates the `edge` network that the routed
+containers in the other projects join.
 
 The images are real (Postgres, Redis, nginx, Prometheus, Grafana, Jellyfin,
 Vaultwarden and so on), so the icons, image names and sizes look as they would
@@ -40,6 +44,9 @@ their usual program, to produce a load or a state on demand.
 | `uptime-kuma` | **paused** state (yellow). Paused by `make demo-up`. |
 | `backup` | growing **BLOCK I/O** (writes and reads 64MB every 3s) |
 | `ddns` | **Exited (3)** → red |
+| `traefik` | routes `shop.example.com` and `api.example.com` to bookshop's `web` and `api` from their labels, for the **Map** (`M`) and `dp graph`; ports 8000 and 8088 (dashboard) |
+| `caddy` | routes four `*.home.arpa` names to `grafana`, `jellyfin`, `vaultwarden` and `uptime-kuma` from `edge/Caddyfile`, read through its admin API; port 9080 |
+| `prometheus` | also joins `bookshop_default`, so the Map shows a network shared between projects |
 | `api-canary` | **created** state (blue). Never started, made by `make demo-up`. |
 | `<none>` image | a **dangling** image, dimmed in `dp images`. Made by `make demo-up`. |
 
@@ -140,6 +147,19 @@ dp
     opens network configuration; `tab` shows its endpoint IP/MAC addresses, and
     `enter` on an endpoint opens container details. Use `esc` to return through
     both panes. `ctrl+r` refreshes the network snapshot and shared container data.
+
+**Map:**
+```sh
+dp                           # then press M
+#   the graph wires each domain to its proxy and container, and the
+#   shared edge and bookshop_default networks on the right
+#   select jellyfin and press t to trace its route and networks
+#   tab → routes: vaultwarden, jellyfin and others are also published on
+#   host ports, so the Map warns that they skip the proxy
+#   tab → networks: containers by project against every network
+dp graph                     # the same map as a web page in your browser
+dp graph -f mermaid          # or d2, dot, json
+```
 
 **Passthrough:**
 ```sh
