@@ -19,11 +19,21 @@
     theme["bright" + n[0].toUpperCase() + n.slice(1)] = palette[i + 8];
   });
 
-  // The TUI wants at least 80 columns, so narrow screens get a smaller font.
+  // Big enough that the Containers tab fills about 34 rows, so a wide
+  // window isn't mostly empty, but never under 80 columns.
   function fontSize() {
-    var w = screen.clientWidth - 16;
-    return Math.max(6, Math.min(15, Math.floor(w / (80 * 0.6))));
+    var w = screen.clientWidth, h = screen.clientHeight;
+    var px = Math.min(w / (80 * 0.6), h / (34 * 1.5));
+    return Math.max(6, Math.min(24, Math.floor(px)));
   }
+
+  // The page fills the window below wherever the header ends.
+  var main = box.closest(".try");
+  function fitPage() {
+    main.style.height = Math.max(420, window.innerHeight - main.getBoundingClientRect().top - window.scrollY) + "px";
+  }
+  fitPage();
+  window.addEventListener("resize", fitPage);
 
   function size() {
     if (term.options.fontSize !== fontSize()) term.options.fontSize = fontSize();
