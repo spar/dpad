@@ -91,7 +91,9 @@ description) unless it is labelled `trivial`; see
 this and the Conventional Commit title.
 
 Do not add `Co-Authored-By`, `Claude-Session` or other attribution trailers to
-commit messages, and do not add attribution lines to pull request descriptions.
+commit messages. Do not add attribution lines, such as "Generated with Claude
+Code" footers, "Requested by" lines or attribution comments, to issues, pull
+request descriptions, or comments on either.
 
 ## Releases
 
