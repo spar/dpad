@@ -2,8 +2,10 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/moby/moby/api/types/container"
@@ -152,4 +154,9 @@ func (f *fakeClient) WatchHost(context.Context, string, string) (<-chan docker.H
 		return nil, docker.ErrNoHostStats
 	}
 	return f.host, nil
+}
+
+func (f *fakeClient) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
+	_ = f.record("exec", id+" "+strings.Join(cmd, " "))
+	return nil, errors.New("exec: not in the fake")
 }

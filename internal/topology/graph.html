@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--bg:#141721;--grid:#1c2030;--card:#1d2130;--card2:#232838;--line:#2e3447;--fg:#d8dee9;--dim:#8a93a8;--route:#c49cf2;--net:#7aa2f7;--proxy:#6fd3e3;--port:#f6c177;--ok:#8fd18b;--warn:#f6c177;--bad:#f2777a;--shadow:#0006}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7fb;--grid:#e3e6ef;--card:#fff;--card2:#f0f2f8;--line:#d5d9e4;--fg:#1d2230;--dim:#5f6880;--route:#8a4fd0;--net:#2f62d6;--proxy:#0f8597;--port:#a3650a;--ok:#2f8a3a;--warn:#b07500;--bad:#c8323a;--shadow:#0001}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--fg);font:13px/1.35 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding:16px 28px;border-bottom:1px solid var(--line)}
+header b{font-size:16px}header span{color:var(--dim)}header em{font-style:normal;color:var(--fg)}
+#stage{position:relative;display:grid;column-gap:100px;align-items:start;padding:28px 28px 72px;width:max-content;min-width:100%}
+#wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;gap:16px}
+.colh{color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:-4px}
+.node{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px var(--shadow);cursor:pointer;transition:opacity .15s}
+.node small{display:block;color:var(--dim)}
+.dom{padding:9px 12px;border-left:3px solid var(--route);overflow-wrap:anywhere}
+.proxy{padding:11px 14px;border-left:3px solid var(--proxy)}.proxy b{display:block}
+.net{padding:10px 12px;border-left:3px solid var(--net)}
+.proj{cursor:default}
+.proj .h{position:relative;display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--card2);border-radius:10px 10px 0 0;cursor:pointer}
+.proj .h span{color:var(--dim)}
+.row{position:relative;display:grid;grid-template-columns:12px 1fr auto;gap:8px;padding:5px 12px;align-items:center;cursor:pointer;transition:opacity .15s}
+.row:nth-child(odd){background:color-mix(in srgb,var(--fg) 3%,transparent)}
+.row .m{color:var(--dim);white-space:nowrap}
+.proj .f{padding:7px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.off{background:transparent;border:1.5px solid var(--dim)}.dot.paused{background:var(--dim)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:5px;font-size:11px;color:var(--dim)}
+.chip.port{color:var(--port);border-color:color-mix(in srgb,var(--port) 40%,transparent)}
+.chip.nw{color:var(--net);border-color:color-mix(in srgb,var(--net) 40%,transparent)}
+.pin,.pout{position:absolute;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid var(--dim)}
+.pin{left:-6px}.pout{right:-6px}
+.w{fill:none}.w.route{stroke:var(--route);stroke-width:2}.w.net{stroke:var(--net);stroke-width:1.3;stroke-dasharray:5 4;opacity:.7}
+.wl{font-size:11px;fill:var(--port)}
+.dim{opacity:.28}.w.dim,.wl.dim{opacity:.07}
+footer{position:absolute;left:28px;bottom:18px;display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--dim);font-size:11px}
+.sw{display:inline-block;width:22px;height:0;border:0;border-top:2px solid var(--route);vertical-align:middle;margin-right:5px}.sw.net{border-top:2px dashed var(--net)}
+#notes{margin:0 28px 28px;color:var(--warn);font-size:12px}#notes:empty{display:none}
+.empty{color:var(--dim);padding:40px 28px}
+</style></head><body>
+<header id="top"></header>
+<div id="stage"><svg id="wires"></svg></div>
+<div id="notes"></div>
+<script>
+const T = __DATA__;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const node = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+const C = Object.fromEntries(T.containers.map(c => [c.name, c]));
+const proxyNames = new Set(T.proxies.map(p => p.name));
+const shared = new Set(T.shared);
+const short = c => c.project && c.service && c.name.startsWith(c.project + '-' + c.service + '-') ? c.service : c.name;
+const status = c => c.state === 'running' ? (c.health || 'running') : c.state === 'exited' ? 'exit ' + c.exitCode : c.state;
+const dot = c => c.state === 'running' ? (c.health === 'unhealthy' ? 'bad' : c.health === 'starting' ? 'warn' : '')
+  : c.state === 'paused' ? 'paused' : c.state === 'restarting' || c.state === 'dead' || (c.state === 'exited' && c.exitCode) ? 'bad' : 'off';
+const ports = c => (c.ports || []).map(p => `<span class="chip port">:${esc(p.host)}</span>`).join('');
+const nets = c => (c.endpoints || []).map(e => e.network);
+const site = r => r.domain + (r.path || '');
+
+const h = T.host, gib = h.memory ? (h.memory / 2 ** 30).toFixed(1) + ' GiB' : '';
+const projects = new Set(T.containers.map(c => c.project).filter(Boolean));
+document.getElementById('top').innerHTML = `<b>${esc(h.name || 'docker host')}</b>` +
+  (h.docker ? `<span>Docker <em>${esc(h.docker)}</em></span>` : '') + (h.os ? `<span>${esc(h.os)}</span>` : '') +
+  (h.cpus ? `<span><em>${h.cpus}</em> CPUs${gib ? ' · <em>' + gib + '</em>' : ''}</span>` : '') +
+  `<span><em>${T.containers.length}</em> containers · <em>${projects.size}</em> projects · <em>${T.networks.length}</em> networks · <em>${T.routes.length}</em> routes</span>`;
+document.getElementById('notes').innerHTML = (T.notes || []).map(n => `<div>${esc(n)}</div>`).join('');
+document.title = (h.name || 'docker host') + ' topology';
+
+const stage = document.getElementById('stage');
+const el = {}, edges = [];
+const cols = [];
+function column(title) { const c = node(`<div class="col"><div class="colh">${esc(title)}</div></div>`); cols.push(c); return c; }
+
+// Domains, one node per site address
+if (T.routes.length) {
+  const col = column('Domains'), seen = new Set();
+  T.routes.forEach(r => {
+    const k = 'd:' + site(r);
+    if (!seen.has(k)) {
+      seen.add(k);
+      const via = [...new Set(T.routes.filter(x => site(x) === site(r)).map(x => x.proxy))];
+      el[k] = col.appendChild(node(`<div class="node dom"><span class="pout"></span>${esc(site(r))}<small>via ${esc(via.join(', '))}</small></div>`));
+    }
+  });
+}
+// Reverse proxies
+if (T.proxies.length) {
+  const col = column('Reverse proxies');
+  T.proxies.forEach(p => {
+    const c = C[p.name] || {}, n = T.routes.filter(r => r.proxy === p.name).length;
+    el['c:' + p.name] = col.appendChild(node(`<div class="node proxy"><span class="pin"></span><span class="pout"></span>` +
+      `<b>${esc(p.name)}</b><small>${esc(p.kind)} · <span class="dot ${dot(c)}" style="display:inline-block"></span> ${esc(status(c))}</small>` +
+      `<small>${ports(c) || 'no published ports'}</small><small>${n} route${n === 1 ? '' : 's'}${p.source ? ' from ' + esc(p.source) : ''}</small></div>`));
+  });
+}
+// Compose projects, ordered by their first route so wires cross less
+const groups = new Map();
+T.containers.filter(c => !proxyNames.has(c.name)).forEach(c => {
+  const g = c.project || '';
+  if (!groups.has(g)) groups.set(g, []);
+  groups.get(g).push(c);
+});
+const rank = g => { const i = T.routes.findIndex(r => r.target && C[r.target] && (C[r.target].project || '') === g); return g === '' ? 1e9 : i < 0 ? 1e6 : i; };
+const external = [...new Set(T.routes.filter(r => !r.target).map(r => r.upstream || '?'))];
+if (groups.size || external.length) {
+  const col = column('Compose projects');
+  [...groups.keys()].sort((a, b) => rank(a) - rank(b)).forEach(g => {
+    const cs = groups.get(g), run = cs.filter(c => c.state === 'running').length;
+    const card = node(`<div class="node proj"><div class="h"><b>${esc(g || 'standalone')}</b><span>${run}/${cs.length} running</span><span class="pout"></span></div></div>`);
+    if (g) el['g:' + g] = card.querySelector('.h');
+    cs.forEach(c => {
+      const own = nets(c).filter(n => !shared.has(n) && !n.endsWith('_default'));
+      const r = node(`<div class="row"><span class="dot ${dot(c)}"></span><span>${esc(short(c))}${ports(c)}` +
+        own.map(n => `<span class="chip nw">${esc(g && n.startsWith(g + '_') ? n.slice(g.length + 1) : n)}</span>`).join('') +
+        `</span><span class="m">${esc(status(c))}</span><span class="pin"></span><span class="pout"></span></div>`);
+      card.appendChild(r);
+      el['c:' + c.name] = r;
+    });
+    const private_ = [...new Set(cs.flatMap(nets).filter(n => !shared.has(n)))];
+    if (private_.length) card.appendChild(node(`<div class="f">project networks: ${esc(private_.join(', '))}</div>`));
+    col.appendChild(card);
+  });
+  if (external.length) {
+    const card = node(`<div class="node proj"><div class="h"><b>other upstreams</b><span>not containers here</span></div></div>`);
+    external.forEach(u => { const r = node(`<div class="row"><span class="dot off"></span><span>${esc(u)}</span><span class="m"></span><span class="pin"></span></div>`); card.appendChild(r); el['x:' + u] = r; });
+    col.appendChild(card);
+  }
+}
+// Shared networks
+if (shared.size) {
+  const col = column('Shared networks');
+  T.networks.filter(n => shared.has(n.name)).forEach(n => {
+    const members = T.containers.filter(c => nets(c).includes(n.name));
+    const groupsOn = new Set(members.map(c => c.project || '/' + c.name));
+    const px = members.filter(c => proxyNames.has(c.name)).map(c => c.name);
+    el['n:' + n.name] = col.appendChild(node(`<div class="node net"><span class="pin"></span><b>${esc(n.name)}</b>` +
+      `<small>${esc([n.driver, n.subnet, n.internal ? 'internal' : ''].filter(Boolean).join(' · '))}</small>` +
+      `<small>${members.length} containers · ${groupsOn.size} groups</small>` +
+      (px.length ? `<small>proxies: ${esc(px.join(', '))}</small>` : '') + (n.project ? `<small>created by ${esc(n.project)}</small>` : '') + `</div>`));
+  });
+}
+if (!cols.length) stage.appendChild(node(`<div class="empty">No containers.</div>`));
+const widths = cols.map(c => c.querySelector('.colh').textContent === 'Compose projects' ? '420px' : '220px');
+stage.style.gridTemplateColumns = widths.join(' ');
+cols.forEach(c => stage.appendChild(c));
+
+// Edges: each carries the ids it belongs to, so a click can trace it
+T.routes.forEach(r => {
+  const p = 'c:' + r.proxy, t = r.target ? 'c:' + r.target : 'x:' + (r.upstream || '?'), d = 'd:' + site(r);
+  const tags = [d, p, t, r.target && C[r.target] ? 'g:' + (C[r.target].project || '') : ''];
+  if (el[d] && el[p]) edges.push({ a: d, b: p, kind: 'route', tags });
+  if (el[p] && el[t]) edges.push({ a: p, b: t, kind: 'route', label: r.port ? ':' + r.port : '', tags });
+});
+T.containers.filter(c => !proxyNames.has(c.name)).forEach(c => nets(c).filter(n => shared.has(n)).forEach(n => {
+  const net = T.networks.find(x => x.name === n), owned = c.project && net.project === c.project;
+  const a = owned ? 'g:' + c.project : 'c:' + c.name;
+  if (!edges.some(e => e.a === a && e.b === 'n:' + n)) edges.push({ a, b: 'n:' + n, kind: 'net', tags: [a, 'n:' + n, 'c:' + c.name] });
+  else edges.find(e => e.a === a && e.b === 'n:' + n).tags.push('c:' + c.name);
+}));
+
+const svg = document.getElementById('wires'), NS = 'http://www.w3.org/2000/svg';
+let current = null;
+function draw() {
+  const o = stage.getBoundingClientRect();
+  svg.setAttribute('width', o.width); svg.setAttribute('height', o.height); svg.innerHTML = '';
+  edges.forEach(e => {
+    const A = el[e.a].getBoundingClientRect(), B = el[e.b].getBoundingClientRect();
+    const x1 = A.right - o.left, y1 = A.top + A.height / 2 - o.top, x2 = B.left - o.left, y2 = B.top + B.height / 2 - o.top;
+    const dx = Math.max(40, (x2 - x1) / 2);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
+    p.setAttribute('class', 'w ' + e.kind);
+    svg.appendChild(p); e.path = p; e.text = null;
+    if (e.label) {
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', x2 - 8); t.setAttribute('y', y2 - 6); t.setAttribute('text-anchor', 'end'); t.setAttribute('class', 'wl');
+      t.textContent = e.label; svg.appendChild(t); e.text = t;
+    }
+  });
+  trace(current);
+}
+function trace(id) {
+  current = id;
+  const on = new Set(), lit = new Set();
+  if (id) {
+    on.add(id);
+    edges.forEach(e => { if (e.tags.includes(id)) { lit.add(e); on.add(e.a); on.add(e.b); } });
+    // a traced domain or proxy also shows the networks its targets sit on
+    if (id.startsWith('d:') || id.startsWith('c:')) {
+      const targets = new Set([...lit].filter(e => e.kind === 'route').map(e => e.b).filter(b => b.startsWith('c:')));
+      if (id.startsWith('c:')) targets.add(id);
+      edges.forEach(e => { if (e.kind === 'net' && [...targets].some(t => e.tags.includes(t))) { lit.add(e); on.add(e.b); targets.forEach(t => e.tags.includes(t) && on.add(t)); } });
+    }
+    if (id.startsWith('n:')) T.containers.filter(c => nets(c).includes(id.slice(2))).forEach(c => on.add('c:' + c.name));
+  }
+  Object.entries(el).forEach(([k, e]) => e.classList.toggle('dim', !!id && !on.has(k)));
+  edges.forEach(e => { const d = !!id && !lit.has(e); e.path.classList.toggle('dim', d); e.text && e.text.classList.toggle('dim', d); });
+  const u = new URL(location); id ? u.searchParams.set('trace', id) : u.searchParams.delete('trace'); history.replaceState(null, '', u);
+}
+Object.entries(el).forEach(([k, e]) => e.addEventListener('click', ev => { ev.stopPropagation(); trace(current === k ? null : k); }));
+document.addEventListener('click', () => trace(null));
+document.addEventListener('keydown', e => e.key === 'Escape' && trace(null));
+const legend = node(`<footer><span><span class="sw"></span>HTTP route</span><span><span class="sw net"></span>network membership</span><span><span class="chip port">:8080</span> published on the host</span><span>Click a node to trace it, Esc to clear</span></footer>`);
+stage.appendChild(legend);
+current = new URLSearchParams(location.search).get('trace');
+if (current && !el[current]) current = null;
+draw();
+addEventListener('resize', draw);
+</script></body></html>

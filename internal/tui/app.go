@@ -77,6 +77,7 @@ type App struct {
 	editorPicker    *editorPicker
 	settings        *settingsMenu
 	systemView      *systemView
+	mapView         *mapView
 	nextContext     string
 	actionsInFlight int
 	help            bool
@@ -90,6 +91,7 @@ type App struct {
 	commands        []config.CustomCommand
 	composeProjects map[string]config.ComposeProject
 	editor          string // the editor: setting; empty uses $VISUAL/$EDITOR
+	proxyConfig     bool   // the proxyConfig: setting; on reads routes from proxy config
 	icons           string // the icons: setting
 	terminal        string // the terminal's name and version, for icons: auto
 	tabCache        tabBarCache
@@ -441,6 +443,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		a.openSettings()
 	case "I":
 		return a.openSystemView()
+	case "M":
+		return a.openMapView()
 	case "t":
 		if _, ok := a.tabs[a.active].(*ContainersView); ok {
 			return a.toggleHostPanel()
@@ -741,7 +745,7 @@ func (a *App) footer() string {
 		keys = append(keys, "t", mode)
 	}
 	if _, ok := a.tabs[a.active].(*ContainersView); ok {
-		keys = append(keys, "I", "system")
+		keys = append(keys, "I", "system", "M", "map")
 	}
 	if _, _, ok := a.tabs[a.active].Selected(); ok {
 		keys = append(keys, "d", "details", "enter", "logs", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove")
@@ -846,6 +850,9 @@ func (a *App) helpRows() (string, [][2]string) {
 	if a.logs != nil {
 		return "Logs", logsHelp
 	}
+	if a.mapView != nil && a.screen() == a.mapView {
+		return "Map", mapHelp
+	}
 	global := [][2]string{
 		{"c", "choose Docker context for this session (from a list tab)"},
 		{fmt.Sprintf("tab / shift+tab, 1-%d", len(a.tabs)), "switch tabs"},
@@ -860,6 +867,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"C", "choose a color theme, previewed as you move"},
 		{"o", "settings: theme, Docker context, editor, mouse, config file location"},
 		{"I", "system: the daemon's host, engine versions, usage and docker system df"},
+		{"M", "map: which domains reach which containers through reverse proxies, and the networks that join them"},
 		{"ctrl+r", "refresh now"},
 		{"q, ctrl+c", "quit"},
 	}

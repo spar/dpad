@@ -54,9 +54,10 @@ overview, installation and screenshots, see the [README](../README.md).
 | `ctrl+r` | refresh |
 | `c` (list tabs) | choose a Docker context for this session |
 | `C` | choose a color theme; the screen previews each one (`enter` keeps it and saves it to `config.yaml`, `esc` cancels) |
-| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel or icon mode |
+| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config or icon mode |
 | `t` (Containers) | show or hide the [host panel](#host-panel-and-system-screen) |
 | `I` | the [System screen](#host-panel-and-system-screen): the daemon's host, engine versions, usage and `docker system df` |
+| `M` | the [Map](#map): which domains reach which containers through reverse proxies, and the networks that join them |
 | `?` | help |
 | `q` | quit |
 
@@ -587,6 +588,42 @@ details panes. No per-network container scans or extra event subscriptions are
 added. Creating/removing networks and connecting/disconnecting containers are not
 offered in the TUI.
 
+## Map
+
+`M` opens the Map from any tab. It has three views; `tab` switches between them:
+
+| View | Shows |
+|---|---|
+| routes | each reverse proxy, the domains it serves, and the container, port, state and shared network each domain reaches. Below that, ports published on the host (with a warning when a routed container is also reachable on a host port, which skips the proxy) and the containers reachable neither way |
+| networks | a grid of containers by project against every user-defined network, with a panel for the network chosen with `←`/`→`: driver, subnet, who created it, containers that joined from other projects, and the DNS names on it |
+| graph | domains, proxies, Compose projects and shared networks as boxes joined by wires. `t` traces the selected container's routes and networks and dims the rest. It needs 120 columns; narrower terminals show one container at a time with its routes, networks, addresses and peers |
+
+`↑`/`↓` move between containers in every view, `enter` or `d` inspects the
+selected one, and `r` reads everything again.
+
+Routes are found for these proxies, by image name:
+
+| Proxy | Where routes come from |
+|---|---|
+| Caddy | the admin API (`wget -qO- localhost:2019/config/` in the container, or the address in `CADDY_ADMIN`), else `caddy adapt` on the Caddyfile |
+| caddy-docker-proxy | `caddy` and `caddy.reverse_proxy` labels on the routed containers |
+| Traefik | `traefik.http.routers.*.rule` labels; file provider routes through its API when `--api.insecure` is on |
+| Nginx Proxy Manager, SWAG, nginx | `nginx -T` in the container, following includes, `set` variables and `upstream` blocks; SWAG's `name.*` server names use its `URL`, and its auto-proxy `swag` labels count too |
+| nginx-proxy | `VIRTUAL_HOST`, `VIRTUAL_PORT` and `VIRTUAL_PATH` on the routed containers |
+
+Reading a proxy's own config means running those read-only commands in its
+running container. Turn that off with `o` → Proxy config, saved as
+`proxyConfig: off`; the Map then reads only labels and environment variables.
+A proxy whose config can't be read is listed with the reason under the view.
+A plain nginx container counts as a proxy only once its config shows a
+`proxy_pass` to somewhere other than itself.
+
+`dp graph` writes the same map outside the TUI. With no flags at a terminal it
+saves a self-contained web page to a temporary file and opens it in the browser:
+click a domain, proxy, container or network to trace its paths. `-o FILE`
+writes to a file, `-f mermaid|d2|dot|json` picks a text format for other
+tools, and `--no-proxy-config` skips the commands in proxy containers.
+
 ## Prune
 
 Press `X` to preview a prune. It opens on the kind that matches the tab
@@ -738,6 +775,7 @@ customCommands:
 # cpuGraph: bars  # braille, bars, meter or off; see "Live CPU and memory"
 # icons: nerd     # auto, nerd or off; see "Icons"
 # hostPanel: off  # hide the host panel; see "Host panel and System screen"
+# proxyConfig: off  # read proxy routes from labels and env only; see "Map"
 ```
 
 | Field | Meaning |
