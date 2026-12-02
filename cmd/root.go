@@ -96,12 +96,14 @@ func run(args []string) int {
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "dp",
-		Short: "dpad: stop juggling docker ps, stats and logs. One screen to rule them all.",
+		Short: "dpad: stop juggling docker ps, stats and logs, for Docker and Podman.",
 		Long: `dpad enhances common docker commands with colors and sorting,
-and opens an interactive TUI when run without arguments.
+and opens an interactive TUI when run without arguments. It works with
+Docker and with Podman's Docker-compatible API socket.
 
-Any command or flag dp doesn't handle itself is passed through to docker,
-so "dp network ls" or "dp ps --format ..." behave exactly like docker.`,
+Any command or flag dp doesn't handle itself is passed through to docker
+(or to podman when docker isn't installed), so "dp network ls" or
+"dp ps --format ..." behave exactly like docker.`,
 		Version:       buildVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,

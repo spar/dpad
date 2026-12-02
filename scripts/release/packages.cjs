@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const repo = 'spar/dpad';
-const desc = 'Stop juggling docker ps, stats and logs. One screen to rule them all';
+const desc = 'Stop juggling docker ps, stats and logs. A terminal UI for Docker and Podman';
 const homepage = 'https://github.com/' + repo;
 
 function parseSums(text) {
@@ -226,13 +226,14 @@ PackageUrl: ${homepage}
 License: GPL-3.0-only
 LicenseUrl: ${homepage}/blob/HEAD/LICENSE
 ShortDescription: ${desc}
-Description: dp adds live stats with sparklines, multi-container logs, Compose project controls and a full-screen terminal UI to the docker CLI. Commands it does not enhance are passed through to docker, which must be installed.
+Description: dp adds live stats with sparklines, multi-container logs, Compose project controls and a full-screen terminal UI to the docker CLI, for Docker and Podman. Commands it does not enhance are passed through to docker, or to podman when docker is not installed.
 Moniker: dpad
 Tags:
 - cli
 - containers
 - docker
 - docker-compose
+- podman
 - terminal
 - tui
 ReleaseNotesUrl: ${homepage}/releases/tag/${tag}
