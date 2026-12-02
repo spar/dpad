@@ -58,6 +58,7 @@ type engine interface {
 	ExecCreate(context.Context, string, client.ExecCreateOptions) (client.ExecCreateResult, error)
 	ExecAttach(context.Context, string, client.ExecAttachOptions) (client.ExecAttachResult, error)
 	ExecInspect(context.Context, string, client.ExecInspectOptions) (client.ExecInspectResult, error)
+	DistributionInspect(context.Context, string, client.DistributionInspectOptions) (client.DistributionInspectResult, error)
 }
 
 var _ engine = (*client.Client)(nil)

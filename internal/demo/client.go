@@ -252,6 +252,11 @@ func (c *Client) PruneBuildCache(context.Context) ([]string, uint64, error) {
 	return nil, 0, nil
 }
 
+// CheckImageUpdate reports every image as current: the demo has no registry.
+func (c *Client) CheckImageUpdate(context.Context, string, string) docker.ImageUpdate {
+	return docker.ImageUpdate{State: docker.UpToDate}
+}
+
 func (c *Client) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
 	if b, ok := c.s.Output[OutputKey(id, cmd)]; ok {
 		return b, nil

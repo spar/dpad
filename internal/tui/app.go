@@ -78,6 +78,7 @@ type App struct {
 	settings        *settingsMenu
 	systemView      *systemView
 	mapView         *mapView
+	updates         *imageUpdates
 	nextContext     string
 	actionsInFlight int
 	help            bool
@@ -127,6 +128,8 @@ func newApp(ctx context.Context, c dockerClient) *App {
 	containers := NewContainersView(ctx, c)
 	containers.usage = stats
 	projects := NewProjectsView()
+	updates := &imageUpdates{auto: true}
+	containers.updates, projects.updates = updates, updates
 	projects.sshHost, projects.localFiles = daemonHost(c.CLIEnvironment())
 	projects.home, _ = os.UserHomeDir()
 	tabs := []tab{
@@ -138,7 +141,7 @@ func newApp(ctx context.Context, c dockerClient) *App {
 		NewVolumesView(ctx, c),
 		NewNetworksView(ctx, c),
 	}
-	app := &App{ctx: ctx, client: c, tabs: tabs, filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
+	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
 	app.resize(120, 30)
 	return app
 }
@@ -333,7 +336,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return func() tea.Msg { return refreshMsg{} }
 	}
 
-	var cmds []tea.Cmd
+	cmds := []tea.Cmd{a.updateImageUpdates(msg)}
 	if a.shell != nil && !a.shell.launching {
 		var cmd tea.Cmd
 		a.shell.input, cmd = a.shell.input.Update(msg)
@@ -420,7 +423,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
 		switch key {
-		case "e", "S", "x", "R", "P", "K", "D", "X":
+		case "e", "S", "x", "R", "P", "K", "D", "X", "N":
 			return nil
 		}
 	}
@@ -438,6 +441,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return cmd
 	case "u", "U":
 		return a.openComposeUpdate(key == "U")
+	case "N":
+		return a.startImageUpdateCheck()
 	case "c":
 		return a.chooseContext()
 	case "C":
@@ -732,7 +737,7 @@ func (a *App) footer() string {
 		} else {
 			keys = append(keys, "u", "update project (pull + up)")
 		}
-		keys = append(keys, "U", "update all")
+		keys = append(keys, "U", "update all", "N", "check for newer images")
 	}
 	keys = append(keys, "o", "settings", "/", "filter", a.tabs[a.active].sortKeys(), "sort: "+string(a.tabs[a.active].SortKey()))
 	if stats, ok := a.tabs[a.active].(*StatsView); ok {
@@ -773,7 +778,8 @@ func (a *App) footer() string {
 		keys = append(keys, "enter", "project logs", "space", "expand/collapse", "S/x/R", "project start/stop/restart")
 	}
 	keys = append(keys, "?", "help", "q", "quit")
-	lowFirst := append(slices.Clone(generalHints), a.tabs[a.active].sortKeys())
+	// N goes first on Projects: the help lists it and ↑ markers show results.
+	lowFirst := append([]string{"N"}, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys())...)
 	footer := fitHints(a.width, keys, lowFirst, 2)
 	if _, ok := a.tabs[a.active].(*ProjectsView); ok && !strings.Contains(ansi.Strip(footer), "o settings") {
 		// Narrow Projects footers give U's room to e and o; help lists U.

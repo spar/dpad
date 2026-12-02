@@ -147,6 +147,10 @@
 <span class="p">$</span> docker compose up -d</pre>
 <p><code>pull</code> downloads newer images for the tags in your Compose file. <code>up -d</code> then recreates only the services whose image changed and leaves the rest running. Repeat for every project, and read the output to see which ones actually changed.</p>
 
+<h2 id="newer-images">See which images have updates</h2>
+<p>A <code>↑</code> after a service or container name means the registry has a newer image for its tag than the one the container runs, and a project shows how many, such as <code>↑2</code>. Nothing is pulled to find out. dp checks when it starts and every 6 hours after; <kbd>N</kbd> checks now and lists the newer images in the status line.</p>
+<p>dp asks each registry for the tag's digest with a <code>HEAD</code> request from your machine, using the login <code>docker login</code> saved, and compares it with the image's digests. Docker Hub doesn't count <code>HEAD</code> requests against its pull rate limit. Only when the registry can't be reached from your machine does dp ask the daemon, which costs a pull on Docker Hub. Images pinned by digest, built locally or not found in the registry get no marker. To stop the background check, turn off Update check in settings (<kbd>o</kbd>); <kbd>N</kbd> still works.</p>
+
 <h2>With dpad</h2>
 <ol>
   <li>Open <code>dp</code> and press <kbd>4</kbd> for Projects.</li>

@@ -51,6 +51,7 @@ type ContainersView struct {
 	// "Up 4 days".
 	times        map[string]containerTimes
 	timesLoading bool
+	updates      *imageUpdates
 	narrowGraphs bool
 }
 
@@ -81,6 +82,9 @@ func (v *ContainersView) containerRows(c container.Summary) []row {
 	if !ok {
 		t := v.times[c.ID]
 		cells = render.ContainerViewRow(c, t.started, t.finished, time.Now())
+		if m := v.updates.marker(c); m != "" {
+			cells[1] += m
+		}
 		v.cells[c.ID] = cells
 	}
 	if v.showUsage() {
@@ -263,6 +267,8 @@ func (v *ContainersView) Update(msg tea.Msg) tea.Cmd {
 		return tea.Batch(v.load(), tick(containersTickMsg{}))
 	case refreshMsg:
 		return v.load()
+	case imageUpdatesMsg:
+		v.cells, v.rowCache = nil, nil
 	case statsSourceBatchMsg, statsTickMsg, statsStartedMsg, statsClosedMsg, statsErrMsg:
 		// Redraw with the samples StatsView takes from the same message.
 		if v.showUsage() {
