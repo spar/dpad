@@ -6,16 +6,17 @@
 
 ### Stop juggling `docker ps`, `stats` and `logs`.
 
-One screen to rule them all.
+One screen to rule them all, for Docker and Podman.
 
 `dp` adds live stats with sparklines, multi-container logs, Compose project controls,<br>
 a map of your reverse proxy routes and networks, and a full-screen terminal UI.<br>
-Anything it doesn't enhance goes straight to `docker`.
+Anything it doesn't enhance goes straight to `docker`, or to `podman` where Docker isn't installed.
 
 [![Latest release](https://img.shields.io/github/v/release/spar/dpad)](https://github.com/spar/dpad/releases/latest)
 [![CI](https://github.com/spar/dpad/actions/workflows/ci.yml/badge.svg)](https://github.com/spar/dpad/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/spar/dpad/badge)](https://scorecard.dev/viewer/?uri=github.com/spar/dpad)
 ![macOS, Linux and Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-informational)
+[![Works with Docker and Podman](https://img.shields.io/badge/works%20with-Docker%20%7C%20Podman-informational)](#with-podman)
 [![GPL-3.0 license](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Built with Bubble Tea](https://img.shields.io/badge/built%20with-Bubble%20Tea-ff5f87)](https://github.com/charmbracelet/bubbletea)
 [![Sponsor](https://img.shields.io/github/sponsors/spar?label=sponsor&logo=githubsponsors&color=ea4aaa)](https://github.com/sponsors/spar)
@@ -34,9 +35,9 @@ brew install spar/tap/dpad
 
 ## Install
 
-dpad needs a running Docker engine (or Podman) and the Docker CLI; on a
-Podman-only machine it runs `podman` instead. Every method installs
-both `dpad` and the short `dp` command. Pick one line:
+dpad needs a running Docker engine or Podman. It uses the `docker` CLI when
+it's installed and `podman` otherwise. Every method installs both `dpad` and
+the short `dp` command. Pick one line:
 
 | Platform | Method | Command |
 | --- | --- | --- |
@@ -136,6 +137,34 @@ Want something to look at? `make demo-up` starts four demo Compose projects
 health checks, crash loops, JSON and logfmt logs, proxy routes).
 `make demo-down` removes them.
 
+### With Podman
+
+`dp` works with Podman through its Docker-compatible API socket, rootful or
+rootless, locally or over SSH. On Linux, enable the socket once and run `dp`;
+it finds the Podman socket by itself when there is no Docker one:
+
+```sh
+systemctl --user enable --now podman.socket
+dp
+```
+
+On a Mac, Podman runs in a `podman machine` VM. Point `dp` at its socket:
+
+```sh
+export DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
+dp
+```
+
+Projects started with podman-compose are updated, edited and taken down with
+podman-compose. To run the demo on Podman, start each project with it:
+
+```sh
+for p in edge bookshop monitoring homelab; do (cd testenv/$p && podman-compose up -d); done
+```
+
+Rootful sockets, SSH servers and the differences from Docker are in
+[Using dpad with Podman](https://dpad.sh/docs/podman/).
+
 ## Why dp
 
 `docker ps` and `docker stats` are fine for a quick look. Once you run more than
@@ -164,7 +193,7 @@ the commands you already know and fills those gaps:
 <sub>¹ `docker compose logs` and `docker compose up` cover one project at a time, from its directory.</sub>
 
 `dp` talks to the Docker Engine API directly and uses your existing contexts and
-`DOCKER_HOST`. Switching contexts inside `dp` does not change the Docker CLI's
+`DOCKER_HOST`. Podman serves the same API, so the same features work there. Switching contexts inside `dp` does not change the Docker CLI's
 saved current context.
 
 ## Features
@@ -292,14 +321,6 @@ System screen read the server's `/proc` over SSH, so they show the server's CPU,
 memory, load and disk, not your laptop's. Details are in
 [Daemon connection](docs/usage.md#daemon-connection).
 
-### Podman
-
-`dp` works with Podman through its Docker-compatible socket, rootful or
-rootless, locally or over SSH. It finds the Podman socket when there is no
-Docker one, and updates podman-compose projects with podman-compose. Setup and
-the differences from Docker are in
-[Using dpad with Podman](https://dpad.sh/docs/podman/).
-
 ### Themes
 
 <img src="docs/images/themes/matrix.svg" alt="The Containers tab in the matrix theme: green text on black" width="100%">
@@ -417,9 +438,10 @@ This table covers where they differ from `dp`:
 | Prune | ✓ with a preview | ✓ | ✓ | | | |
 | Custom commands | ✓ | ✓ | | | | |
 | Several hosts in one view | | | | | | ✓ |
+| Podman, including podman-compose projects | ✓ | | | | | |
 | Docker Swarm | | | ✓ | | | |
 
-<sub>Based on each project's README and docs as of 24 November 2026. An empty cell means the feature isn't documented there, not that it can't be done another way.</sub>
+<sub>Based on each project's README and docs as of 24 November 2026 (the Podman row as of 2 December 2026). An empty cell means the feature isn't documented there, not that it can't be done another way.</sub>
 
 Each of them also does things `dp` doesn't. lazydocker has the largest community
 and shows image layer history. dry manages Swarm and detects Compose drift. dtop
