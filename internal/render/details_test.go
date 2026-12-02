@@ -178,7 +178,12 @@ func TestMaskEnv(t *testing.T) {
 }
 
 func TestContainerDetailsIncomplete(t *testing.T) {
+	// Podman sends an empty Health object for a container without a check.
+	podman := container.InspectResponse{State: &container.State{Status: container.StateRunning, Running: true, Health: &container.Health{}}}
 	for _, width := range []int{80, 160} {
+		if got := ansi.Strip(ContainerDetails(podman, DetailsOptions{Width: width})); !strings.Contains(got, "no health check") || strings.Contains(got, "failing streak") {
+			t.Errorf("empty Podman health at %d: %s", width, got)
+		}
 		got := ansi.Strip(ContainerDetails(container.InspectResponse{}, DetailsOptions{Width: width}))
 		for _, want := range []string{"no health check", "none"} {
 			if !strings.Contains(got, want) {

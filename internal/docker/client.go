@@ -183,7 +183,45 @@ func (c *Client) FilteredContainers(ctx context.Context, all bool, filters map[s
 		}
 	}
 	res, err := c.api.ContainerList(ctx, opts)
-	return res.Items, err
+	if err != nil {
+		return res.Items, err
+	}
+	c.fillHealth(ctx, all, filters, res.Items)
+	return res.Items, nil
+}
+
+// fillHealth sets Health on running containers that lack it. Docker sends it
+// from API 1.52; Podman and older Docker don't, but both filter by health, so
+// one list per state fills it in without inspecting every container. It is
+// best effort: a failed query leaves health unknown, as before.
+func (c *Client) fillHealth(ctx context.Context, all bool, filters map[string][]string, items []container.Summary) {
+	if !slices.ContainsFunc(items, func(ctr container.Summary) bool {
+		return ctr.Health == nil && ctr.State == container.StateRunning
+	}) {
+		return
+	}
+	index := make(map[string]int, len(items))
+	for i, ctr := range items {
+		index[ctr.ID] = i
+	}
+	for _, status := range []container.HealthStatus{container.Healthy, container.Unhealthy, container.Starting} {
+		opts := client.ContainerListOptions{All: all, Filters: client.Filters{}}
+		for term, values := range filters {
+			if term != "health" {
+				opts.Filters.Add(term, values...)
+			}
+		}
+		opts.Filters.Add("health", string(status))
+		res, err := c.api.ContainerList(ctx, opts)
+		if err != nil {
+			return
+		}
+		for _, ctr := range res.Items {
+			if i, ok := index[ctr.ID]; ok && items[i].Health == nil {
+				items[i].Health = &container.HealthSummary{Status: status}
+			}
+		}
+	}
 }
 
 // Images lists top-level images.
