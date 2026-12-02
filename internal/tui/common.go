@@ -59,6 +59,7 @@ type dockerClient interface {
 	DiskUsage(ctx context.Context) (docker.DiskUsage, error)
 	WatchHost(ctx context.Context, daemonName, root string) (<-chan docker.HostUpdate, error)
 	Output(ctx context.Context, id string, cmd []string) ([]byte, error)
+	CheckImageUpdate(ctx context.Context, ref, imageID string) docker.ImageUpdate
 }
 
 var _ dockerClient = (*docker.Client)(nil)

@@ -46,6 +46,9 @@ type fakeClient struct {
 	diskUsage  docker.DiskUsage
 	host       chan docker.HostUpdate
 
+	updates      map[string]docker.ImageUpdate // by reference
+	updateChecks []string
+
 	mu      sync.Mutex
 	actions []string // "verb id"
 }
@@ -154,6 +157,16 @@ func (f *fakeClient) WatchHost(context.Context, string, string) (<-chan docker.H
 		return nil, docker.ErrNoHostStats
 	}
 	return f.host, nil
+}
+
+func (f *fakeClient) CheckImageUpdate(_ context.Context, ref, _ string) docker.ImageUpdate {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.updateChecks = append(f.updateChecks, ref)
+	if r, ok := f.updates[ref]; ok {
+		return r
+	}
+	return docker.ImageUpdate{State: docker.UpToDate}
 }
 
 func (f *fakeClient) Output(_ context.Context, id string, cmd []string) ([]byte, error) {

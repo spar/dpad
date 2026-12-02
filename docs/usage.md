@@ -50,11 +50,12 @@ overview, installation and screenshots, see the [README](../README.md).
 | `e` (Projects, on a project row) | edit one of the project's Compose files in your editor, then review, save and update |
 | `D` (Projects, on a project row) | preview `docker compose down` (or `podman-compose down`) for the project; `v` also deletes its volumes |
 | `u` / `U` (Projects) | preview image updates for the selected project / all discovered projects |
+| `N` | [check registries for newer images](#newer-images) now, without pulling |
 | `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache, or a `docker system prune -a` (asks y) |
 | `ctrl+r` | refresh |
 | `c` (list tabs) | choose a Docker context for this session |
 | `C` | choose a color theme; the screen previews each one (`enter` keeps it and saves it to `config.yaml`, `esc` cancels) |
-| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config or icon mode |
+| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config, update check or icon mode |
 | `t` (Containers) | show or hide the [host panel](#host-panel-and-system-screen) |
 | `I` | the [System screen](#host-panel-and-system-screen): the daemon's host, engine versions, usage and `docker system df` |
 | `M` | the [Map](#map): which domains reach which containers through reverse proxies, and the networks that join them |
@@ -326,6 +327,25 @@ view shows per-container results; navigate to a failed row for its error.
 An interrupted in-flight request is marked `unknown` because Docker may already
 have applied it. Closing the completed view returns to the same project filter
 and selection; container lists refresh when work finishes.
+
+### Newer images
+
+A `↑` after a service or container name means the registry has a newer image
+for its tag than the one the container runs; a project row shows how many, such
+as `↑2`. `u` then pulls it. dpad asks the registry for the tag's digest with a
+`HEAD` request from this machine, using the login `docker login` saved (in
+`~/.docker/config.json` or its credential helper), and compares it with the
+image's digests. Docker Hub doesn't count `HEAD` requests against its pull rate
+limit. When the registry can't be reached from here, dpad asks the daemon
+instead (`GET /distribution/{name}/json`), which Docker Hub does count as a
+pull.
+
+The check runs when dp starts, then every 6 hours, and checks images it
+hasn't seen, such as ones `u` just pulled, on the next refresh. `N` checks every
+image now and lists the newer ones in the status line. Images pinned by digest,
+built locally or not found in the registry get no marker. Turn the background
+check off with `o` → Update check, or `updateCheck: off` in `config.yaml`; `N`
+still works.
 
 ### Update Compose projects
 

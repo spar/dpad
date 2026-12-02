@@ -56,6 +56,14 @@ func (a *App) configure(cfg config.Config, err error) {
 	default:
 		err = errors.Join(err, fmt.Errorf("proxyConfig: %q is not on or off", cfg.ProxyConfig))
 	}
+	switch cfg.UpdateCheck {
+	case "", "on":
+		a.updates.auto = true
+	case "off":
+		a.updates.auto = false
+	default:
+		err = errors.Join(err, fmt.Errorf("updateCheck: %q is not on or off", cfg.UpdateCheck))
+	}
 	if err != nil && a.flash == "" {
 		a.flash, a.flashErr = "config: "+strings.Join(strings.Fields(err.Error()), " "), true
 	}
