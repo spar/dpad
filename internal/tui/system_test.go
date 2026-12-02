@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -264,5 +265,18 @@ func TestHostPanelSetting(t *testing.T) {
 	b.configure(config.Config{HostPanel: "maybe"}, nil)
 	if b.system.hidden || !strings.Contains(b.flash, `hostPanel: "maybe" is not on or off`) {
 		t.Fatalf("hidden %v, flash %q", b.system.hidden, b.flash)
+	}
+}
+
+func TestPruneOnPodmanSkipsBuildCache(t *testing.T) {
+	info := testSystemInfo()
+	info.Components = map[string]string{"Podman Engine": "4.9.3"}
+	a := systemApp(t, &fakeClient{systemInfo: info})
+	a.Update(key("X"))
+	if a.prune == nil {
+		t.Fatal("X should open prune")
+	}
+	if slices.Contains(a.prune.kinds, docker.PruneBuildCache) || len(a.prune.kinds) != len(docker.PruneKinds)-1 {
+		t.Errorf("kinds on Podman = %v", a.prune.kinds)
 	}
 }
