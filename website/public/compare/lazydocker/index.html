@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
+    "dateModified": "2026-12-02",
     "description": "An honest comparison of dpad and lazydocker, two open source terminal UIs for Docker and Compose: logs, stats, Compose, SSH, installs, and when to pick each.",
     "headline": "dpad vs lazydocker",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -138,9 +138,9 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/compare/">Compare</a> <span>›</span> dpad vs lazydocker</nav>
   <h1>dpad vs lazydocker</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 2 December 2026</p>
 <p class="lead">Both are open source terminal UIs for Docker and Docker Compose, written in Go. lazydocker is the established one, with a large community. dpad is newer and also works as a drop-in for everyday <code>docker</code> commands. Many people will be happy with either; this page lays out where they differ so you can choose.</p>
-<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
+<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2, and the Podman row on 2 December 2026. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
 
 <h2>Pick lazydocker if</h2>
 <ul>
@@ -182,6 +182,7 @@
     <tr><td>Mouse</td><td>yes</td><td>yes</td></tr>
     <tr><td>Themes</td><td>eleven built in, live picker, theme files</td><td>border, selection and option colors in the config</td></tr>
     <tr><td>Docker contexts</td><td>follows the current context; switch inside the UI with <kbd>c</kbd></td><td>follows the current context (since v0.23.0)</td></tr>
+    <tr><td>Podman</td><td>yes: rootful and rootless sockets, remote servers, podman-compose projects</td><td>not documented</td></tr>
     <tr><td>Remote daemon over SSH</td><td>yes, with automatic reconnects and rootless socket paths</td><td>yes (fixed in v0.24.0)</td></tr>
     <tr><td>Install</td><td>Homebrew, Scoop, install scripts, <code>go install</code>, release archives</td><td>Homebrew, Scoop, Chocolatey, AUR, asdf, <code>go install</code>, Docker image, release archives</td></tr>
   </tbody>

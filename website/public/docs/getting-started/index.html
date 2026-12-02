@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get started with dpad, a terminal UI for Docker · dpad</title>
-<meta name="description" content="Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.">
+<title>Get started with dpad, a terminal UI for Docker and Podman · dpad</title>
+<meta name="description" content="Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.">
 <link rel="canonical" href="https://dpad.sh/docs/getting-started/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="dpad">
 <meta property="og:url" content="https://dpad.sh/docs/getting-started/">
-<meta property="og:title" content="Get started with dpad, a terminal UI for Docker · dpad">
-<meta property="og:description" content="Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.">
+<meta property="og:title" content="Get started with dpad, a terminal UI for Docker and Podman · dpad">
+<meta property="og:description" content="Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.">
 <meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=84ed70bb4c">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -47,7 +47,7 @@
       "url": "https://dpad.sh/"
     },
     "dateModified": "2026-12-02",
-    "description": "Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.",
+    "description": "Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.",
     "headline": "Getting started",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
     "inLanguage": "en",
@@ -143,8 +143,8 @@
 
 <h2>What you need</h2>
 <ul>
-  <li>A running Docker engine: Docker Desktop, colima, Docker Engine on Linux, or a remote server. Podman's Docker-compatible service works too.</li>
-  <li>The Docker CLI (<code>docker</code>) on your PATH. dp reads containers, stats and logs through the Docker Engine API, and hands every command it doesn't enhance to <code>docker</code>. On a machine with only Podman, it runs <code>podman</code> instead.</li>
+  <li>A running Docker engine or Podman: Docker Desktop, colima, Docker Engine on Linux, Podman or Podman Desktop, or a remote server running either. For Podman, enable its API socket first, as <a href="/docs/podman/">Using dpad with Podman</a> shows.</li>
+  <li>The <code>docker</code> or <code>podman</code> CLI on your PATH. dp reads containers, stats and logs through the Engine API, which Podman serves too, and hands every command it doesn't enhance to <code>docker</code>, or to <code>podman</code> when Docker isn't installed.</li>
 </ul>
 
 <h2>Install</h2>
