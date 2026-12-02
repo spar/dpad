@@ -3,6 +3,7 @@ package docker
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -19,8 +20,15 @@ func stubSockets(t *testing.T, present ...string) {
 	socketExists = func(path string) bool { return slices.Contains(present, path) }
 }
 
+// The sockets are stubbed, so the paths need not exist; they are short
+// because macOS rejects long Unix socket paths.
+const testRuntimeDir = "/run/user/4242"
+
 func TestDefaultHost(t *testing.T) {
-	runtimeDir := t.TempDir()
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows uses Docker's named pipe")
+	}
+	runtimeDir := testRuntimeDir
 	rootless := filepath.Join(runtimeDir, "podman", "podman.sock")
 	docker := "/var/run/docker.sock"
 	tests := []struct {
@@ -47,8 +55,11 @@ func TestDefaultHost(t *testing.T) {
 }
 
 func TestNewFindsPodmanWithoutConfiguration(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows uses Docker's named pipe")
+	}
 	cfg := t.TempDir()
-	runtimeDir := t.TempDir()
+	runtimeDir := testRuntimeDir
 	t.Setenv("DOCKER_CONFIG", cfg)
 	t.Setenv("DOCKER_CONTEXT", "")
 	t.Setenv("DOCKER_HOST", "")
