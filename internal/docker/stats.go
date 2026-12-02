@@ -50,21 +50,9 @@ type StatsUpdate struct {
 }
 
 // Calc derives display values from a raw stats response, using the same
-// formulas as `docker stats`.
+// formulas as `docker stats` except for CPU; see cpuPercent.
 func Calc(id, name string, s *container.StatsResponse) Stats {
-	st := Stats{ID: id, Name: name, PIDs: s.PidsStats.Current}
-
-	cpuDelta := float64(s.CPUStats.CPUUsage.TotalUsage) - float64(s.PreCPUStats.CPUUsage.TotalUsage)
-	sysDelta := float64(s.CPUStats.SystemUsage) - float64(s.PreCPUStats.SystemUsage)
-	cpus := float64(s.CPUStats.OnlineCPUs)
-	if cpus == 0 {
-		cpus = float64(len(s.CPUStats.CPUUsage.PercpuUsage))
-	}
-	// A stream's first record has no previous sample (PreCPUStats is zero), so
-	// its "delta" would be the container's lifetime; report 0 until there is one.
-	if s.PreCPUStats.SystemUsage > 0 && cpuDelta > 0 && sysDelta > 0 {
-		st.CPUPercent = cpuDelta / sysDelta * cpus * 100
-	}
+	st := Stats{ID: id, Name: name, PIDs: s.PidsStats.Current, CPUPercent: cpuPercent(s)}
 
 	st.MemUsage = memUsageNoCache(s.MemoryStats)
 	st.MemNoCache = memUsageNoFileCache(s.MemoryStats)
@@ -86,6 +74,40 @@ func Calc(id, name string, s *container.StatsResponse) Stats {
 		}
 	}
 	return st
+}
+
+// minCPUWindow is the shortest gap between two samples that gives a usable
+// CPU figure.
+const minCPUWindow = 100 * time.Millisecond
+
+// cpuPercent is the container's CPU time over the wall time between the two
+// samples, as a percentage of one core. docker stats divides by the host's
+// CPU time instead, which is the same on Docker, but Podman before 6.2 leaves
+// idle time out of it and the result runs high. A window too short to measure
+// gives 0; a response without timestamps falls back to docker's formula.
+func cpuPercent(s *container.StatsResponse) float64 {
+	cpuDelta := float64(s.CPUStats.CPUUsage.TotalUsage) - float64(s.PreCPUStats.CPUUsage.TotalUsage)
+	// A stream's first record has no previous sample (PreCPUStats is zero), so
+	// its "delta" would be the container's lifetime; report 0 until there is one.
+	if s.PreCPUStats.CPUUsage.TotalUsage == 0 || cpuDelta <= 0 {
+		return 0
+	}
+	if !s.PreRead.IsZero() {
+		window := s.Read.Sub(s.PreRead)
+		if window < minCPUWindow {
+			return 0
+		}
+		return cpuDelta / float64(window.Nanoseconds()) * 100
+	}
+	sysDelta := float64(s.CPUStats.SystemUsage) - float64(s.PreCPUStats.SystemUsage)
+	cpus := float64(s.CPUStats.OnlineCPUs)
+	if cpus == 0 {
+		cpus = float64(len(s.CPUStats.CPUUsage.PercpuUsage))
+	}
+	if s.PreCPUStats.SystemUsage == 0 || sysDelta <= 0 {
+		return 0
+	}
+	return cpuDelta / sysDelta * cpus * 100
 }
 
 // memUsageNoCache subtracts page cache like the docker CLI does
@@ -131,19 +153,53 @@ func (c *Client) StatsSnapshot(ctx context.Context) ([]Stats, error) {
 			defer func() { <-sem }()
 			name := ContainerName(ctr.Names)
 			out[i] = Stats{ID: ctr.ID, Name: name}
-			res, err := c.api.ContainerStats(ctx, ctr.ID, client.ContainerStatsOptions{IncludePreviousSample: true})
+			raw, err := c.statsSample(ctx, ctr.ID)
 			if err != nil {
 				return
 			}
-			defer res.Body.Close()
-			var raw container.StatsResponse
-			if json.NewDecoder(res.Body).Decode(&raw) == nil {
-				out[i] = Calc(ctr.ID, name, &raw)
+			if raw.PreRead.IsZero() || raw.Read.Sub(raw.PreRead) < minCPUWindow {
+				// Podman answers a one-shot request without a usable previous
+				// sample; measure over a second ourselves.
+				if raw, err = c.resample(ctx, ctr.ID, raw); err != nil {
+					return
+				}
 			}
+			out[i] = Calc(ctr.ID, name, &raw)
 		})
 	}
 	wg.Wait()
 	return out, nil
+}
+
+func (c *Client) statsSample(ctx context.Context, id string) (container.StatsResponse, error) {
+	var raw container.StatsResponse
+	res, err := c.api.ContainerStats(ctx, id, client.ContainerStatsOptions{IncludePreviousSample: true})
+	if err != nil {
+		return raw, err
+	}
+	defer res.Body.Close()
+	err = json.NewDecoder(res.Body).Decode(&raw)
+	return raw, err
+}
+
+// snapshotWindow is how long resample waits between its two samples, like
+// the daemon's own one-shot wait.
+var snapshotWindow = time.Second
+
+// resample takes a second sample after snapshotWindow and returns it with
+// first as its previous sample.
+func (c *Client) resample(ctx context.Context, id string, first container.StatsResponse) (container.StatsResponse, error) {
+	select {
+	case <-ctx.Done():
+		return first, ctx.Err()
+	case <-time.After(snapshotWindow):
+	}
+	next, err := c.statsSample(ctx, id)
+	if err != nil {
+		return first, err
+	}
+	next.PreRead, next.PreCPUStats = first.Read, first.CPUStats
+	return next, nil
 }
 
 // WatchStats streams stats for all running containers, following containers as
