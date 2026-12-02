@@ -66,6 +66,34 @@ func TestNetworkUsersAttachedConfiguredAndIdentity(t *testing.T) {
 		t.Fatal("input was mutated")
 	}
 }
+// Podman 4.x lists a network's name as its NetworkID, and Podman leaves
+// EndpointID empty for running containers too.
+func TestNetworkUsersPodman(t *testing.T) {
+	nets := []network.Summary{
+		{Network: network.Network{ID: "42f005512d733af2", Name: "monitoring_default"}},
+		{Network: network.Network{ID: "af440063d9d3a2f2", Name: "edge"}},
+	}
+	items := []container.Summary{
+		{ID: "a", Names: []string{"/grafana"}, State: container.StateRunning, NetworkSettings: &container.NetworkSettingsSummary{Networks: map[string]*network.EndpointSettings{
+			"monitoring_default": {NetworkID: "monitoring_default"}, "edge": {NetworkID: "edge"},
+		}}},
+		{ID: "b", Names: []string{"/prometheus"}, State: container.StateExited, NetworkSettings: &container.NetworkSettingsSummary{Networks: map[string]*network.EndpointSettings{
+			"monitoring_default": {NetworkID: "42f005512d733af2"},
+		}}},
+	}
+	got := NetworkUsers(items, nets)
+	mon, edge := got["42f005512d733af2"], got["af440063d9d3a2f2"]
+	if len(got) != 2 || len(mon) != 2 || len(edge) != 1 {
+		t.Fatalf("wrong membership: %+v", got)
+	}
+	if !edge[0].Attached || mon[0].Attached == mon[1].Attached {
+		t.Errorf("attached = %+v %+v; want running attached, exited not", mon, edge)
+	}
+	if unused := UnusedNetworks(nets, items); len(unused) != 0 {
+		t.Errorf("UnusedNetworks = %+v, want none", unused)
+	}
+}
+
 func BenchmarkNetworkUsers(b *testing.B) {
 	nets := make([]network.Summary, 1000)
 	items := make([]container.Summary, 1000)
