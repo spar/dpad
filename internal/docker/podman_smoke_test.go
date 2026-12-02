@@ -96,20 +96,20 @@ func TestPodmanSmoke(t *testing.T) {
 			break
 		}
 	}
-	if out, err := exec.CommandContext(ctx, "podman", "restart", "smoke-web").CombinedOutput(); err != nil {
-		t.Fatalf("podman restart: %v: %s", err, out)
+	if out, err := exec.CommandContext(ctx, "podman", "run", "--rm", "--name", "smoke-event", "docker.io/library/busybox:1.37", "true").CombinedOutput(); err != nil {
+		t.Fatalf("podman run: %v: %s", err, out)
 	}
 	var seen []string
 	for u := range updates {
 		if u.Err != nil {
 			t.Fatal(u.Err)
 		}
-		if u.Event.Name == "smoke-web" {
+		if u.Event.Name == "smoke-event" {
 			seen = append(seen, u.Event.Action)
 			if strings.HasPrefix(u.Event.Action, "start") {
 				return
 			}
 		}
 	}
-	t.Fatalf("no start event after restart; saw %v", seen)
+	t.Fatalf("no start event for smoke-event; saw %v", seen)
 }
