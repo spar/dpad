@@ -22,7 +22,7 @@
   </url>
   <url>
     <loc>https://dpad.sh/docs/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-02</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/compose-logs/</loc>
@@ -59,6 +59,10 @@
   <url>
     <loc>https://dpad.sh/docs/keys/</loc>
     <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://dpad.sh/docs/podman/</loc>
+    <lastmod>2026-12-02</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/proxy-routes-map/</loc>
