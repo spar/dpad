@@ -432,6 +432,9 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "X":
 		var cmd tea.Cmd
 		a.prune, cmd = newPruneView(a.ctx, a.client, pruneKindFor(a.tabs[a.active]), a.width, a.bodyHeight())
+		if a.system.info != nil && a.system.info.Podman() {
+			a.prune.kinds = slices.DeleteFunc(slices.Clone(docker.PruneKinds), func(k docker.PruneKind) bool { return k == docker.PruneBuildCache })
+		}
 		return cmd
 	case "u", "U":
 		return a.openComposeUpdate(key == "U")

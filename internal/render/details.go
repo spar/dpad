@@ -61,8 +61,8 @@ func ContainerDetailsHeader(c container.InspectResponse, o DetailsOptions) strin
 		networks = len(c.NetworkSettings.Networks)
 	}
 	health := ""
-	if c.State != nil && c.State.Health != nil {
-		health = " " + healthMark(string(c.State.Health.Status))
+	if h := stateHealth(c.State); h != nil {
+		health = " " + healthMark(string(h.Status))
 	}
 	counts := []string{"", count(networks), count(len(env) + len(img)), count(len(user) + len(compose) + len(imgLabels)), count(len(c.Mounts)), health}
 	tabs := make([]string, len(DetailSections))
@@ -166,8 +166,8 @@ func detailsTitle(c container.InspectResponse) string {
 			text += Dim.Render(" " + Uptime(time.Since(t)))
 		}
 		parts = append(parts, text)
-		if s.Health != nil {
-			parts = append(parts, HealthBadge(string(s.Health.Status)))
+		if h := stateHealth(s); h != nil {
+			parts = append(parts, HealthBadge(string(h.Status)))
 		}
 	}
 	if c.Config != nil {
@@ -474,11 +474,20 @@ func healthMark(status string) string {
 	return "…"
 }
 
+// stateHealth is the container's health, or nil without a health check.
+// Podman sends an empty Health object for containers that have none.
+func stateHealth(s *container.State) *container.Health {
+	if s == nil || s.Health == nil || s.Health.Status == "" || s.Health.Status == container.NoHealthcheck {
+		return nil
+	}
+	return s.Health
+}
+
 func health(c container.InspectResponse, w int, log bool) []string {
-	if c.State == nil || c.State.Health == nil {
+	h := stateHealth(c.State)
+	if h == nil {
 		return []string{Dim.Render("  no health check")}
 	}
-	h := c.State.Health
 	out := []string{"  " + HealthBadge(string(h.Status)) + Dim.Render(fmt.Sprintf(" · failing streak %d", h.FailingStreak))}
 	if c.Config != nil && c.Config.Healthcheck != nil {
 		hc := c.Config.Healthcheck

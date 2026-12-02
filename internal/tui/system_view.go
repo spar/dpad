@@ -130,11 +130,15 @@ func (v *systemView) View() string {
 	} else {
 		hostRows = append(hostRows, kv("uptime", render.Dim.Render(v.hostNote())), "")
 	}
+	shim, shimVersion := "containerd", info.Components["containerd"]
+	if info.Podman() {
+		shim, shimVersion = "conmon", info.ComponentVersion("Conmon")
+	}
 	engineRows := []string{
 		head("ENGINE"),
-		kv("docker", in.ServerVersion+render.Dim.Render(apiNote(info.APIVersion))),
-		kv("runtime", runtimeNote(in.DefaultRuntime, info.Components)),
-		kv("containerd", orDash(info.Components["containerd"])),
+		kv(strings.ToLower(info.Engine()), in.ServerVersion+render.Dim.Render(apiNote(info.APIVersion))),
+		kv("runtime", runtimeNote(in.DefaultRuntime, *info)),
+		kv(shim, orDash(shimVersion)),
 		kv("storage", orDash(in.Driver)),
 		kv("cgroup", cgroupNote(in.CgroupVersion, in.CgroupDriver)),
 		kv("logging", orDash(in.LoggingDriver)),
@@ -265,8 +269,8 @@ func apiNote(api string) string {
 	return "  API " + api
 }
 
-func runtimeNote(name string, components map[string]string) string {
-	if v := components[name]; v != "" {
+func runtimeNote(name string, info docker.SystemInfo) string {
+	if v := info.ComponentVersion(name); name != "" && v != "" {
 		return name + " " + v
 	}
 	return orDash(name)

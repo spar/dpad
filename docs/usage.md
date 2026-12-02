@@ -143,7 +143,8 @@ shell, so there the System row says host usage isn't available and the Docker
 row still shows the containers. The Docker row comes from the same stats stream
 as the CPU graph, so it needs a CPU graph style other than `off`. Its memory
 leaves out page cache, as the System row does, so it can be lower than the sum
-of the MEM column, which follows `docker stats` and keeps recently used cache. Wider
+of the MEM column, which follows `docker stats` and keeps recently used cache.
+Against Podman the row is labelled Podman. Wider
 terminals add network rates, swap, the running count, the kernel and the
 architecture. Below 80 columns or 20 rows, or when the daemon is unreachable,
 the panel makes way for the usual daemon line.
@@ -152,8 +153,8 @@ the panel makes way for the usual daemon line.
 `hostPanel: off` in the [config file](#custom-commands).
 
 `I` opens the System screen from any tab: the host and engine details (OS,
-kernel, hardware, uptime, load, Docker and API version, runtime, containerd,
-storage driver, cgroup and logging driver), CPU, memory and disk usage for the
+kernel, hardware, uptime, load, Docker or Podman and API version, runtime,
+containerd (conmon on Podman), storage driver, cgroup and logging driver), CPU, memory and disk usage for the
 host and its containers, what `docker system df` reports for images,
 containers, volumes and build cache, and any warnings the daemon gives. Disk
 usage is read when the screen opens and with `r`, since it can take a while on
@@ -851,10 +852,19 @@ or with `--no-color`.
 (`docker context use …`), so it talks to the same daemon as `docker`. That
 includes colima, Docker Desktop, and remote contexts.
 
-`DOCKER_HOST` takes precedence over context selection. When it is unset,
-`DOCKER_CONTEXT` overrides the saved current context; `default` uses the default
-daemon endpoint. A missing or invalid selected context returns an error instead
-of connecting to the default daemon.
+`-H`/`--host` (`dp -H unix:///run/podman/podman.sock`) sets `DOCKER_HOST` for
+this run, including commands passed through to `docker`. `DOCKER_HOST` takes
+precedence over context selection. When it is unset, `DOCKER_CONTEXT` overrides
+the saved current context. A missing or invalid selected context returns an
+error instead of connecting to the default daemon.
+
+The `default` context uses Podman's `CONTAINER_HOST` when it is set, then
+Docker's default socket. On Linux, when `/var/run/docker.sock` doesn't
+exist, it uses a Podman socket: rootless
+(`$XDG_RUNTIME_DIR/podman/podman.sock`) first, then rootful
+(`/run/podman/podman.sock`). With systemd, start the socket with
+`systemctl --user enable --now podman.socket` (rootless) or
+`sudo systemctl enable --now podman.socket` (rootful).
 
 ### Remote daemons over SSH
 
