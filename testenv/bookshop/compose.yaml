@@ -131,6 +131,7 @@ services:
       retries: 3
 
 networks:
+  default: {}
   payments:
   # Created by the edge project, whose Traefik routes to web and api.
   edge:
