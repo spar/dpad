@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-01",
+    "dateModified": "2026-12-02",
     "description": "Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.",
     "headline": "Getting started",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -137,13 +137,13 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Getting started</nav>
   <h1>Getting started</h1>
-  <p class="updated">Updated 1 December 2026</p>
+  <p class="updated">Updated 2 December 2026</p>
 <p class="lead">dpad installs one program with two names, <code>dpad</code> and the short <code>dp</code>. Run <code>dp</code> on its own for the full-screen terminal UI, or use it in place of <code>docker</code> for everyday commands.</p>
 
 <h2>What you need</h2>
 <ul>
-  <li>A running Docker engine: Docker Desktop, colima, Docker Engine on Linux, or a remote server.</li>
-  <li>The Docker CLI (<code>docker</code>) on your PATH. dp reads containers, stats and logs through the Docker Engine API, and hands every command it doesn't enhance to <code>docker</code>.</li>
+  <li>A running Docker engine: Docker Desktop, colima, Docker Engine on Linux, or a remote server. Podman's Docker-compatible service works too.</li>
+  <li>The Docker CLI (<code>docker</code>) on your PATH. dp reads containers, stats and logs through the Docker Engine API, and hands every command it doesn't enhance to <code>docker</code>. On a machine with only Podman, it runs <code>podman</code> instead.</li>
 </ul>
 
 <h2>Install</h2>

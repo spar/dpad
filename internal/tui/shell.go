@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
@@ -72,9 +73,15 @@ func (a *App) updateShell(msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func prepareShell(ctx context.Context, c dockerClient, id, executable string) (*shellProcess, error) {
+	env := c.CLIEnvironment()
 	path, err := exec.LookPath("docker")
 	if err != nil {
-		return nil, errors.New("opening a shell runs docker exec, which needs the docker CLI installed on this machine and in PATH")
+		// Podman-only machines have podman, which reaches the same daemon
+		// through CONTAINER_HOST.
+		if path, err = exec.LookPath("podman"); err != nil {
+			return nil, errors.New("opening a shell runs docker exec or podman exec, which needs the docker or podman CLI installed on this machine and in PATH")
+		}
+		env = append(env, "CONTAINER_HOST="+cliValue(env, "DOCKER_HOST"))
 	}
 	info, err := c.Inspect(ctx, id)
 	if err != nil {
@@ -84,7 +91,7 @@ func prepareShell(ctx context.Context, c dockerClient, id, executable string) (*
 		return nil, fmt.Errorf("container must be running and not paused or restarting to open a shell")
 	}
 	cmd := exec.CommandContext(ctx, path, "exec", "-it", id, executable)
-	cmd.Env = c.CLIEnvironment()
+	cmd.Env = env
 	return &shellProcess{cmd: cmd}, nil
 }
 
@@ -119,4 +126,13 @@ func (p *shellProcess) Run() error {
 		return err
 	}
 	return nil
+}
+
+func cliValue(env []string, key string) string {
+	for _, entry := range slices.Backward(env) {
+		if k, v, ok := strings.Cut(entry, "="); ok && k == key {
+			return v
+		}
+	}
+	return ""
 }

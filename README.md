@@ -34,7 +34,8 @@ brew install spar/tap/dpad
 
 ## Install
 
-dpad needs a running Docker engine and the Docker CLI. Every method installs
+dpad needs a running Docker engine (or Podman) and the Docker CLI; on a
+Podman-only machine it runs `podman` instead. Every method installs
 both `dpad` and the short `dp` command. Pick one line:
 
 | Platform | Method | Command |
