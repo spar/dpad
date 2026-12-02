@@ -66,6 +66,7 @@ func TestNetworkUsersAttachedConfiguredAndIdentity(t *testing.T) {
 		t.Fatal("input was mutated")
 	}
 }
+
 // Podman 4.x lists a network's name as its NetworkID, and Podman leaves
 // EndpointID empty for running containers too.
 func TestNetworkUsersPodman(t *testing.T) {
