@@ -291,6 +291,14 @@ System screen read the server's `/proc` over SSH, so they show the server's CPU,
 memory, load and disk, not your laptop's. Details are in
 [Daemon connection](docs/usage.md#daemon-connection).
 
+### Podman
+
+`dp` works with Podman through its Docker-compatible socket, rootful or
+rootless, locally or over SSH. It finds the Podman socket when there is no
+Docker one, and updates podman-compose projects with podman-compose. Setup and
+the differences from Docker are in
+[Using dpad with Podman](https://dpad.sh/docs/podman/).
+
 ### Themes
 
 <img src="docs/images/themes/matrix.svg" alt="The Containers tab in the matrix theme: green text on black" width="100%">
