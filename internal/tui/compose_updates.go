@@ -503,7 +503,7 @@ func (v *composeUpdateView) updateOutput(top bool) {
 		if len(p.Unset) > 0 {
 			content += "Not set, Compose uses a blank string: " + strings.Join(p.Unset, ", ") + "\n"
 		}
-		content += "\nCommands: docker compose pull, then docker compose up -d\nServices whose image changed are recreated; named volumes are kept.\n"
+		content += "\nCommands: " + p.Tool() + " pull, then " + p.Tool() + " up -d\nServices whose image changed are recreated; named volumes are kept.\n"
 		if p.Issue != "" {
 			content += "\nBlocked: " + p.Issue + "\n"
 			if name, ok := strings.CutPrefix(p.Issue, "needs "); ok {
@@ -580,7 +580,11 @@ func (v *composeUpdateView) title() string {
 	case stageDone:
 		action = "Finished updating "
 	}
-	return ansi.Truncate(render.Bold.Render(action+scope+" · docker compose pull, then up -d"), v.width, "…")
+	tool := "docker compose"
+	if len(v.items) > 0 && !slices.ContainsFunc(v.items, func(r composeUpdateRow) bool { return !r.project.Podman }) {
+		tool = "podman-compose"
+	}
+	return ansi.Truncate(render.Bold.Render(action+scope+" · "+tool+" pull, then up -d"), v.width, "…")
 }
 
 func (v *composeUpdateView) View() string {
@@ -682,6 +686,9 @@ func (v *composeUpdateView) result(r composeUpdateRow) string {
 	case "succeeded":
 		recreated, downloaded := r.progress.changes()
 		switch {
+		case r.project.Podman:
+			// podman-compose doesn't say which services it recreated.
+			return green.Render("✓ updated" + elapsed)
 		case recreated > 0:
 			return green.Render(fmt.Sprintf("✓ updated, %d recreated%s", recreated, elapsed))
 		case downloaded > 0:
@@ -718,7 +725,7 @@ func (v *composeUpdateView) counts() map[string]int {
 	counts := map[string]int{}
 	for _, r := range v.items {
 		state := r.state
-		if state == "succeeded" {
+		if state == "succeeded" && !r.project.Podman {
 			if recreated, _ := r.progress.changes(); recreated == 0 {
 				state = "unchanged"
 			}

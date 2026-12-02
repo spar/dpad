@@ -31,7 +31,7 @@ func composeFixture(t *testing.T) (dir, model, log string) {
 	if err := os.WriteFile(model, []byte(testModel), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, executable := range []string{"docker", "docker-compose", "ssh"} {
+	for _, executable := range []string{"docker", "docker-compose", "podman-compose", "ssh"} {
 		script := "#!/bin/sh\nexec " + quote(os.Args[0]) + " -test.run=^TestComposeHelper$ -- " + quote(executable) + " \"$@\"\n"
 		if err := os.WriteFile(filepath.Join(bin, executable), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
@@ -45,12 +45,14 @@ func composeFixture(t *testing.T) (dir, model, log string) {
 	t.Setenv("DOCKER_HOST", "tcp://bound-daemon:2375")
 	t.Setenv("DOCKER_CONTEXT", "")
 	t.Setenv("COMPOSE_PROFILES", "")
+	t.Setenv("CONTAINER_HOST", "")
 	return dir, model, log
 }
 
 type recordedCall struct {
 	Args                     []string
 	Host, Context, Directory string
+	Backend, ContainerHost   string
 }
 
 func TestComposeHelper(t *testing.T) {
@@ -80,14 +82,22 @@ func TestComposeHelper(t *testing.T) {
 	if err != nil {
 		os.Exit(2)
 	}
-	_ = json.NewEncoder(f).Encode(recordedCall{args, os.Getenv("DOCKER_HOST"), os.Getenv("DOCKER_CONTEXT"), dir})
+	_ = json.NewEncoder(f).Encode(recordedCall{args, os.Getenv("DOCKER_HOST"), os.Getenv("DOCKER_CONTEXT"), dir, backend, os.Getenv("CONTAINER_HOST")})
 	f.Close()
 	if slices.Contains(args, "version") {
 		if backend == "docker" && os.Getenv("DP_COMPOSE_STANDALONE") == "1" {
 			os.Exit(1)
 		}
+		if backend == "podman-compose" {
+			fmt.Print("podman-compose version: 1.0.6\n1.0.6\n")
+			os.Exit(0)
+		}
 		fmt.Print("2.40.3")
 		os.Exit(0)
+	}
+	if backend == "podman-compose" && slices.Contains(args, "config") && (slices.Contains(args, "--format") || slices.Contains(args, "--profile")) {
+		fmt.Fprintln(os.Stderr, "Traceback (most recent call last):\n  File \"podman_compose.py\"\nSystemExit: unrecognized arguments")
+		os.Exit(2)
 	}
 	if slices.Contains(args, "config") {
 		if name := os.Getenv("DP_COMPOSE_OPTIONAL"); name != "" && os.Getenv(name) == "" {

@@ -21,12 +21,21 @@ import (
 	"time"
 
 	"github.com/moby/moby/api/types/container"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/spar/dpad/internal/debuglog"
 	"github.com/spar/dpad/internal/docker"
 )
 
 const projectLabel = docker.ComposeProjectLabel
+
+// podmanLabel is set on containers podman-compose created. Docker Compose
+// can't manage them: it names containers differently and doesn't see them as
+// part of the project.
+const podmanLabel = "io.podman.compose.version"
+
+// podmanCompose is the command for projects podman-compose created.
+var podmanCompose = []string{"podman-compose"}
 
 // Project is an immutable update preview; Issue makes a row ineligible.
 type Project struct {
@@ -51,6 +60,17 @@ type Project struct {
 	// JSONProgress is set when the Compose CLI can report progress as JSON
 	// lines, which name each layer's image.
 	JSONProgress bool
+	// Podman is set when podman-compose created the project, so it also runs
+	// the project's updates.
+	Podman bool
+}
+
+// Tool names the Compose command that manages the project.
+func (p Project) Tool() string {
+	if p.Podman {
+		return "podman-compose"
+	}
+	return "docker compose"
 }
 
 // Lookup finds a value for a variable a project's Compose files need but the
@@ -77,14 +97,19 @@ func Discover(items []container.Summary, selected string) []Project {
 			continue
 		}
 		dir := c.Labels[docker.ComposeWorkingDirLabel]
-		files := splitPaths(c.Labels[docker.ComposeConfigLabel])
-		envFiles := splitPaths(c.Labels[projectLabel+".environment_file"])
+		// podman-compose labels files as given on its command line, which
+		// may be relative to dir.
+		files := absolutePaths(dir, splitPaths(c.Labels[docker.ComposeConfigLabel]))
+		envFiles := absolutePaths(dir, splitPaths(c.Labels[projectLabel+".environment_file"]))
 		p := projects[name]
 		if p == nil {
 			p = &Project{Name: name, Directory: dir, Files: files, EnvFiles: envFiles}
 			projects[name] = p
 		} else if p.Directory != dir || !slices.Equal(p.Files, files) || !slices.Equal(p.EnvFiles, envFiles) {
 			p.Issue = "containers disagree about the Compose directory, files, or environment files"
+		}
+		if c.Labels[podmanLabel] != "" {
+			p.Podman = true
 		}
 		if dir == "" || len(files) == 0 {
 			p.Issue = "missing Compose working-directory or config-file labels"
@@ -145,18 +170,8 @@ func prepare(ctx context.Context, env []string, p *Project, lookup Lookup) error
 	if !filepath.IsAbs(p.Directory) && !path.IsAbs(p.Directory) || strings.ContainsAny(p.Directory, "\x00\r\n") {
 		return errors.New("compose directory must be an absolute path without control characters")
 	}
-	for i, file := range p.Files {
-		if !filepath.IsAbs(file) && !path.IsAbs(file) {
-			p.Files = slices.Clone(p.Files)
-			p.Files[i] = sourcePath(p.Directory, file)
-		}
-	}
-	for i, file := range p.EnvFiles {
-		if !filepath.IsAbs(file) && !path.IsAbs(file) {
-			p.EnvFiles = slices.Clone(p.EnvFiles)
-			p.EnvFiles[i] = sourcePath(p.Directory, file)
-		}
-	}
+	p.Files = absolutePaths(p.Directory, p.Files)
+	p.EnvFiles = absolutePaths(p.Directory, p.EnvFiles)
 	local := true
 	for _, file := range append(append([]string{p.Directory}, p.Files...), p.EnvFiles...) {
 		if _, err := os.Stat(file); err != nil {
@@ -178,20 +193,47 @@ func prepare(ctx context.Context, env []string, p *Project, lookup Lookup) error
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	for _, cli := range composeCLIs {
+	clis, supported := composeCLIs, composeV2
+	if p.Podman {
+		clis, supported = [][]string{podmanCompose}, podmanComposeVersion
+	}
+	for _, cli := range clis {
 		p.CLI = cli
 		cmd, err := command(probeCtx, env, *p, "version", "--short")
 		if err != nil {
 			continue
 		}
 		b, err := cmd.Output()
-		if version, ok := composeV2(b); err == nil && ok {
-			p.JSONProgress = supportsJSONProgress(version)
+		if version, ok := supported(b); err == nil && ok {
+			p.JSONProgress = !p.Podman && supportsJSONProgress(version)
 			return resolveWithLookup(probeCtx, env, p, lookup)
 		}
 	}
 	p.CLI = nil
+	if p.Podman {
+		return errors.New("podman-compose created this project and is required on the execution host to update it; SSH also requires noninteractive authentication")
+	}
 	return errors.New("docker compose v2 or later is required on the execution host; SSH also requires noninteractive authentication")
+}
+
+// absolutePaths resolves files relative to dir, as podman-compose labels
+// them. It returns a new slice, as Project values share theirs.
+func absolutePaths(dir string, files []string) []string {
+	if files == nil {
+		return nil
+	}
+	out := make([]string, len(files))
+	for i, file := range files {
+		out[i] = absolute(dir, file)
+	}
+	return out
+}
+
+func absolute(dir, file string) string {
+	if filepath.IsAbs(file) || path.IsAbs(file) {
+		return file
+	}
+	return sourcePath(dir, file)
 }
 
 func sourcePath(dir, file string) string {
@@ -279,7 +321,7 @@ func composeMessages(stderr string) (errs, warnings, unset []string) {
 }
 
 func configError(stderr string, err error) error {
-	errs, warnings, unset := composeMessages(stderr)
+	errs, warnings, unset := composeMessages(pythonError(stderr))
 	for _, line := range errs {
 		if m := requiredVarLine.FindStringSubmatch(line); m != nil {
 			return &MissingVariableError{Name: m[1], Hint: strings.TrimSpace(m[2])}
@@ -298,12 +340,26 @@ func configError(stderr string, err error) error {
 	return errors.New("invalid Compose configuration: " + strings.Join(messages, "; "))
 }
 
+// pythonError keeps only the exception from a Python traceback, which is how
+// podman-compose reports errors.
+func pythonError(stderr string) string {
+	if !strings.Contains(stderr, "Traceback (most recent call last):") {
+		return stderr
+	}
+	lines := strings.Split(strings.TrimSpace(stderr), "\n")
+	return lines[len(lines)-1]
+}
+
 func resolvedConfig(ctx context.Context, env []string, p Project, allProfiles bool) ([]byte, []string, error) {
 	args := baseArgs(p)
 	if allProfiles {
 		args = append(args, "--profile", "*")
 	}
-	cmd, err := command(ctx, env, p, append(args, "config", "--format", "json")...)
+	args = append(args, "config", "--format", "json")
+	if p.Podman {
+		args = append(baseArgs(p), "config")
+	}
+	cmd, err := command(ctx, env, p, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -317,17 +373,35 @@ func resolvedConfig(ctx context.Context, env []string, p Project, allProfiles bo
 		return nil, nil, errors.New("resolved Compose configuration exceeds 4 MiB")
 	}
 	_, _, unset := composeMessages(stderr.String())
+	if p.Podman {
+		b, err := yamlToJSON([]byte(config.String()))
+		return b, unset, err
+	}
 	return []byte(config.String()), unset, nil
 }
 
+// yamlToJSON converts podman-compose's YAML configuration, as it has no JSON
+// output.
+func yamlToJSON(b []byte) ([]byte, error) {
+	var model any
+	if err := yaml.Unmarshal(b, &model); err != nil {
+		return nil, fmt.Errorf("parse Compose configuration: %w", err)
+	}
+	return json.Marshal(model)
+}
+
 func resolve(ctx context.Context, env []string, p *Project) error {
-	full, unset, err := resolvedConfig(ctx, env, *p, true)
+	active, unset, err := resolvedConfig(ctx, env, *p, false)
 	if err != nil {
 		return err
 	}
-	active, _, err := resolvedConfig(ctx, env, *p, false)
-	if err != nil {
-		return err
+	// podman-compose can't enable every profile, so a running service whose
+	// profile is not active is left out.
+	full := active
+	if !p.Podman {
+		if full, unset, err = resolvedConfig(ctx, env, *p, true); err != nil {
+			return err
+		}
 	}
 	p.Unset = unset
 	var model struct {
@@ -402,11 +476,24 @@ func composeV2(out []byte) (string, bool) {
 	return v, len(v) > 1 && v[0] >= '2' && v[0] <= '9' && v[1] == '.'
 }
 
+var podmanComposeVersionLine = regexp.MustCompile(`^v?(\d+)\.\d+`)
+
+// podmanComposeVersion reads `podman-compose version --short` output. Its
+// flags dpad uses are in 1.0.6, the version Debian and Ubuntu package.
+func podmanComposeVersion(out []byte) (string, bool) {
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	v := strings.TrimSpace(lines[len(lines)-1])
+	return v, podmanComposeVersionLine.MatchString(v)
+}
+
 func baseArgs(p Project) []string {
 	return progressArgs(p, "plain")
 }
 
 func progressArgs(p Project, progress string) []string {
+	if p.Podman {
+		return podmanArgs(p.Name, p.Files, p.EnvFiles)
+	}
 	args := []string{"--ansi", "never", "--progress", progress, "--project-directory", p.Directory, "--project-name", p.Name}
 	for _, file := range p.Files {
 		args = append(args, "--file", file)
@@ -415,6 +502,28 @@ func progressArgs(p Project, progress string) []string {
 		args = append(args, "--env-file", file)
 	}
 	return args
+}
+
+// podmanArgs are podman-compose's global flags for a project. It has no
+// --project-directory, so commands run in the project's folder.
+func podmanArgs(name string, files, envFiles []string) []string {
+	args := []string{"--no-ansi", "--project-name", name}
+	for _, file := range files {
+		args = append(args, "--file", file)
+	}
+	for _, file := range envFiles {
+		args = append(args, "--env-file", file)
+	}
+	return args
+}
+
+// podmanEnv points podman, which podman-compose runs, at the engine dpad
+// uses: podman reads CONTAINER_HOST, not DOCKER_HOST.
+func podmanEnv(env []string, host string) []string {
+	if host == "" || envValue(env, "CONTAINER_HOST") != "" {
+		return env
+	}
+	return append(slices.Clone(env), "CONTAINER_HOST="+host)
 }
 
 func envValue(env []string, key string) string {
@@ -437,6 +546,9 @@ func command(ctx context.Context, env []string, p Project, args ...string) (*exe
 		}
 		cmd := exec.CommandContext(ctx, executable, append(slices.Clone(p.CLI[1:]), args...)...)
 		cmd.Env, cmd.Dir = append(slices.Clone(env), p.Env...), p.Directory
+		if p.Podman {
+			cmd.Env = podmanEnv(cmd.Env, envValue(env, "DOCKER_HOST"))
+		}
 		configureCommand(cmd)
 		debuglog.Info("compose command", "args", cmd.Args)
 		return cmd, nil
@@ -446,6 +558,9 @@ func command(ctx context.Context, env []string, p Project, args ...string) (*exe
 		return nil, errors.New("remote Compose execution requires the bound SSH endpoint")
 	}
 	remote := []string{"env", "DOCKER_HOST=unix://" + target.Socket, "DOCKER_CONTEXT=", "DOCKER_TLS=", "DOCKER_TLS_VERIFY=", "DOCKER_CERT_PATH="}
+	if p.Podman {
+		remote = append(remote, "CONTAINER_HOST=unix://"+target.Socket)
+	}
 	remote = append(remote, p.Env...)
 	remote = append(remote, p.CLI...)
 	remote = append(remote, args...)
