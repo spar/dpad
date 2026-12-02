@@ -59,6 +59,20 @@ func timelineEvent(m events.Message) (ContainerEvent, bool) {
 	return ContainerEvent{At: at, ID: m.Actor.ID, Name: eventText(a["name"]), Action: eventText(string(m.Action)), Image: eventText(a["image"]), Project: eventText(a[ComposeProjectLabel]), Service: eventText(a[ComposeServiceLabel]), ExitCode: eventText(a["exitCode"]), Signal: eventText(a["signal"])}, true
 }
 
+// healthAction names a health event's result. Docker puts it in the action
+// ("health_status: healthy"); Podman sends it in a field the Engine API
+// types don't have, so it is read back from the container.
+func (c *Client) healthAction(ctx context.Context, id string) string {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	action := string(events.ActionHealthStatus)
+	res, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if err != nil || res.Container.State == nil || res.Container.State.Health == nil || res.Container.State.Health.Status == "" {
+		return action
+	}
+	return action + ": " + string(res.Container.State.Health.Status)
+}
+
 // WatchEvents follows lifecycle and health events with bounded backpressure.
 // Reconnection starts a new live subscription; callers must surface gaps.
 func (c *Client) WatchEvents(ctx context.Context) <-chan EventUpdate {
@@ -98,6 +112,9 @@ func (c *Client) WatchEvents(ctx context.Context) <-chan EventUpdate {
 						break stream
 					}
 					if e, ok := timelineEvent(m); ok {
+						if e.Action == string(events.ActionHealthStatus) {
+							e.Action = c.healthAction(ctx, e.ID)
+						}
 						delay = resubscribeDelay
 						if !send(EventUpdate{Event: e}) {
 							cancel()

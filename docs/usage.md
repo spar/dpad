@@ -851,10 +851,19 @@ or with `--no-color`.
 (`docker context use …`), so it talks to the same daemon as `docker`. That
 includes colima, Docker Desktop, and remote contexts.
 
-`DOCKER_HOST` takes precedence over context selection. When it is unset,
-`DOCKER_CONTEXT` overrides the saved current context; `default` uses the default
-daemon endpoint. A missing or invalid selected context returns an error instead
-of connecting to the default daemon.
+`-H`/`--host` (`dp -H unix:///run/podman/podman.sock`) sets `DOCKER_HOST` for
+this run, including commands passed through to `docker`. `DOCKER_HOST` takes
+precedence over context selection. When it is unset, `DOCKER_CONTEXT` overrides
+the saved current context. A missing or invalid selected context returns an
+error instead of connecting to the default daemon.
+
+The `default` context uses Podman's `CONTAINER_HOST` when it is set, then
+Docker's default socket. On Linux, when `/var/run/docker.sock` doesn't
+exist, it uses a Podman socket: rootless
+(`$XDG_RUNTIME_DIR/podman/podman.sock`) first, then rootful
+(`/run/podman/podman.sock`). With systemd, start the socket with
+`systemctl --user enable --now podman.socket` (rootless) or
+`sudo systemctl enable --now podman.socket` (rootful).
 
 ### Remote daemons over SSH
 
