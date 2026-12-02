@@ -157,3 +157,24 @@ func TestRunPassesHostToDocker(t *testing.T) {
 		}
 	}
 }
+
+func TestRunFallsBackToPodman(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script")
+	}
+	dir := t.TempDir()
+	out := filepath.Join(dir, "out")
+	script := "#!/bin/sh\necho \"$CONTAINER_HOST $*\" > " + out + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "podman"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	t.Setenv("DOCKER_HOST", "unix:///run/podman/podman.sock")
+	if code := run([]string{"network", "ls"}); code != 0 {
+		t.Fatalf("exit code %d", code)
+	}
+	b, _ := os.ReadFile(out)
+	if got := strings.TrimSpace(string(b)); got != "unix:///run/podman/podman.sock network ls" {
+		t.Errorf("ran %q", got)
+	}
+}

@@ -215,10 +215,11 @@ container and its image.
 Press `e` from a container row in Containers, Stats, or Projects, or from its
 details pane, to open a shell. The prompt defaults to `/bin/sh`; replace it with
 an executable available in the container, such as `/bin/bash` or `powershell.exe`.
-Enter only the executable, without arguments. Docker must be installed in PATH,
-and the container must be running and not paused or restarting. This runs
-`docker exec -it CONTAINER EXECUTABLE` with the dashboard's bound daemon endpoint
-and startup environment. Switching the Docker CLI's current context while `dp`
+Enter only the executable, without arguments. The docker CLI (or, without it,
+podman) must be installed in PATH, and the container must be running and not
+paused or restarting. This runs `docker exec -it CONTAINER EXECUTABLE` with the
+dashboard's bound daemon endpoint and startup environment, or `podman exec -it`
+with `CONTAINER_HOST` set to that endpoint. Switching the Docker CLI's current context while `dp`
 is open does not redirect shells to another daemon. Images without a shell need
 an executable they actually contain.
 
