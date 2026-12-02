@@ -172,7 +172,7 @@ func (v *composeEditView) Update(msg tea.Msg) tea.Cmd {
 		if msg.err != nil {
 			v.stage, v.note = editInvalid, msg.err.Error()
 			v.setContent([]string{
-				render.Error.Render("docker compose config rejected the edit:"),
+				render.Error.Render(v.project.Tool() + " config rejected the edit:"),
 				"",
 				msg.err.Error(),
 				"",
@@ -371,7 +371,7 @@ func (v *composeEditView) View() string {
 	case editInDpad:
 		lines = append(lines, strings.Split(v.ed.View(), "\n")...)
 	case editChecking:
-		lines = append(lines, render.Dim.Render("Checking the edit with docker compose config…"))
+		lines = append(lines, render.Dim.Render("Checking the edit with "+v.project.Tool()+" config…"))
 	case editSaving:
 		lines = append(lines, render.Dim.Render("Saving…"))
 	case editUnchanged:

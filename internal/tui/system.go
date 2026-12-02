@@ -321,7 +321,8 @@ func rateCell(label string, rate float64) string {
 	return panelKey(label+" ") + render.Rate(rate)
 }
 
-// hostPanel draws the System, Docker and Host rows above the containers.
+// hostPanel draws the System, Docker (or Podman) and Host rows above the
+// containers.
 func (a *App) hostPanel() []string {
 	info := a.system.info
 	cores, memTotal := info.Info.NCPU, uint64(max(info.Info.MemTotal, 0))
@@ -360,13 +361,13 @@ func (a *App) hostPanel() []string {
 	docker := "v" + info.Info.ServerVersion
 	var dockerRow string
 	if ctrs.ok {
-		dockerRow = panelRow("Docker", docker, cpuCell(ctrs.cpu/float64(max(cores, 1)), cores), memCell(ctrs.mem, memTotal))
+		dockerRow = panelRow(info.Engine(), docker, cpuCell(ctrs.cpu/float64(max(cores, 1)), cores), memCell(ctrs.mem, memTotal))
 		if wide {
 			running := render.StateStyle("running", 0).Render(fmt.Sprint(ctrs.running)) + render.Dim.Render(fmt.Sprintf("/%d running", ctrs.total))
 			dockerRow = pad(dockerRow, panelWidth) + wideCols(rateCell("TX", ctrs.tx), rateCell("RX", ctrs.rx), running)
 		}
 	} else {
-		dockerRow = strings.Repeat(" ", panelPad) + pad(render.Header.Render("Docker"), panelLabel) + fit(docker, panelName) +
+		dockerRow = strings.Repeat(" ", panelPad) + pad(render.Header.Render(info.Engine()), panelLabel) + fit(docker, panelName) +
 			render.Dim.Render(fmt.Sprintf("%d/%d running · container usage needs the CPU graph (o)", ctrs.running, ctrs.total))
 	}
 

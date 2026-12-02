@@ -26,6 +26,9 @@ func TestDockerArgs(t *testing.T) {
 		{[]string{"exec", "web", "app", "--theme", "x"}, false, []string{"exec", "web", "app", "--theme", "x"}},
 		{[]string{"--debug-log", "/tmp/dp.log", "network", "ls"}, false, []string{"network", "ls"}},
 		{[]string{"ps", "--debug-log=/tmp/dp.log", "-q"}, true, []string{"ps", "-q"}},
+		{[]string{"-H", "unix:///p.sock", "network", "ls"}, false, []string{"network", "ls"}},
+		{[]string{"--host=unix:///p.sock", "-Hunix:///q.sock", "volume", "ls"}, false, []string{"volume", "ls"}},
+		{[]string{"exec", "web", "app", "-H", "x"}, false, []string{"exec", "web", "app", "-H", "x"}},
 	}
 	for _, tt := range tests {
 		if got := dockerArgs(tt.args, tt.anywhere); !slices.Equal(got, tt.want) {
@@ -37,23 +40,26 @@ func TestDockerArgs(t *testing.T) {
 func TestShouldPassthrough(t *testing.T) {
 	root := newRoot()
 	for args, want := range map[string]bool{
-		"":                          false,
-		"ps -a":                     false,
-		"logs -f web":               false,
-		"--help":                    false,
-		"--no-color":                false,
-		"--no-color ps":             false,
-		"--no-color network ls":     true,
-		"network ls":                true,
-		"--context prod ps":         true,
-		"--no-color --context x ps": true,
-		"--theme matrix":            false,
-		"--theme matrix ps":         false,
-		"--theme=matrix network ls": true,
-		"--theme matrix network ls": true,
-		"--debug-log x.log":         false,
-		"--debug-log x.log ps":      false,
-		"-H tcp://h:2375 ps":        true,
+		"":                           false,
+		"ps -a":                      false,
+		"logs -f web":                false,
+		"--help":                     false,
+		"--no-color":                 false,
+		"--no-color ps":              false,
+		"--no-color network ls":      true,
+		"network ls":                 true,
+		"--context prod ps":          true,
+		"--no-color --context x ps":  true,
+		"--theme matrix":             false,
+		"--theme matrix ps":          false,
+		"--theme=matrix network ls":  true,
+		"--theme matrix network ls":  true,
+		"--debug-log x.log":          false,
+		"--debug-log x.log ps":       false,
+		"-H tcp://h:2375 ps":         false,
+		"-H tcp://h:2375":            false,
+		"--host=tcp://h:2375 ps":     false,
+		"-H tcp://h:2375 network ls": true,
 	} {
 		if got := shouldPassthrough(root, strings.Fields(args)); got != want {
 			t.Errorf("shouldPassthrough(%q) = %v, want %v", args, got, want)
@@ -100,5 +106,75 @@ func TestRunPassesThrough(t *testing.T) {
 		if got() != want {
 			t.Errorf("run(%q) ran docker %q, want %q", args, got(), want)
 		}
+	}
+}
+
+func TestHostArg(t *testing.T) {
+	tests := []struct {
+		args     string
+		anywhere bool
+		want     string
+	}{
+		{"ps", false, ""},
+		{"-H unix:///a.sock ps", false, "unix:///a.sock"},
+		{"--host unix:///a.sock", false, "unix:///a.sock"},
+		{"--theme amber --host=unix:///b.sock network ls", false, "unix:///b.sock"},
+		{"-Hunix:///c.sock -H=unix:///d.sock ps", false, "unix:///d.sock"},
+		{"exec web app -H unix:///e.sock", false, ""},
+		{"ps --format x -H unix:///f.sock", true, "unix:///f.sock"},
+		{"logs -- -H unix:///g.sock", true, ""},
+	}
+	for _, tt := range tests {
+		if got := hostArg(strings.Fields(tt.args), tt.anywhere); got != tt.want {
+			t.Errorf("hostArg(%q, %v) = %q, want %q", tt.args, tt.anywhere, got, tt.want)
+		}
+	}
+}
+
+func TestRunPassesHostToDocker(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script")
+	}
+	dir := t.TempDir()
+	out := filepath.Join(dir, "out")
+	script := "#!/bin/sh\necho \"$DOCKER_HOST $*\" > " + out + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "docker"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	for args, want := range map[string]string{
+		"-H unix:///p.sock network ls":    "unix:///p.sock network ls",
+		"--host=unix:///q.sock volume ls": "unix:///q.sock volume ls",
+		"ps --format x -H unix:///r.sock": "unix:///r.sock ps --format x",
+	} {
+		t.Setenv("DOCKER_HOST", "unix:///env.sock")
+		if code := run(strings.Fields(args)); code != 0 {
+			t.Errorf("run(%q) exit code %d", args, code)
+		}
+		b, _ := os.ReadFile(out)
+		if got := strings.TrimSpace(string(b)); got != want {
+			t.Errorf("run(%q) ran %q, want %q", args, got, want)
+		}
+	}
+}
+
+func TestRunFallsBackToPodman(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script")
+	}
+	dir := t.TempDir()
+	out := filepath.Join(dir, "out")
+	script := "#!/bin/sh\necho \"$CONTAINER_HOST $*\" > " + out + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "podman"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	t.Setenv("DOCKER_HOST", "unix:///run/podman/podman.sock")
+	if code := run([]string{"network", "ls"}); code != 0 {
+		t.Fatalf("exit code %d", code)
+	}
+	b, _ := os.ReadFile(out)
+	if got := strings.TrimSpace(string(b)); got != "unix:///run/podman/podman.sock network ls" {
+		t.Errorf("ran %q", got)
 	}
 }

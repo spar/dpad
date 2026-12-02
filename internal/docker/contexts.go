@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/moby/moby/client"
 )
 
 // Context is a saved daemon choice with a display-safe endpoint.
@@ -36,7 +34,7 @@ func Contexts() ([]Context, error) {
 	if err != nil {
 		return nil, err
 	}
-	choices := []Context{{Name: "default", Endpoint: client.DefaultDockerHost}}
+	choices := []Context{{Name: "default", Endpoint: connectionLabel("", defaultHost())}}
 	entries, err := os.ReadDir(filepath.Join(dir, "contexts", "meta"))
 	if errors.Is(err, os.ErrNotExist) {
 		return choices, nil

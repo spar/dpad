@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,8 +64,31 @@ func TestPrepareShellChecksStateAndPassesLiteralArguments(t *testing.T) {
 		t.Fatal("inspect error was lost")
 	}
 	t.Setenv("PATH", t.TempDir())
-	if _, err := prepareShell(context.Background(), f, "id", "/bin/sh"); err == nil || !strings.Contains(err.Error(), "needs the docker CLI") {
+	if _, err := prepareShell(context.Background(), f, "id", "/bin/sh"); err == nil || !strings.Contains(err.Error(), "needs the docker or podman CLI") {
 		t.Fatal("missing Docker CLI was not reported")
+	}
+}
+
+func TestPrepareShellFallsBackToPodman(t *testing.T) {
+	dir := t.TempDir()
+	podman := filepath.Join(dir, "podman")
+	if err := os.WriteFile(podman, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	f := &fakeClient{
+		inspect: container.InspectResponse{State: &container.State{Running: true}},
+		cliEnv:  []string{"DOCKER_HOST=unix:///run/podman/podman.sock", "DOCKER_CONTEXT="},
+	}
+	p, err := prepareShell(context.Background(), f, "web", "/bin/sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{podman, "exec", "-it", "web", "/bin/sh"}; !reflect.DeepEqual(p.cmd.Args, want) {
+		t.Errorf("shell arguments = %q, want %q", p.cmd.Args, want)
+	}
+	if !slices.Contains(p.cmd.Env, "CONTAINER_HOST=unix:///run/podman/podman.sock") {
+		t.Errorf("podman not pointed at the bound daemon: %q", p.cmd.Env)
 	}
 }
 

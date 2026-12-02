@@ -457,3 +457,17 @@ func TestBlockedMissingVariableExplainsConfigFix(t *testing.T) {
 		t.Fatal("details do not say how to set the variable", plain)
 	}
 }
+
+func TestComposeUpdateNamesPodmanComposeAndDoesNotClaimNothingChanged(t *testing.T) {
+	v, _ := newComposeUpdate(t.Context(), &fakeClient{}, "pc", 100, 12)
+	defer v.Close()
+	p := compose.Project{Name: "pc", Directory: "/srv/pc", Files: []string{"/srv/pc/compose.yaml"}, Services: []string{"web"}, Podman: true}
+	v.Update(composePlanMsg{view: v, gen: v.gen, projects: []compose.Project{p}})
+	if !strings.Contains(ansi.Strip(v.title()), "podman-compose pull, then up -d") {
+		t.Fatalf("title %q", ansi.Strip(v.title()))
+	}
+	v.items[0].state = "succeeded"
+	if got := ansi.Strip(v.result(v.items[0])); !strings.HasPrefix(got, "✓ updated") || v.counts()["unchanged"] != 0 {
+		t.Fatalf("result %q counts %v", got, v.counts())
+	}
+}

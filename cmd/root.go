@@ -51,6 +51,9 @@ var (
 	// debugLog names the opt-in diagnostic log file; logFile is it, open.
 	debugLog string
 	logFile  io.Closer
+	// host is docker's -H/--host; it becomes DOCKER_HOST so passthrough
+	// commands and Compose reach the same daemon.
+	host string
 )
 
 var (
@@ -66,6 +69,7 @@ func Execute() { os.Exit(run(os.Args[1:])) }
 // run executes dp with args and returns the process exit code.
 func run(args []string) int {
 	root := newRoot()
+	setHost(hostArg(args, false))
 	if shouldPassthrough(root, args) {
 		return passthrough.Run(dockerArgs(args, false))
 	}
@@ -81,6 +85,7 @@ func run(args []string) int {
 	case err == nil:
 		return 0
 	case errors.Is(err, errPassthrough):
+		setHost(hostArg(args, true))
 		return passthrough.Run(dockerArgs(args, true))
 	case !errors.Is(err, errSilent):
 		fmt.Fprintln(os.Stderr, "dp:", err)
@@ -91,17 +96,20 @@ func run(args []string) int {
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "dp",
-		Short: "dpad: stop juggling docker ps, stats and logs. One screen to rule them all.",
+		Short: "dpad: stop juggling docker ps, stats and logs, for Docker and Podman.",
 		Long: `dpad enhances common docker commands with colors and sorting,
-and opens an interactive TUI when run without arguments.
+and opens an interactive TUI when run without arguments. It works with
+Docker and with Podman's Docker-compatible API socket.
 
-Any command or flag dp doesn't handle itself is passed through to docker,
-so "dp network ls" or "dp ps --format ..." behave exactly like docker.`,
+Any command or flag dp doesn't handle itself is passed through to docker
+(or to podman when docker isn't installed), so "dp network ls" or
+"dp ps --format ..." behave exactly like docker.`,
 		Version:       buildVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
+			setHost(host)
 			render.SetupColor(noColor)
 			openDebugLog(cmd)
 			cfg, cfgErr = config.Load()
@@ -124,6 +132,7 @@ so "dp network ls" or "dp ps --format ..." behave exactly like docker.`,
 	}
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "disable colored output (also honors NO_COLOR)")
 	root.PersistentFlags().StringVar(&themeName, "theme", "", "color theme, by name or path to a .yaml file (also $DPAD_THEME; dp themes lists them)")
+	root.PersistentFlags().StringVarP(&host, "host", "H", "", "daemon socket to connect to, e.g. unix:///run/podman/podman.sock (also $DOCKER_HOST)")
 	root.PersistentFlags().StringVar(&debugLog, "debug-log", "", "append a diagnostic log to this file, for bug reports (also $DPAD_DEBUG_LOG); nothing is sent anywhere")
 	root.AddCommand(newPsCmd(), newImagesCmd(), newStatsCmd(), newLogsCmd(), newThemesCmd(), newGraphCmd())
 
@@ -176,16 +185,47 @@ func dockerArgs(args []string, anywhere bool) []string {
 	return out
 }
 
-// dpFlagArgs returns how many of args, from the first, are a flag only dp
-// understands, together with its value: 0 when args[0] isn't one.
+// dpFlagArgs returns how many of args, from the first, are a flag dp takes
+// out of docker's arguments, together with its value: 0 when args[0] isn't
+// one. -H/--host is docker's too; dp passes it on as DOCKER_HOST.
 func dpFlagArgs(args []string) int {
 	switch a := args[0]; {
-	case a == "--no-color" || strings.HasPrefix(a, "--no-color="), strings.HasPrefix(a, "--theme="), strings.HasPrefix(a, "--debug-log="):
+	case a == "--no-color" || strings.HasPrefix(a, "--no-color="), strings.HasPrefix(a, "--theme="), strings.HasPrefix(a, "--debug-log="),
+		strings.HasPrefix(a, "--host="), strings.HasPrefix(a, "-H") && len(a) > 2:
 		return 1
-	case a == "--theme", a == "--debug-log":
+	case a == "--theme", a == "--debug-log", a == "--host", a == "-H":
 		return min(2, len(args))
 	}
 	return 0
+}
+
+// hostArg returns the last -H/--host value in args, scanning them as
+// dockerArgs does.
+func hostArg(args []string, anywhere bool) string {
+	value := ""
+	for i := 0; i < len(args); {
+		a := args[i]
+		if a == "--" || !anywhere && !strings.HasPrefix(a, "-") {
+			break
+		}
+		n := dpFlagArgs(args[i:])
+		switch {
+		case n == 2 && (a == "-H" || a == "--host"):
+			value = args[i+1]
+		case strings.HasPrefix(a, "--host="):
+			value = strings.TrimPrefix(a, "--host=")
+		case n == 1 && strings.HasPrefix(a, "-H"):
+			value = strings.TrimPrefix(a[2:], "=")
+		}
+		i += max(n, 1)
+	}
+	return value
+}
+
+func setHost(value string) {
+	if value != "" {
+		_ = os.Setenv("DOCKER_HOST", value)
+	}
 }
 
 // openDebugLog opens the log named by --debug-log or $DPAD_DEBUG_LOG. A log

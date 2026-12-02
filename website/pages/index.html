@@ -1,15 +1,15 @@
 <!--
-title: dpad: stop juggling docker ps, stats and logs
-description: dpad (dp) is an open source terminal UI and CLI for Docker: live container stats with sparklines, multi-container logs and Compose project controls. Anything else goes straight to docker.
-og: A terminal UI and CLI for Docker: live stats with sparklines, logs from many containers in one stream and Compose project controls. Anything else goes straight to docker.
-updated: 2026-11-30
+title: dpad: stop juggling docker ps, stats and logs, for Docker and Podman
+description: dpad (dp) is an open source terminal UI and CLI for Docker and Podman: live container stats, multi-container logs and Compose project controls.
+og: A terminal UI and CLI for Docker and Podman: live stats with sparklines, logs from many containers in one stream and Compose project controls. Anything else goes straight to docker.
+updated: 2026-12-02
 layout: bare
 -->
 <main class="home">
 <div class="wrap hero">
   <h1>Stop juggling <code>docker ps</code>, <code>stats</code> and <code>logs</code>.</h1>
   <div class="hero-side">
-  <p class="lede"><code>dp</code> is a terminal UI and CLI for Docker. It adds live stats with sparklines, logs from many containers in one stream and Compose project controls. Any command it doesn't enhance goes straight to <code>docker</code>. Open source, for macOS, Linux and Windows.</p>
+  <p class="lede"><code>dp</code> is a terminal UI and CLI for Docker and Podman. It adds live stats with sparklines, logs from many containers in one stream and Compose project controls. Any command it doesn't enhance goes straight to <code>docker</code>, or <code>podman</code> where Docker isn't installed. Open source, for macOS, Linux and Windows.</p>
 
   <div class="install" data-tabs>
     <div class="tabs" role="tablist">
@@ -23,7 +23,7 @@ layout: bare
     <div class="cmd" data-panel="sh" hidden><code><span class="p">$</span>curl -fsSL https://dpad.sh/install | sh</code><button type="button" class="copy">copy</button></div>
     <div class="cmd" data-panel="ps" hidden><code><span class="p">&gt;</span>irm https://dpad.sh/install.ps1 | iex</code><button type="button" class="copy">copy</button></div>
   </div>
-  <p class="sub">Then run <code>dp</code>. Needs a running Docker engine and the Docker CLI. <a class="link" href="/docs/getting-started/">Getting started</a></p>
+  <p class="sub">Then run <code>dp</code>. Needs Docker or Podman. <a class="link" href="/docs/getting-started/">Getting started</a></p>
   <a class="try-btn" href="/try/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Try it in your browser</a>
   </div>
 
@@ -134,7 +134,7 @@ layout: bare
     </tbody>
   </table>
   <p class="note">The scripts install <code>dpad</code> and <code>dp</code> for your user and check each download against the release's SHA-256 checksums. Release archives for every platform carry signed build provenance: <a class="link" href="https://github.com/spar/dpad/releases/latest">latest release</a>.</p>
-  <p class="note">Coming from lazydocker? <a class="link" href="/compare/lazydocker/">See how they compare</a>. Running Docker on a server? <a class="link" href="/docs/remote-docker-ssh/">Use dp over SSH</a>.</p>
+  <p class="note">Coming from lazydocker? <a class="link" href="/compare/lazydocker/">See how they compare</a>. Running Docker on a server? <a class="link" href="/docs/remote-docker-ssh/">Use dp over SSH</a>. Using Podman? <a class="link" href="/docs/podman/">Set it up</a>.</p>
   <p class="note star">Stars help other people find dpad on GitHub. <a class="gh" href="https://github.com/spar/dpad"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/></svg>Star on GitHub</a></p>
 </section>
 </main>

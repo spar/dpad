@@ -42,6 +42,7 @@ services:
       retries: 1
 
 networks:
+  default: {}
   edge:
     external: true
   bookshop:
