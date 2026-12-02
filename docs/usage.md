@@ -143,7 +143,8 @@ shell, so there the System row says host usage isn't available and the Docker
 row still shows the containers. The Docker row comes from the same stats stream
 as the CPU graph, so it needs a CPU graph style other than `off`. Its memory
 leaves out page cache, as the System row does, so it can be lower than the sum
-of the MEM column, which follows `docker stats` and keeps recently used cache. Wider
+of the MEM column, which follows `docker stats` and keeps recently used cache.
+Against Podman the row is labelled Podman. Wider
 terminals add network rates, swap, the running count, the kernel and the
 architecture. Below 80 columns or 20 rows, or when the daemon is unreachable,
 the panel makes way for the usual daemon line.
@@ -152,8 +153,8 @@ the panel makes way for the usual daemon line.
 `hostPanel: off` in the [config file](#custom-commands).
 
 `I` opens the System screen from any tab: the host and engine details (OS,
-kernel, hardware, uptime, load, Docker and API version, runtime, containerd,
-storage driver, cgroup and logging driver), CPU, memory and disk usage for the
+kernel, hardware, uptime, load, Docker or Podman and API version, runtime,
+containerd (conmon on Podman), storage driver, cgroup and logging driver), CPU, memory and disk usage for the
 host and its containers, what `docker system df` reports for images,
 containers, volumes and build cache, and any warnings the daemon gives. Disk
 usage is read when the screen opens and with `r`, since it can take a while on

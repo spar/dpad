@@ -199,6 +199,28 @@ func TestSystemScreen(t *testing.T) {
 	}
 }
 
+func TestSystemScreenNamesPodman(t *testing.T) {
+	info := testSystemInfo()
+	info.Info.ServerVersion, info.Info.DefaultRuntime = "4.9.3", "runc"
+	info.APIVersion = "1.41"
+	info.Components = map[string]string{"Podman Engine": "4.9.3", "Conmon": "conmon version 2.1.10, commit: unknown", "OCI Runtime (runc)": "runc version 1.5.3\ncommit: v1.5.3"}
+	a := systemApp(t, &fakeClient{systemInfo: info})
+	if line := ansi.Strip(strings.Split(a.render(), "\n")[4]); !strings.HasPrefix(line, "  Podman  v4.9.3") {
+		t.Errorf("panel engine row = %q", line)
+	}
+	_, cmd := a.Update(key("I"))
+	run(a, cmd)
+	screen := ansi.Strip(a.render())
+	for _, want := range []string{"podman      4.9.3  API 1.41", "runc 1.5.3", "conmon      2.1.10"} {
+		if !strings.Contains(screen, want) {
+			t.Errorf("System screen lacks %q:\n%s", want, screen)
+		}
+	}
+	if strings.Contains(screen, "containerd") {
+		t.Errorf("Podman has no containerd row:\n%s", screen)
+	}
+}
+
 func TestHostUsageRates(t *testing.T) {
 	var s systemState
 	now := time.Now()

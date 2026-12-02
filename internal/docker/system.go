@@ -34,6 +34,36 @@ func (s SystemInfo) DockerDesktop() bool {
 	return strings.Contains(s.Info.OperatingSystem, "Docker Desktop") || strings.HasPrefix(s.Platform, "Docker Desktop")
 }
 
+// Podman reports whether the daemon is Podman's Docker-compatible service.
+func (s SystemInfo) Podman() bool {
+	_, ok := s.Components["Podman Engine"]
+	return ok
+}
+
+// Engine names the daemon for display: "Podman" or "Docker".
+func (s SystemInfo) Engine() string {
+	if s.Podman() {
+		return "Podman"
+	}
+	return "Docker"
+}
+
+// ComponentVersion is a component's version without the build details Podman
+// adds: its "conmon version 2.1.10, commit: …" and "runc version 1.5.3\n…"
+// become 2.1.10 and 1.5.3. Podman names its runtime "OCI Runtime (runc)".
+func (s SystemInfo) ComponentVersion(name string) string {
+	v, ok := s.Components[name]
+	if !ok {
+		v = s.Components["OCI Runtime ("+name+")"]
+	}
+	v, _, _ = strings.Cut(v, "\n")
+	if _, after, found := strings.Cut(v, " version "); found {
+		v = after
+	}
+	v, _, _ = strings.Cut(v, ",")
+	return strings.TrimSpace(v)
+}
+
 // SystemInfo reads /info and /version. /version is best effort: older or
 // unusual daemons still get their /info.
 func (c *Client) SystemInfo(ctx context.Context) (SystemInfo, error) {
@@ -69,8 +99,17 @@ func (c *Client) DiskUsage(ctx context.Context) (DiskUsage, error) {
 	if err != nil {
 		return DiskUsage{}, err
 	}
+	images := res.Images.TotalSize
+	if images == 0 && res.Images.TotalCount > 0 {
+		// Podman 4 reports LayersSize as 0; add up the images instead.
+		if list, err := c.api.ImageList(ctx, client.ImageListOptions{}); err == nil {
+			for _, img := range list.Items {
+				images += img.Size
+			}
+		}
+	}
 	return DiskUsage{
-		Images:     DiskUsageKind{res.Images.TotalCount, res.Images.ActiveCount, res.Images.TotalSize, res.Images.Reclaimable},
+		Images:     DiskUsageKind{res.Images.TotalCount, res.Images.ActiveCount, images, res.Images.Reclaimable},
 		Containers: DiskUsageKind{res.Containers.TotalCount, res.Containers.ActiveCount, res.Containers.TotalSize, res.Containers.Reclaimable},
 		Volumes:    DiskUsageKind{res.Volumes.TotalCount, res.Volumes.ActiveCount, res.Volumes.TotalSize, res.Volumes.Reclaimable},
 		BuildCache: DiskUsageKind{res.BuildCache.TotalCount, res.BuildCache.ActiveCount, res.BuildCache.TotalSize, res.BuildCache.Reclaimable},
