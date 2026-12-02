@@ -63,7 +63,8 @@ type engine interface {
 var _ engine = (*client.Client)(nil)
 
 // New connects to the same daemon the docker CLI would use: DOCKER_HOST if set,
-// otherwise the endpoint of the current docker context. An ssh:// endpoint is
+// otherwise the endpoint of the current docker context. With neither, it
+// falls back to defaultHost, which also finds Podman. An ssh:// endpoint is
 // reached through an ssh tunnel to the remote daemon socket.
 func New() (*Client, error) {
 	name, host := "", os.Getenv("DOCKER_HOST")
@@ -72,6 +73,9 @@ func New() (*Client, error) {
 		name, host, err = contextEndpoint()
 		if err != nil {
 			return nil, err
+		}
+		if host == "" {
+			host = defaultHost()
 		}
 	}
 	return newClient(context.Background(), name, host, []client.Opt{client.FromEnv})
@@ -90,6 +94,9 @@ func NewForContext(ctx context.Context, name string) (*Client, error) {
 	name, host, err := readContextEndpoint(dir, name)
 	if err != nil {
 		return nil, err
+	}
+	if host == "" {
+		host = defaultHost()
 	}
 	return newClient(ctx, name, host, []client.Opt{client.WithTLSClientConfigFromEnv(), client.WithAPIVersionFromEnv()})
 }
