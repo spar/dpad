@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
+    "dateModified": "2026-12-02",
     "description": "Pull new images and recreate Docker Compose services for one project or every project on a host, with a preview first and live progress, using dpad.",
     "headline": "Update Compose images safely",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -137,7 +137,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Update Compose images</nav>
   <h1>Update Compose images safely</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 2 December 2026</p>
 <p class="lead">The usual way to update a Compose project is two commands in its folder. dpad runs the same two commands for one project or all of them, shows you what it will do first, and tells you what changed.</p>
 
 <h2>The manual way</h2>
@@ -169,6 +169,9 @@
 
 <h2>Where Compose runs</h2>
 <p>dpad finds each project's folder and files from the labels Compose puts on its containers, so a project needs at least one container, running or stopped. When the files are on this machine, Compose runs here against the current daemon. On an <code>ssh://</code> daemon whose files are on the server, Compose runs on the server in the project's folder; the preview says which, and <kbd>h</kbd> switches when both machines have the files. Remote runs need a POSIX shell, Compose v2 and key or agent SSH authentication.</p>
+
+<h3>Projects started by podman-compose</h3>
+<p>When podman-compose started a project, dpad updates it with <code>podman-compose pull</code>, then <code>podman-compose up -d --no-build</code>, run in the project's folder against the engine dpad is connected to. Docker Compose would create a second set of containers beside podman-compose's, so dpad never mixes them. podman-compose 1.0.6 or later works. It doesn't report which services it recreated, so the result just says updated.</p>
 
 <h3>Projects started by a wrapper script</h3>
 <p>If a project's Compose file needs a variable that a script exported when it first ran Compose, Docker didn't record it. dpad looks for the value in the project's containers and uses it when they all agree, and the preview says so. When it can't, the project is blocked with Compose's hint, and you can set the value in <code>config.yaml</code>:</p>

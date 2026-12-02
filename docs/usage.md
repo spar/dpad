@@ -48,7 +48,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `S` / `x` / `R` | start (or unpause) / stop / restart (asks y/N) |
 | `P` / `K` / `D` | pause / kill (SIGKILL) / remove, killing a running container first (asks y/N) |
 | `e` (Projects, on a project row) | edit one of the project's Compose files in your editor, then review, save and update |
-| `D` (Projects, on a project row) | preview `docker compose down` for the project; `v` also deletes its volumes |
+| `D` (Projects, on a project row) | preview `docker compose down` (or `podman-compose down`) for the project; `v` also deletes its volumes |
 | `u` / `U` (Projects) | preview image updates for the selected project / all discovered projects |
 | `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache, or a `docker system prune -a` (asks y) |
 | `ctrl+r` | refresh |
@@ -275,6 +275,14 @@ POSIX shell and Compose there. Afterwards each row says
 whether the resource is gone, kept, or still there. Compose files are never
 touched. `D` on a container row still removes just that container.
 
+Projects that podman-compose started (their containers carry
+`io.podman.compose.version`) are taken down with
+`podman-compose --project-name NAME --file ... down` in the project's folder,
+because podman-compose needs the Compose files. When the files or
+podman-compose aren't on this machine, dpad removes the project's containers
+and networks (and volumes after `v`) through the engine API instead; a pod
+podman-compose made is left empty.
+
 ### Project logs
 
 Press `space` on a project row to collapse or expand it, or `enter` to follow its
@@ -415,6 +423,17 @@ Press `esc` from the live console or project list to cancel remaining work. In-f
 recreation may already have applied, and an SSH command may still be finishing;
 interrupted `up` is marked `unknown`. Each project has a 20-minute timeout.
 Return to the same filtered Projects view after completion to see refreshed state.
+
+Projects that podman-compose started are updated with podman-compose, which
+dpad finds on the execution host like Docker Compose: `podman-compose pull`,
+then `podman-compose up -d --no-build`, with the project's `--file` and
+`--env-file` flags, run in the project's folder. podman-compose 1.0.6 or later
+works. dpad sets `CONTAINER_HOST` to the daemon it is connected to, so podman
+uses the same engine. podman-compose prints no JSON progress and doesn't say
+which services it recreated, so the result reads "updated". It can't enable
+every profile at once, so a running service whose profile isn't active is
+left out of the update. Editing a Compose file checks it with
+`podman-compose config`.
 
 ### Edit a Compose file
 

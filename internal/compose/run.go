@@ -59,14 +59,20 @@ func update(ctx context.Context, env []string, p Project, out chan<- Event, emit
 		}
 		return nil
 	}
-	for _, step := range []struct {
+	steps := []struct {
 		state string
 		title string
 		args  []string
 	}{
 		{"pulling", "[1/2] Pull images", []string{"pull", "--include-deps"}},
 		{"starting", "[2/2] Start updated services", []string{"up", "-d", "--no-build", "--pull", "never"}},
-	} {
+	}
+	if p.Podman {
+		// podman-compose 1.0.6 has no --include-deps, and its --pull takes no
+		// value. Services already include their dependencies.
+		steps[0].args, steps[1].args = []string{"pull"}, []string{"up", "-d", "--no-build"}
+	}
+	for _, step := range steps {
 		send("checking", log.String())
 		if err := check(); err != nil {
 			state := "failed"

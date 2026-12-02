@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +13,8 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/api/types/volume"
+
+	"github.com/spar/dpad/internal/compose"
 )
 
 func downClient() *fakeClient {
@@ -66,7 +69,8 @@ func TestComposeDownReportsWhatIsGoneAfterwards(t *testing.T) {
 		c := downClient()
 		v, load := newComposeDown(t.Context(), c, "wiki", 100, 20)
 		var got []string
-		v.down = func(_ context.Context, env []string, name string, withVolumes bool) (string, error) {
+		v.down = func(_ context.Context, env []string, spec compose.DownSpec, withVolumes bool) (string, error) {
+			name := spec.Name
 			got = append(got, name)
 			c.containers, c.networks = c.containers[1:], c.networks[1:]
 			if withVolumes {
@@ -95,7 +99,7 @@ func TestComposeDownFailureKeepsWhatRemains(t *testing.T) {
 	c := downClient()
 	v, load := newComposeDown(t.Context(), c, "wiki", 100, 20)
 	defer v.Close()
-	v.down = func(context.Context, []string, string, bool) (string, error) {
+	v.down = func(context.Context, []string, compose.DownSpec, bool) (string, error) {
 		return "Container wiki-web-1 Stopping\nError response from daemon: conflict", errors.New("exit status 1")
 	}
 	v.Update(load())
@@ -110,7 +114,7 @@ func TestComposeDownAsksAgainWhenTheProjectChanged(t *testing.T) {
 	v, load := newComposeDown(t.Context(), c, "wiki", 100, 20)
 	defer v.Close()
 	called := false
-	v.down = func(context.Context, []string, string, bool) (string, error) { called = true; return "", nil }
+	v.down = func(context.Context, []string, compose.DownSpec, bool) (string, error) { called = true; return "", nil }
 	v.Update(load())
 	c.containers = append(c.containers, actionContainer("new", "wiki", container.StateRunning))
 	if v.Update(v.HandleKey("y")()) != nil || v.stage != stagePreview || called || !strings.Contains(v.note, "changed") {
@@ -207,7 +211,7 @@ func TestComposeDownStoppedMidwayMarksWhatIsLeftCancelled(t *testing.T) {
 	v, load := newComposeDown(t.Context(), c, "wiki", 100, 20)
 	defer v.Close()
 	started := make(chan struct{})
-	v.down = func(ctx context.Context, _ []string, _ string, _ bool) (string, error) {
+	v.down = func(ctx context.Context, _ []string, _ compose.DownSpec, _ bool) (string, error) {
 		close(started)
 		<-ctx.Done()
 		return "", ctx.Err()
@@ -227,5 +231,30 @@ func TestComposeDownStoppedMidwayMarksWhatIsLeftCancelled(t *testing.T) {
 	}
 	if counts := v.counts(); counts["cancelled"] != 2 || counts["kept"] != 1 || !strings.Contains(v.note, "Stopped") {
 		t.Fatalf("counts %v note %q", counts, v.note)
+	}
+}
+
+func TestComposeDownRemovesAPodmanComposeProjectThroughTheEngineWithoutItsFiles(t *testing.T) {
+	c := downClient()
+	c.containers[0].Labels["io.podman.compose.version"] = "1.6.0"
+	c.containers[0].Labels["com.docker.compose.project.working_dir"] = "/gone"
+	c.containers[0].Labels["com.docker.compose.project.config_files"] = "compose.yaml"
+	v, load := newComposeDown(t.Context(), c, "wiki", 100, 20)
+	defer v.Close()
+	v.Update(load())
+	if !v.spec.Podman || !strings.Contains(ansi.Strip(v.View()), "podman-compose -p wiki down") {
+		t.Fatalf("spec %+v view:\n%s", v.spec, ansi.Strip(v.View()))
+	}
+	runDown(t, v)
+	for _, want := range []string{"remove web", "prune networks net1"} {
+		if !slices.Contains(c.actions, want) {
+			t.Fatalf("calls %v lack %q", c.actions, want)
+		}
+	}
+	if slices.ContainsFunc(c.actions, func(call string) bool { return strings.HasPrefix(call, "prune volumes") }) {
+		t.Fatalf("volumes removed without v: %v", c.actions)
+	}
+	if !strings.Contains(v.note, "/gone is not on this machine") || !strings.Contains(v.note, "through the engine") {
+		t.Fatalf("note %q", v.note)
 	}
 }
