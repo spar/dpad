@@ -33,10 +33,12 @@ type pruneView struct {
 	operation[docker.PruneTarget]
 	kind docker.PruneKind
 	all  bool
+	// kinds are the ones tab cycles through; Podman has no build cache.
+	kinds []docker.PruneKind
 }
 
 func newPruneView(ctx context.Context, c dockerClient, kind docker.PruneKind, width, height int) (*pruneView, tea.Cmd) {
-	v := &pruneView{operation: newOperation(ctx, c, pruneTargetID), kind: kind}
+	v := &pruneView{operation: newOperation(ctx, c, pruneTargetID), kind: kind, kinds: docker.PruneKinds}
 	v.rows = func(r opRow[docker.PruneTarget]) []row {
 		size := ""
 		if r.target.Size >= 0 {
@@ -286,12 +288,12 @@ func (v *pruneView) HandleKey(key string) tea.Cmd {
 		if !idle {
 			return nil
 		}
-		i := slices.Index(docker.PruneKinds, v.kind)
+		i := slices.Index(v.kinds, v.kind)
 		step := 1
 		if key == "shift+tab" {
-			step = len(docker.PruneKinds) - 1
+			step = len(v.kinds) - 1
 		}
-		v.kind, v.all = docker.PruneKinds[(i+step)%len(docker.PruneKinds)], false
+		v.kind, v.all = v.kinds[(i+step)%len(v.kinds)], false
 		return v.reload()
 	case "a":
 		if idle && v.allLabel() != "" {

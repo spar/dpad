@@ -48,7 +48,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `S` / `x` / `R` | start (or unpause) / stop / restart (asks y/N) |
 | `P` / `K` / `D` | pause / kill (SIGKILL) / remove, killing a running container first (asks y/N) |
 | `e` (Projects, on a project row) | edit one of the project's Compose files in your editor, then review, save and update |
-| `D` (Projects, on a project row) | preview `docker compose down` for the project; `v` also deletes its volumes |
+| `D` (Projects, on a project row) | preview `docker compose down` (or `podman-compose down`) for the project; `v` also deletes its volumes |
 | `u` / `U` (Projects) | preview image updates for the selected project / all discovered projects |
 | `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache, or a `docker system prune -a` (asks y) |
 | `ctrl+r` | refresh |
@@ -143,7 +143,8 @@ shell, so there the System row says host usage isn't available and the Docker
 row still shows the containers. The Docker row comes from the same stats stream
 as the CPU graph, so it needs a CPU graph style other than `off`. Its memory
 leaves out page cache, as the System row does, so it can be lower than the sum
-of the MEM column, which follows `docker stats` and keeps recently used cache. Wider
+of the MEM column, which follows `docker stats` and keeps recently used cache.
+Against Podman the row is labelled Podman. Wider
 terminals add network rates, swap, the running count, the kernel and the
 architecture. Below 80 columns or 20 rows, or when the daemon is unreachable,
 the panel makes way for the usual daemon line.
@@ -152,8 +153,8 @@ the panel makes way for the usual daemon line.
 `hostPanel: off` in the [config file](#custom-commands).
 
 `I` opens the System screen from any tab: the host and engine details (OS,
-kernel, hardware, uptime, load, Docker and API version, runtime, containerd,
-storage driver, cgroup and logging driver), CPU, memory and disk usage for the
+kernel, hardware, uptime, load, Docker or Podman and API version, runtime,
+containerd (conmon on Podman), storage driver, cgroup and logging driver), CPU, memory and disk usage for the
 host and its containers, what `docker system df` reports for images,
 containers, volumes and build cache, and any warnings the daemon gives. Disk
 usage is read when the screen opens and with `r`, since it can take a while on
@@ -214,10 +215,11 @@ container and its image.
 Press `e` from a container row in Containers, Stats, or Projects, or from its
 details pane, to open a shell. The prompt defaults to `/bin/sh`; replace it with
 an executable available in the container, such as `/bin/bash` or `powershell.exe`.
-Enter only the executable, without arguments. Docker must be installed in PATH,
-and the container must be running and not paused or restarting. This runs
-`docker exec -it CONTAINER EXECUTABLE` with the dashboard's bound daemon endpoint
-and startup environment. Switching the Docker CLI's current context while `dp`
+Enter only the executable, without arguments. The docker CLI (or, without it,
+podman) must be installed in PATH, and the container must be running and not
+paused or restarting. This runs `docker exec -it CONTAINER EXECUTABLE` with the
+dashboard's bound daemon endpoint and startup environment, or `podman exec -it`
+with `CONTAINER_HOST` set to that endpoint. Switching the Docker CLI's current context while `dp`
 is open does not redirect shells to another daemon. Images without a shell need
 an executable they actually contain.
 
@@ -272,6 +274,14 @@ CLI, dpad runs the same command on the SSH host instead, which then needs a
 POSIX shell and Compose there. Afterwards each row says
 whether the resource is gone, kept, or still there. Compose files are never
 touched. `D` on a container row still removes just that container.
+
+Projects that podman-compose started (their containers carry
+`io.podman.compose.version`) are taken down with
+`podman-compose --project-name NAME --file ... down` in the project's folder,
+because podman-compose needs the Compose files. When the files or
+podman-compose aren't on this machine, dpad removes the project's containers
+and networks (and volumes after `v`) through the engine API instead; a pod
+podman-compose made is left empty.
 
 ### Project logs
 
@@ -413,6 +423,17 @@ Press `esc` from the live console or project list to cancel remaining work. In-f
 recreation may already have applied, and an SSH command may still be finishing;
 interrupted `up` is marked `unknown`. Each project has a 20-minute timeout.
 Return to the same filtered Projects view after completion to see refreshed state.
+
+Projects that podman-compose started are updated with podman-compose, which
+dpad finds on the execution host like Docker Compose: `podman-compose pull`,
+then `podman-compose up -d --no-build`, with the project's `--file` and
+`--env-file` flags, run in the project's folder. podman-compose 1.0.6 or later
+works. dpad sets `CONTAINER_HOST` to the daemon it is connected to, so podman
+uses the same engine. podman-compose prints no JSON progress and doesn't say
+which services it recreated, so the result reads "updated". It can't enable
+every profile at once, so a running service whose profile isn't active is
+left out of the update. Editing a Compose file checks it with
+`podman-compose config`.
 
 ### Edit a Compose file
 
@@ -850,10 +871,19 @@ or with `--no-color`.
 (`docker context use …`), so it talks to the same daemon as `docker`. That
 includes colima, Docker Desktop, and remote contexts.
 
-`DOCKER_HOST` takes precedence over context selection. When it is unset,
-`DOCKER_CONTEXT` overrides the saved current context; `default` uses the default
-daemon endpoint. A missing or invalid selected context returns an error instead
-of connecting to the default daemon.
+`-H`/`--host` (`dp -H unix:///run/podman/podman.sock`) sets `DOCKER_HOST` for
+this run, including commands passed through to `docker`. `DOCKER_HOST` takes
+precedence over context selection. When it is unset, `DOCKER_CONTEXT` overrides
+the saved current context. A missing or invalid selected context returns an
+error instead of connecting to the default daemon.
+
+The `default` context uses Podman's `CONTAINER_HOST` when it is set, then
+Docker's default socket. On Linux, when `/var/run/docker.sock` doesn't
+exist, it uses a Podman socket: rootless
+(`$XDG_RUNTIME_DIR/podman/podman.sock`) first, then rootful
+(`/run/podman/podman.sock`). With systemd, start the socket with
+`systemctl --user enable --now podman.socket` (rootless) or
+`sudo systemctl enable --now podman.socket` (rootful).
 
 ### Remote daemons over SSH
 

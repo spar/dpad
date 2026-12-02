@@ -23,11 +23,15 @@ func (c *Client) Network(ctx context.Context, id string) (network.Inspect, error
 }
 
 // NetworkUsers distinguishes live endpoints from configured references (including
-// stopped containers). Names resolve references that have no network ID yet.
+// stopped containers). Names resolve references that have no network ID yet,
+// and Podman 4's, which carry the network's name where its ID belongs.
+// Podman leaves EndpointID empty, so a running container counts as attached.
 func NetworkUsers(items []container.Summary, networks []network.Summary) map[string][]NetworkUse {
 	ids := make(map[string]string, len(networks))
+	known := make(map[string]bool, len(networks))
 	for _, n := range networks {
 		ids[n.Name] = n.ID
+		known[n.ID] = true
 	}
 	out := make(map[string][]NetworkUse)
 	for _, c := range items {
@@ -40,7 +44,10 @@ func NetworkUsers(items []container.Summary, networks []network.Summary) map[str
 			attached := false
 			if ep != nil {
 				id = ep.NetworkID
-				attached = ep.EndpointID != ""
+				attached = ep.EndpointID != "" || c.State == container.StateRunning
+			}
+			if byName, ok := ids[id]; ok && !known[id] {
+				id = byName
 			}
 			if id == "" {
 				id = ids[name]

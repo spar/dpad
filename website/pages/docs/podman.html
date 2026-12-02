@@ -1,0 +1,53 @@
+<!--
+title: Using dpad with Podman: rootful, rootless, remote and Compose
+heading: Using dpad with Podman
+nav: Podman
+description: dpad works with Podman through its Docker-compatible socket, rootful or rootless, local or over SSH, with podman-compose. Setup and differences from Docker.
+updated: 2026-12-02
+order: 9
+related: /docs/contexts/, /docs/remote-docker-ssh/, /docs/update-compose-images/
+-->
+<p class="lead">Podman serves the same API as the Docker Engine on a socket of its own. Point dp at that socket and the lists, stats, logs, events, details, the Map and the System screen work as they do with Docker. Tested with Podman 4.9 and 5.8, rootful and rootless.</p>
+
+<h2>Start the API socket</h2>
+<p>Podman has no daemon; systemd starts the API service when something connects to its socket. Enable the socket once:</p>
+<pre><span class="c"># rootless, for your user</span>
+<span class="p">$</span> systemctl --user enable --now podman.socket
+<span class="c"># rootful</span>
+<span class="p">$</span> sudo systemctl enable --now podman.socket</pre>
+<p>The rootless socket is <code>$XDG_RUNTIME_DIR/podman/podman.sock</code>, usually <code>/run/user/1000/podman/podman.sock</code>. The rootful one is <code>/run/podman/podman.sock</code>.</p>
+
+<h2>Point dp at it</h2>
+<p>When neither <code>DOCKER_HOST</code> nor a Docker context names a daemon, dp uses <code>CONTAINER_HOST</code> if it is set. Otherwise it uses the Docker socket, and when there is none, the rootless Podman socket, then the rootful one. To choose a socket yourself, set <code>DOCKER_HOST</code> or pass <code>-H</code>:</p>
+<pre><span class="p">$</span> DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock dp
+<span class="p">$</span> dp -H unix:///run/podman/podman.sock</pre>
+<p>Rootful and rootless Podman keep separate containers, so each socket shows only its own. The System screen and host panel label the engine Podman and show its conmon and OCI runtime versions.</p>
+
+<h2>A remote server over SSH</h2>
+<p>Give the socket path after the host, as with a rootless Docker daemon:</p>
+<pre><span class="p">$</span> DOCKER_HOST=ssh://me@server/run/user/1000/podman/podman.sock dp</pre>
+<p>The socket has to be enabled on the server for that user, and <code>loginctl enable-linger me</code> keeps a rootless user's services running after you log out. Everything else works as described in <a href="/docs/remote-docker-ssh/">Remote Docker over SSH</a>.</p>
+
+<h2>macOS</h2>
+<p>Podman runs containers in a Linux VM on a Mac, made by <code>podman machine</code> or Podman Desktop. Ask Podman for the socket path on your Mac and use it:</p>
+<pre><span class="p">$</span> podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}'
+<span class="p">$</span> DOCKER_HOST=unix://&lt;that path&gt; dp</pre>
+
+<h2>The docker command and Compose</h2>
+<p>dp runs the <code>docker</code> CLI for commands it doesn't implement and for <kbd>s</kbd> shell. When <code>docker</code> isn't installed it runs <code>podman</code> instead and points it at the same socket with <code>CONTAINER_HOST</code>. The <code>podman-docker</code> package, which installs a <code>docker</code> command that runs <code>podman</code>, works too.</p>
+<p>For Compose projects there are two choices:</p>
+<ul>
+  <li><b>podman-compose</b> projects are updated, edited and taken down with podman-compose, which dp finds from the labels it puts on containers. Version 1.0.6 or later works. See <a href="/docs/update-compose-images/">Update Compose images</a>.</li>
+  <li><b>Docker Compose</b> (<code>docker compose</code> or <code>docker-compose</code>, or <code>podman compose</code> when it runs one of them) works against the Podman socket like it does against Docker. dp runs Docker Compose for those projects.</li>
+</ul>
+<p>Keep each project with the tool that started it. The two name containers differently, so the other tool would start a second copy of every service.</p>
+
+<h2>Differences from Docker</h2>
+<ul>
+  <li><b>Stats</b> refresh every 5 seconds, because Podman sends a sample that often. CPU percentages match <code>podman stats</code>.</li>
+  <li><b>Health checks</b> run from systemd timers. Without systemd, as in many containers and CI runners, health stays at "starting" until something runs <code>podman healthcheck run</code>.</li>
+  <li><b>Docker Compose on Podman 4.x</b> recreates every container on each <code>up -d</code>, even when nothing changed, so an update reports every service as recreated. Podman 5 doesn't.</li>
+  <li><b>Build cache</b>: Podman has no build cache API, so the prune screen leaves that kind out.</li>
+  <li><b>Paused containers</b>: Podman won't restart one, so dp unpauses it first when you restart it.</li>
+  <li><b>Reverse proxies</b> such as Traefik that read containers through the Docker API need the Podman socket mounted in place of <code>/var/run/docker.sock</code>. The Map shows their routes once they run.</li>
+</ul>

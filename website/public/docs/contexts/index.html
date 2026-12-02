@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
+    "dateModified": "2026-12-02",
     "description": "dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.",
     "headline": "Docker contexts",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -120,6 +120,7 @@
     <li><a href="/docs/prune-preview/">Prune with a preview</a></li>
     <li><a href="/docs/events/">Events</a></li>
     <li><a href="/docs/contexts/" aria-current="page">Docker contexts</a></li>
+    <li><a href="/docs/podman/">Podman</a></li>
     <li><a href="/docs/themes/">Themes</a></li>
     <li><a href="/docs/config/">Config and custom commands</a></li>
     <li><a href="/docs/keys/">Keyboard shortcuts</a></li>
@@ -137,15 +138,16 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Docker contexts</nav>
   <h1>Docker contexts</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 2 December 2026</p>
 <p class="lead">dp talks to the same daemon as <code>docker</code>. If <code>docker ps</code> shows your containers, <code>dp</code> does too, whether they run in Docker Desktop, colima, another local runtime or on a server.</p>
 
 <h2>Which daemon dp uses</h2>
 <ol>
-  <li><code>DOCKER_HOST</code>, when it is set.</li>
+  <li><code>-H</code> or <code>--host</code>, when you pass it: <code>dp -H unix:///run/podman/podman.sock</code>.</li>
+  <li>Otherwise <code>DOCKER_HOST</code>, when it is set.</li>
   <li>Otherwise <code>DOCKER_CONTEXT</code>, when it is set.</li>
   <li>Otherwise the current context you chose with <code>docker context use</code>.</li>
-  <li>The context named <code>default</code> uses the platform's default socket.</li>
+  <li>The context named <code>default</code> uses Podman's <code>CONTAINER_HOST</code> when it is set, then Docker's default socket. On Linux, when that socket doesn't exist, it uses a Podman socket instead: rootless (<code>$XDG_RUNTIME_DIR/podman/podman.sock</code>) first, then rootful (<code>/run/podman/podman.sock</code>).</li>
 </ol>
 <p>If the selected context doesn't exist or is invalid, dp stops with an error instead of quietly connecting somewhere else.</p>
 <p>Local runtimes such as Docker Desktop and colima add their own context, so once <code>docker context ls</code> lists it and <code>docker</code> works, dp works too. Run <code>docker context ls</code> to see what you have; the current one has a <code>*</code>.</p>
@@ -175,7 +177,7 @@
     <h2>Related</h2>
     <ul>
       <li><a href="/docs/remote-docker-ssh/"><b>Monitor Docker on a remote server over SSH</b><span>Watch and manage containers on a remote Docker host from your laptop with dpad and DOCKER_HOST=ssh://, including rootless Docker, saved contexts and reconnects.</span></a></li>
-      <li><a href="/docs/getting-started/"><b>Getting started</b><span>Install dpad on macOS, Linux or Windows, open the Docker terminal UI with dp, and learn the tabs and keys you need on the first day.</span></a></li>
+      <li><a href="/docs/getting-started/"><b>Getting started</b><span>Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.</span></a></li>
       <li><a href="/docs/config/"><b>Config file and custom commands</b><span>Bind your own commands to keys in dpad&#39;s config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.</span></a></li>
     </ul>
   </aside>

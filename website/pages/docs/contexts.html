@@ -3,7 +3,7 @@ title: Docker contexts in dpad: Desktop, colima and remote hosts
 heading: Docker contexts
 nav: Docker contexts
 description: dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.
-updated: 2026-11-28
+updated: 2026-12-02
 order: 9
 related: /docs/remote-docker-ssh/, /docs/getting-started/, /docs/config/
 -->
@@ -11,10 +11,11 @@ related: /docs/remote-docker-ssh/, /docs/getting-started/, /docs/config/
 
 <h2>Which daemon dp uses</h2>
 <ol>
-  <li><code>DOCKER_HOST</code>, when it is set.</li>
+  <li><code>-H</code> or <code>--host</code>, when you pass it: <code>dp -H unix:///run/podman/podman.sock</code>.</li>
+  <li>Otherwise <code>DOCKER_HOST</code>, when it is set.</li>
   <li>Otherwise <code>DOCKER_CONTEXT</code>, when it is set.</li>
   <li>Otherwise the current context you chose with <code>docker context use</code>.</li>
-  <li>The context named <code>default</code> uses the platform's default socket.</li>
+  <li>The context named <code>default</code> uses Podman's <code>CONTAINER_HOST</code> when it is set, then Docker's default socket. On Linux, when that socket doesn't exist, it uses a Podman socket instead: rootless (<code>$XDG_RUNTIME_DIR/podman/podman.sock</code>) first, then rootful (<code>/run/podman/podman.sock</code>).</li>
 </ol>
 <p>If the selected context doesn't exist or is invalid, dp stops with an error instead of quietly connecting somewhere else.</p>
 <p>Local runtimes such as Docker Desktop and colima add their own context, so once <code>docker context ls</code> lists it and <code>docker</code> works, dp works too. Run <code>docker context ls</code> to see what you have; the current one has a <code>*</code>.</p>

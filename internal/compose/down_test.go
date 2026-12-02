@@ -14,7 +14,7 @@ func TestDownRunsByProjectNameAwayFromTheCurrentFolder(t *testing.T) {
 	t.Setenv("DP_COMPOSE_STANDALONE", "1")
 	cwd, _ := os.Getwd()
 	env := append(os.Environ(), "COMPOSE_FILE=/elsewhere/compose.yaml")
-	out, err := Down(t.Context(), env, "old-wiki", true)
+	out, err := Down(t.Context(), env, DownSpec{Name: "old-wiki"}, true)
 	if err != nil || !strings.Contains(out, "old-wiki") {
 		t.Fatalf("Down = %q, %v", out, err)
 	}
@@ -48,7 +48,7 @@ func TestDownRunsOnTheSSHHostWithoutALocalCLI(t *testing.T) {
 	t.Setenv("PATH", local)
 	t.Setenv("DOCKER_HOST", "ssh://me@server/run/user/1000/docker.sock")
 	t.Setenv("COMPOSE_FILE", "/elsewhere/compose.yaml")
-	out, err := Down(t.Context(), os.Environ(), "old-wiki", false)
+	out, err := Down(t.Context(), os.Environ(), DownSpec{Name: "old-wiki"}, false)
 	if err != nil || !strings.Contains(out, "old-wiki") {
 		t.Fatalf("Down = %q, %v", out, err)
 	}

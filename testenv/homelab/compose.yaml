@@ -61,6 +61,7 @@ services:
 # Created by the edge project; its Caddy proxies jellyfin, vaultwarden and
 # uptime-kuma.
 networks:
+  default: {}
   edge:
     external: true
 

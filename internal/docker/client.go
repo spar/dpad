@@ -63,7 +63,8 @@ type engine interface {
 var _ engine = (*client.Client)(nil)
 
 // New connects to the same daemon the docker CLI would use: DOCKER_HOST if set,
-// otherwise the endpoint of the current docker context. An ssh:// endpoint is
+// otherwise the endpoint of the current docker context. With neither, it
+// falls back to defaultHost, which also finds Podman. An ssh:// endpoint is
 // reached through an ssh tunnel to the remote daemon socket.
 func New() (*Client, error) {
 	name, host := "", os.Getenv("DOCKER_HOST")
@@ -72,6 +73,9 @@ func New() (*Client, error) {
 		name, host, err = contextEndpoint()
 		if err != nil {
 			return nil, err
+		}
+		if host == "" {
+			host = defaultHost()
 		}
 	}
 	return newClient(context.Background(), name, host, []client.Opt{client.FromEnv})
@@ -90,6 +94,9 @@ func NewForContext(ctx context.Context, name string) (*Client, error) {
 	name, host, err := readContextEndpoint(dir, name)
 	if err != nil {
 		return nil, err
+	}
+	if host == "" {
+		host = defaultHost()
 	}
 	return newClient(ctx, name, host, []client.Opt{client.WithTLSClientConfigFromEnv(), client.WithAPIVersionFromEnv()})
 }
@@ -176,7 +183,48 @@ func (c *Client) FilteredContainers(ctx context.Context, all bool, filters map[s
 		}
 	}
 	res, err := c.api.ContainerList(ctx, opts)
-	return res.Items, err
+	if err != nil {
+		return res.Items, err
+	}
+	for i := range res.Items {
+		res.Items[i].State = dockerState(res.Items[i].State)
+	}
+	c.fillHealth(ctx, all, filters, res.Items)
+	return res.Items, nil
+}
+
+// fillHealth sets Health on running containers that lack it. Docker sends it
+// from API 1.52; Podman and older Docker don't, but both filter by health, so
+// one list per state fills it in without inspecting every container. It is
+// best effort: a failed query leaves health unknown, as before.
+func (c *Client) fillHealth(ctx context.Context, all bool, filters map[string][]string, items []container.Summary) {
+	if !slices.ContainsFunc(items, func(ctr container.Summary) bool {
+		return ctr.Health == nil && ctr.State == container.StateRunning
+	}) {
+		return
+	}
+	index := make(map[string]int, len(items))
+	for i, ctr := range items {
+		index[ctr.ID] = i
+	}
+	for _, status := range []container.HealthStatus{container.Healthy, container.Unhealthy, container.Starting} {
+		opts := client.ContainerListOptions{All: all, Filters: client.Filters{}}
+		for term, values := range filters {
+			if term != "health" {
+				opts.Filters.Add(term, values...)
+			}
+		}
+		opts.Filters.Add("health", string(status))
+		res, err := c.api.ContainerList(ctx, opts)
+		if err != nil {
+			return
+		}
+		for _, ctr := range res.Items {
+			if i, ok := index[ctr.ID]; ok && items[i].Health == nil {
+				items[i].Health = &container.HealthSummary{Status: status}
+			}
+		}
+	}
 }
 
 // Images lists top-level images.
@@ -188,7 +236,23 @@ func (c *Client) Images(ctx context.Context) ([]image.Summary, error) {
 // Inspect returns a container's configuration and current state.
 func (c *Client) Inspect(ctx context.Context, id string) (container.InspectResponse, error) {
 	res, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if res.Container.State != nil {
+		res.Container.State.Status = dockerState(res.Container.State.Status)
+	}
 	return res.Container, err
+}
+
+// dockerState maps Podman's extra states onto Docker's: a container briefly
+// reports "stopping" while it stops and "stopped" before Podman finishes
+// cleaning it up.
+func dockerState(s container.ContainerState) container.ContainerState {
+	switch s {
+	case "stopping":
+		return container.StateRunning
+	case "stopped":
+		return container.StateExited
+	}
+	return s
 }
 
 // Start starts a stopped container, or resumes a paused one.
@@ -210,8 +274,19 @@ func (c *Client) Stop(ctx context.Context, id string) error {
 	return err
 }
 
+// Restart restarts a container. Podman won't restart a paused one, so it is
+// resumed first; Docker restarts it either way.
 func (c *Client) Restart(ctx context.Context, id string) error {
-	_, err := c.api.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
+	info, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if err != nil {
+		return err
+	}
+	if info.Container.State != nil && info.Container.State.Paused {
+		if _, err := c.api.ContainerUnpause(ctx, id, client.ContainerUnpauseOptions{}); err != nil {
+			return err
+		}
+	}
+	_, err = c.api.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
 	return err
 }
 

@@ -3,6 +3,7 @@ package tui
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ type downTarget struct{ kind, id, name, state string }
 type composeDownPlanMsg struct {
 	view     *composeDownView
 	targets  []downTarget
+	spec     compose.DownSpec
 	checking bool
 	err      error
 }
@@ -34,13 +36,14 @@ type composeDownResultsMsg struct {
 type composeDownView struct {
 	operation[downTarget]
 	project string
+	spec    compose.DownSpec
 	volumes bool
 	env     []string
-	down    func(ctx context.Context, env []string, name string, volumes bool) (string, error)
+	down    func(ctx context.Context, env []string, spec compose.DownSpec, volumes bool) (string, error)
 }
 
 func newComposeDown(ctx context.Context, c dockerClient, project string, width, height int) (*composeDownView, tea.Cmd) {
-	v := &composeDownView{operation: newOperation(ctx, c, func(t downTarget) string { return t.kind + ":" + t.id }), project: project, env: c.CLIEnvironment(), down: compose.Down}
+	v := &composeDownView{operation: newOperation(ctx, c, func(t downTarget) string { return t.kind + ":" + t.id }), project: project, spec: compose.DownSpec{Name: project}, env: c.CLIEnvironment(), down: compose.Down}
 	v.columns = []render.Column{{Header: "KIND"}, {Header: "NAME", Max: 40, Min: 16}, {Header: "STATE"}, {Header: "RESULT"}}
 	v.rows = func(r opRow[downTarget]) []row {
 		state := r.target.state
@@ -77,18 +80,19 @@ func (v *composeDownView) result(r opRow[downTarget]) string {
 	return r.status
 }
 
-func projectDownTargets(ctx context.Context, c dockerClient, project string) ([]downTarget, error) {
+func projectDownTargets(ctx context.Context, c dockerClient, project string) ([]downTarget, compose.DownSpec, error) {
+	spec := compose.DownSpec{Name: project}
 	containers, err := c.Containers(ctx, true)
 	if err != nil {
-		return nil, err
+		return nil, spec, err
 	}
 	networks, err := c.Networks(ctx)
 	if err != nil {
-		return nil, err
+		return nil, spec, err
 	}
 	volumes, _, err := c.Volumes(ctx)
 	if err != nil {
-		return nil, err
+		return nil, spec, err
 	}
 	targets := []downTarget{}
 	for _, item := range containers {
@@ -110,15 +114,15 @@ func projectDownTargets(ctx context.Context, c dockerClient, project string) ([]
 	slices.SortStableFunc(targets, func(a, b downTarget) int {
 		return cmp.Or(cmp.Compare(slices.Index(kinds, a.kind), slices.Index(kinds, b.kind)), cmp.Compare(a.name, b.name))
 	})
-	return targets, nil
+	return targets, compose.DownSpecFor(containers, project), nil
 }
 
 func (v *composeDownView) plan(checking bool) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
 		defer cancel()
-		targets, err := projectDownTargets(ctx, v.client, v.project)
-		return composeDownPlanMsg{v, targets, checking, err}
+		targets, spec, err := projectDownTargets(ctx, v.client, v.project)
+		return composeDownPlanMsg{v, targets, spec, checking, err}
 	}
 }
 
@@ -128,10 +132,15 @@ func (v *composeDownView) run(ctx context.Context, targets []downTarget, volumes
 	out := make(chan projectResult, len(targets)+1)
 	go func() {
 		defer close(out)
-		output, err := v.down(ctx, v.env, v.project, volumes)
+		output, err := v.down(ctx, v.env, v.spec, volumes)
+		fallback := ""
+		if errors.Is(err, compose.ErrPodmanDown) {
+			fallback = err.Error() + "; removed the project through the engine instead, which leaves podman-compose's pod, if it made one, empty."
+			output, err = "", v.removeTargets(ctx, targets, volumes)
+		}
 		checkCtx, cancel := context.WithTimeout(v.ctx, 10*time.Second)
 		defer cancel()
-		left, listErr := projectDownTargets(checkCtx, v.client, v.project)
+		left, _, listErr := projectDownTargets(checkCtx, v.client, v.project)
 		for _, t := range targets {
 			status, detail := "removed", ""
 			switch {
@@ -149,8 +158,11 @@ func (v *composeDownView) run(ctx context.Context, targets []downTarget, volumes
 			}
 			out <- projectResult{v.id(t), status, detail}
 		}
+		if fallback != "" && err == nil {
+			out <- projectResult{"", "", fallback}
+		}
 		if err != nil && ctx.Err() != nil {
-			out <- projectResult{"", "", "Stopped before docker compose down finished; whatever it removed is gone."}
+			out <- projectResult{"", "", "Stopped before " + v.tool() + " down finished; whatever it removed is gone."}
 		} else if err != nil {
 			note := strings.TrimSpace(output)
 			if i := strings.LastIndexByte(note, '\n'); i >= 0 {
@@ -160,6 +172,33 @@ func (v *composeDownView) run(ctx context.Context, targets []downTarget, volumes
 		}
 	}()
 	return out
+}
+
+// removeTargets takes a podman-compose project down through the engine API
+// when podman-compose can't. Containers go first, as networks and volumes in
+// use can't be removed. A pod podman-compose made is left behind, empty.
+func (v *composeDownView) removeTargets(ctx context.Context, targets []downTarget, volumes bool) error {
+	var errs []error
+	for _, kind := range []string{"container", "network", "volume"} {
+		for _, t := range targets {
+			if t.kind != kind || ctx.Err() != nil {
+				continue
+			}
+			var err error
+			switch {
+			case kind == "container":
+				err = v.client.Remove(ctx, t.id)
+			case kind == "network":
+				err = v.client.PruneOne(ctx, docker.PruneNetworks, docker.PruneTarget{ID: t.id})
+			case volumes:
+				err = v.client.PruneOne(ctx, docker.PruneVolumes, docker.PruneTarget{ID: t.id})
+			}
+			if err != nil {
+				errs = append(errs, err)
+			}
+		}
+	}
+	return cmp.Or(ctx.Err(), errors.Join(errs...))
 }
 
 func (v *composeDownView) Update(msg tea.Msg) tea.Cmd {
@@ -173,6 +212,7 @@ func (v *composeDownView) Update(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		same := slices.Equal(v.targets, msg.targets)
+		v.spec = msg.spec
 		v.showTargets(msg.targets)
 		if !msg.checking || !same {
 			v.stage = stagePreview
@@ -258,11 +298,17 @@ func (v *composeDownView) View() string {
 	case stageChecking:
 		note = "Checking the project before running down…"
 	case stageRunning:
-		note = "Running docker compose down…"
+		note = "Running " + v.tool() + " down…"
 	case stageCancelling:
-		note = "Stopping docker compose down…"
+		note = "Stopping " + v.tool() + " down…"
 	}
-	if note == "" {
+	if note == "" && v.spec.Podman {
+		note = "Runs: podman-compose -p " + v.project + " down"
+		if v.volumes {
+			note += " --volumes"
+		}
+		note += " · needs the Compose files; without them, dpad removes these through the engine"
+	} else if note == "" {
 		note = "Runs: docker compose -p " + v.project + " down"
 		if v.volumes {
 			note += " --volumes"
@@ -270,6 +316,13 @@ func (v *composeDownView) View() string {
 		note += " · needs no Compose files"
 	}
 	return v.frame(title, note, v.view)
+}
+
+func (v *composeDownView) tool() string {
+	if v.spec.Podman {
+		return "podman-compose"
+	}
+	return "docker compose"
 }
 
 func (v *composeDownView) Status() string {
