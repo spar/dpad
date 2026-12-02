@@ -176,6 +176,9 @@ func (c *Client) FilteredContainers(ctx context.Context, all bool, filters map[s
 		}
 	}
 	res, err := c.api.ContainerList(ctx, opts)
+	for i := range res.Items {
+		res.Items[i].State = dockerState(res.Items[i].State)
+	}
 	return res.Items, err
 }
 
@@ -188,7 +191,23 @@ func (c *Client) Images(ctx context.Context) ([]image.Summary, error) {
 // Inspect returns a container's configuration and current state.
 func (c *Client) Inspect(ctx context.Context, id string) (container.InspectResponse, error) {
 	res, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if res.Container.State != nil {
+		res.Container.State.Status = dockerState(res.Container.State.Status)
+	}
 	return res.Container, err
+}
+
+// dockerState maps Podman's extra states onto Docker's: a container briefly
+// reports "stopping" while it stops and "stopped" before Podman finishes
+// cleaning it up.
+func dockerState(s container.ContainerState) container.ContainerState {
+	switch s {
+	case "stopping":
+		return container.StateRunning
+	case "stopped":
+		return container.StateExited
+	}
+	return s
 }
 
 // Start starts a stopped container, or resumes a paused one.
@@ -210,8 +229,19 @@ func (c *Client) Stop(ctx context.Context, id string) error {
 	return err
 }
 
+// Restart restarts a container. Podman won't restart a paused one, so it is
+// resumed first; Docker restarts it either way.
 func (c *Client) Restart(ctx context.Context, id string) error {
-	_, err := c.api.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
+	info, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if err != nil {
+		return err
+	}
+	if info.Container.State != nil && info.Container.State.Paused {
+		if _, err := c.api.ContainerUnpause(ctx, id, client.ContainerUnpauseOptions{}); err != nil {
+			return err
+		}
+	}
+	_, err = c.api.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
 	return err
 }
 
