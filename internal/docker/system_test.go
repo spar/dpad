@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
 )
@@ -47,6 +48,47 @@ func TestSystemInfoAddsVersionsWhenTheDaemonHasThem(t *testing.T) {
 	desktop := SystemInfo{Info: system.Info{OperatingSystem: "Docker Desktop"}}
 	if !desktop.DockerDesktop() {
 		t.Fatal("Docker Desktop not recognized")
+	}
+}
+
+func TestSystemInfoPodman(t *testing.T) {
+	podman := SystemInfo{Components: map[string]string{
+		"Podman Engine": "5.8.9", "Conmon": "conmon version 2.2.1, commit: ", "OCI Runtime (crun)": "crun version 1.30\ncommit: a6e70f2",
+	}}
+	if !podman.Podman() || podman.Engine() != "Podman" || podman.ComponentVersion("Conmon") != "2.2.1" || podman.ComponentVersion("crun") != "1.30" {
+		t.Errorf("Podman info: %v %q %q %q", podman.Podman(), podman.Engine(), podman.ComponentVersion("Conmon"), podman.ComponentVersion("crun"))
+	}
+	dockerInfo := SystemInfo{Components: map[string]string{"containerd": "1.7.27", "runc": "1.2.5"}}
+	if dockerInfo.Podman() || dockerInfo.Engine() != "Docker" || dockerInfo.ComponentVersion("runc") != "1.2.5" {
+		t.Errorf("Docker info: %v %q %q", dockerInfo.Podman(), dockerInfo.Engine(), dockerInfo.ComponentVersion("runc"))
+	}
+}
+
+type dfEngine struct {
+	engine
+	df     client.DiskUsageResult
+	images []image.Summary
+}
+
+func (e dfEngine) DiskUsage(context.Context, client.DiskUsageOptions) (client.DiskUsageResult, error) {
+	return e.df, nil
+}
+
+func (e dfEngine) ImageList(context.Context, client.ImageListOptions) (client.ImageListResult, error) {
+	return client.ImageListResult{Items: e.images}, nil
+}
+
+// Podman 4 reports LayersSize as 0, so image disk usage comes from the list.
+func TestDiskUsageSumsImagesWhenTheDaemonReportsNoSize(t *testing.T) {
+	e := dfEngine{images: []image.Summary{{Size: 70_000_000}, {Size: 8_000_000}}}
+	e.df.Images.TotalCount, e.df.Images.ActiveCount = 2, 1
+	got, err := (&Client{api: e}).DiskUsage(context.Background())
+	if err != nil || got.Images.Size != 78_000_000 || got.Images.Count != 2 {
+		t.Fatalf("DiskUsage = %+v, %v", got, err)
+	}
+	e.df.Images.TotalSize = 5
+	if got, _ := (&Client{api: e}).DiskUsage(context.Background()); got.Images.Size != 5 {
+		t.Errorf("a reported size should be kept, got %d", got.Images.Size)
 	}
 }
 
