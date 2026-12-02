@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
+    "dateModified": "2026-12-02",
     "description": "dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.",
     "headline": "Docker contexts",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -137,15 +137,16 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Docker contexts</nav>
   <h1>Docker contexts</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 2 December 2026</p>
 <p class="lead">dp talks to the same daemon as <code>docker</code>. If <code>docker ps</code> shows your containers, <code>dp</code> does too, whether they run in Docker Desktop, colima, another local runtime or on a server.</p>
 
 <h2>Which daemon dp uses</h2>
 <ol>
-  <li><code>DOCKER_HOST</code>, when it is set.</li>
+  <li><code>-H</code> or <code>--host</code>, when you pass it: <code>dp -H unix:///run/podman/podman.sock</code>.</li>
+  <li>Otherwise <code>DOCKER_HOST</code>, when it is set.</li>
   <li>Otherwise <code>DOCKER_CONTEXT</code>, when it is set.</li>
   <li>Otherwise the current context you chose with <code>docker context use</code>.</li>
-  <li>The context named <code>default</code> uses the platform's default socket.</li>
+  <li>The context named <code>default</code> uses Podman's <code>CONTAINER_HOST</code> when it is set, then Docker's default socket. On Linux, when that socket doesn't exist, it uses a Podman socket instead: rootless (<code>$XDG_RUNTIME_DIR/podman/podman.sock</code>) first, then rootful (<code>/run/podman/podman.sock</code>).</li>
 </ol>
 <p>If the selected context doesn't exist or is invalid, dp stops with an error instead of quietly connecting somewhere else.</p>
 <p>Local runtimes such as Docker Desktop and colima add their own context, so once <code>docker context ls</code> lists it and <code>docker</code> works, dp works too. Run <code>docker context ls</code> to see what you have; the current one has a <code>*</code>.</p>
