@@ -48,6 +48,28 @@ jobs:
       - run: go vet ./...
       - run: go test ./cmd/... ./internal/config/... ./internal/debuglog/... ./internal/docker/... ./internal/render/... ./internal/sortx/... ./internal/theme/...
 
+  # A smoke test against a real rootless Podman API socket. It runs on GitHub's
+  # runners, which have Podman; the self-hosted ones may not.
+  podman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Start the Podman API and a test container
+        run: |
+          command -v podman || { sudo apt-get update && sudo apt-get install -y podman; }
+          podman version
+          sock="$RUNNER_TEMP/podman.sock"
+          podman system service --time=0 "unix://$sock" &
+          for _ in $(seq 30); do [ -S "$sock" ] && break; sleep 1; done
+          echo "DOCKER_HOST=unix://$sock" >> "$GITHUB_ENV"
+          podman network create smoke
+          podman run -d --name smoke-web --network smoke docker.io/library/busybox:1.37 \
+            sh -c 'echo hello from smoke-web; while true; do sleep 1; done'
+      - run: go test -tags podman -run PodmanSmoke -v ./internal/docker/
+
   lint:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
