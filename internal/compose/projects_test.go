@@ -107,6 +107,10 @@ func TestComposeHelper(t *testing.T) {
 			fmt.Fprintf(os.Stderr, "error while interpolating name: required variable %s is missing a value: use the wrapper\n", name)
 			os.Exit(1)
 		}
+		if slices.Contains(args, "--hash") {
+			fmt.Print(os.Getenv("DP_COMPOSE_HASHES"))
+			os.Exit(0)
+		}
 		b, _ := os.ReadFile(os.Getenv("DP_COMPOSE_MODEL"))
 		if !slices.Contains(args, "--profile") {
 			var model map[string]json.RawMessage

@@ -56,6 +56,7 @@ type ProjectsView struct {
 	localFiles bool
 	home       string
 	updates    *imageUpdates
+	drift      *composeDrift
 }
 
 type projectContainerSnapshot struct {
@@ -115,6 +116,9 @@ func (v *ProjectsView) projectRows(p composeProject) []row {
 	if n := v.updates.count(p.containers); n > 0 {
 		name += " " + render.Accent.Render(fmt.Sprintf("↑%d", n))
 	}
+	if n := len(v.drift.services(p.containers)); n > 0 {
+		name += " " + render.Warn.Render(fmt.Sprintf("≠%d", n))
+	}
 	rows := []row{{key: "project:" + p.name, cells: []string{
 		name, fmt.Sprintf("%d containers", len(p.containers)),
 		p.state(), health, fmt.Sprintf("%d/%d", p.running, len(p.containers)),
@@ -133,7 +137,7 @@ func (v *ProjectsView) projectRows(p composeProject) []row {
 			health = render.HealthBadge(string(c.Health.Status))
 		}
 		rows = append(rows, row{key: c.ID, id: c.ID, name: name, cells: []string{
-			"  " + render.ImageIcon(c.Image) + service + v.updates.marker(c), name, render.StateStyle(string(c.State), render.ExitCode(c.Status)).Render(string(c.State)), health, "",
+			"  " + render.ImageIcon(c.Image) + service + v.updates.marker(c) + v.drift.marker(c), name, render.StateStyle(string(c.State), render.ExitCode(c.Status)).Render(string(c.State)), health, "",
 		}})
 	}
 	return rows
@@ -144,7 +148,8 @@ func (v *ProjectsView) Init() tea.Cmd  { return nil }
 func (v *ProjectsView) Focus() tea.Cmd { return nil }
 
 func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
-	if _, ok := msg.(imageUpdatesMsg); ok {
+	switch msg.(type) {
+	case imageUpdatesMsg, composeDriftMsg:
 		v.rowCache = nil
 	}
 	if msg, ok := msg.(containersMsg); ok {
@@ -291,6 +296,10 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 	if len(p.missing) > 0 {
 		file += render.Warn.Render("  ✗ not found")
 	}
+	drifted := v.drift.services(p.containers)
+	if len(drifted) > 0 && v.sshHost != "" {
+		file += render.Warn.Render("  ≠ file changed: " + strings.Join(drifted, ", "))
+	}
 
 	facts := []string{}
 	if len(p.envFiles) > 0 {
@@ -306,6 +315,10 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 	where := label("dir") + v.showPath(p.dir)
 	if v.sshHost != "" {
 		where = label("host") + render.Accent.Render(v.sshHost) + render.Dim.Render(" (paths are on this host)")
+	}
+	if len(drifted) > 0 && v.sshHost == "" {
+		// The directory is usually the file's, so the line can say this instead.
+		where = label("drift") + render.Warn.Render("≠ "+strings.Join(drifted, ", ")) + render.Dim.Render(" changed in the file; u recreates")
 	}
 	if len(p.missing) > 0 {
 		where = label("note") + render.Dim.Render("files are gone; ") + render.Bold.Render("D") + render.Dim.Render(" down still works by project name")
@@ -354,5 +367,5 @@ func (v *ProjectsView) Status() string {
 }
 
 func (v *ProjectsView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"space", "expand/collapse selected project"}, [2]string{"enter", "follow selected project's or container's logs"}, [2]string{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update"}, [2]string{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down"}, [2]string{"u / U", "update the selected / all projects: docker compose pull, then up -d"}, [2]string{"N", "check registries for newer images now, without pulling; ↑ marks them"})
+	return append(v.list.Help(), [2]string{"space", "expand/collapse selected project"}, [2]string{"enter", "follow selected project's or container's logs"}, [2]string{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update"}, [2]string{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down"}, [2]string{"u / U", "update the selected / all projects: docker compose pull, then up -d"}, [2]string{"N", "check registries for newer images now, without pulling; ↑ marks them"}, [2]string{"≠", "the Compose file changed since the service was created; u recreates it, ctrl+r rechecks"})
 }

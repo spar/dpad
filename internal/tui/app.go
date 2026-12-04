@@ -79,6 +79,7 @@ type App struct {
 	systemView      *systemView
 	mapView         *mapView
 	updates         *imageUpdates
+	drift           *composeDrift
 	nextContext     string
 	actionsInFlight int
 	help            bool
@@ -130,6 +131,8 @@ func newApp(ctx context.Context, c dockerClient) *App {
 	projects := NewProjectsView()
 	updates := &imageUpdates{auto: true}
 	containers.updates, projects.updates = updates, updates
+	drift := newComposeDrift()
+	projects.drift = drift
 	projects.sshHost, projects.localFiles = daemonHost(c.CLIEnvironment())
 	projects.home, _ = os.UserHomeDir()
 	tabs := []tab{
@@ -141,7 +144,7 @@ func newApp(ctx context.Context, c dockerClient) *App {
 		NewVolumesView(ctx, c),
 		NewNetworksView(ctx, c),
 	}
-	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
+	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, drift: drift, filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
 	app.resize(120, 30)
 	return app
 }
@@ -336,7 +339,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return func() tea.Msg { return refreshMsg{} }
 	}
 
-	cmds := []tea.Cmd{a.updateImageUpdates(msg)}
+	cmds := []tea.Cmd{a.updateImageUpdates(msg), a.updateDrift(msg)}
 	if a.shell != nil && !a.shell.launching {
 		var cmd tea.Cmd
 		a.shell.input, cmd = a.shell.input.Update(msg)
@@ -472,7 +475,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "?":
 		a.help = true
 	case "ctrl+r":
-		return tea.Batch(func() tea.Msg { return refreshMsg{} }, a.probeDaemon())
+		return tea.Batch(func() tea.Msg { return refreshMsg{} }, a.probeDaemon(), a.checkDrift(a.containers().items, true, ""))
 	case "enter":
 		if stats, ok := a.tabs[a.active].(*StatsView); ok && stats.toggleStatsProject(false) {
 			return nil
@@ -559,7 +562,11 @@ func (a *App) switchTab(i int) tea.Cmd {
 	a.active = i
 	a.filter.SetValue(a.tabs[i].Filter())
 	a.layout()
-	return tea.Batch(a.tabs[i].Focus(), a.watchHost())
+	var drift tea.Cmd
+	if _, ok := a.tabs[i].(*ProjectsView); ok {
+		drift = a.enableDrift()
+	}
+	return tea.Batch(a.tabs[i].Focus(), a.watchHost(), drift)
 }
 
 // slowFrame is how long a frame may take before the debug log notes it.
