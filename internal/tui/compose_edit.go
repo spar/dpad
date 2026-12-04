@@ -487,12 +487,13 @@ func (a *App) composeEditSaved(msg composeEditSavedMsg) tea.Cmd {
 	v.Close()
 	a.composeEdit = nil
 	a.flash = "saved " + v.file
+	drift := a.checkDrift(a.containers().items, true, v.name)
 	if !msg.update {
-		return nil
+		return drift
 	}
 	if a.actionsInFlight > 0 {
 		a.flash, a.flashErr = "saved "+v.file+"; wait for container actions to finish, then press u to update", true
-		return nil
+		return drift
 	}
 	return a.startComposeUpdate(v.name)
 }

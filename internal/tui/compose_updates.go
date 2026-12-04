@@ -73,6 +73,9 @@ type composeUpdateView struct {
 	ticking                 bool
 	now                     func() time.Time
 	projectConfig           map[string]config.ComposeProject
+	// drift lists, per project, the services whose Compose file changed
+	// since their containers were created.
+	drift map[string][]string
 }
 
 func newComposeUpdate(ctx context.Context, c dockerClient, selected string, width, height int) (*composeUpdateView, tea.Cmd) {
@@ -131,12 +134,7 @@ func (v *composeUpdateView) prepare(projects []compose.Project, containers []con
 // variables config.yaml sets for them or their containers were started with.
 func prepareComposeProjects(ctx context.Context, c dockerClient, env []string, projects []compose.Project, containers []container.Summary, projectConfig map[string]config.ComposeProject) []compose.Project {
 	for i := range projects {
-		p := &projects[i]
-		values := projectConfig[p.Name].Env
-		for _, name := range slices.Sorted(maps.Keys(values)) {
-			p.Env = append(p.Env, name+"="+values[name])
-			p.EnvSources = append(p.EnvSources, name+"="+values[name]+" from config.yaml")
-		}
+		addConfigEnv(&projects[i], projectConfig)
 	}
 	return compose.Prepare(ctx, env, projects, containerEnvLookup(ctx, c, containers))
 }
@@ -662,17 +660,21 @@ func (v *composeUpdateView) result(r composeUpdateRow) string {
 	case "reading":
 		return render.Dim.Render("reading Compose files…")
 	case "ready":
+		ready := "ready"
+		if services := v.drift[r.project.Name]; len(services) > 0 {
+			ready += " · file changed: " + strings.Join(services, ", ")
+		}
 		if len(r.project.Unset) > 0 {
-			return render.Warn.Render("ready · left blank: " + strings.Join(r.project.Unset, ", "))
+			return render.Warn.Render(ready + " · left blank: " + strings.Join(r.project.Unset, ", "))
 		}
 		if len(r.project.EnvSources) > 0 {
 			names := make([]string, len(r.project.EnvSources))
 			for i, source := range r.project.EnvSources {
 				names[i], _, _ = strings.Cut(source, "=")
 			}
-			return "ready · sets " + strings.Join(names, ", ")
+			return ready + " · sets " + strings.Join(names, ", ")
 		}
-		return "ready"
+		return ready
 	case "waiting":
 		return render.Dim.Render("waiting")
 	case "blocked":
@@ -912,6 +914,7 @@ func (a *App) startComposeUpdate(selected string) tea.Cmd {
 	var cmd tea.Cmd
 	a.composeUpdate, cmd = newComposeUpdate(a.ctx, a.client, selected, a.width, a.bodyHeight())
 	a.composeUpdate.projectConfig = a.composeProjects
+	a.composeUpdate.drift = a.driftedServices()
 	return cmd
 }
 

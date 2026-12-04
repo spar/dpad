@@ -166,6 +166,17 @@ func Prepare(ctx context.Context, env []string, projects []Project, lookup Looku
 }
 
 func prepare(ctx context.Context, env []string, p *Project, lookup Lookup) error {
+	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	if err := locate(probeCtx, env, p); err != nil {
+		return err
+	}
+	return withLookup(p, lookup, func() error { return resolve(probeCtx, env, p) })
+}
+
+// locate decides where the project's Compose commands run and finds a Compose
+// CLI there.
+func locate(ctx context.Context, env []string, p *Project) error {
 	p.Remote = false
 	if !filepath.IsAbs(p.Directory) && !path.IsAbs(p.Directory) || strings.ContainsAny(p.Directory, "\x00\r\n") {
 		return errors.New("compose directory must be an absolute path without control characters")
@@ -191,22 +202,20 @@ func prepare(ctx context.Context, env []string, p *Project, lookup Lookup) error
 		}
 		p.Remote = true
 	}
-	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
 	clis, supported := composeCLIs, composeV2
 	if p.Podman {
 		clis, supported = [][]string{podmanCompose}, podmanComposeVersion
 	}
 	for _, cli := range clis {
 		p.CLI = cli
-		cmd, err := command(probeCtx, env, *p, "version", "--short")
+		cmd, err := command(ctx, env, *p, "version", "--short")
 		if err != nil {
 			continue
 		}
 		b, err := cmd.Output()
 		if version, ok := supported(b); err == nil && ok {
 			p.JSONProgress = !p.Podman && supportsJSONProgress(version)
-			return resolveWithLookup(probeCtx, env, p, lookup)
+			return nil
 		}
 	}
 	p.CLI = nil
@@ -243,13 +252,13 @@ func sourcePath(dir, file string) string {
 	return filepath.Join(dir, file)
 }
 
-// resolveWithLookup fills in variables the Compose files need from lookup.
-// Compose reports only the first missing required variable, so it retries
-// until nothing more can be found.
-func resolveWithLookup(ctx context.Context, env []string, p *Project, lookup Lookup) error {
+// withLookup runs read, which reads the Compose files and sets p.Unset, and
+// fills in variables they need from lookup. Compose reports only the first
+// missing required variable, so it retries until nothing more can be found.
+func withLookup(p *Project, lookup Lookup, read func() error) error {
 	tried := map[string]bool{}
 	for {
-		err := resolve(ctx, env, p)
+		err := read()
 		names := p.Unset
 		var missing *MissingVariableError
 		switch {

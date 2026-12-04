@@ -3,7 +3,7 @@ title: Update Docker Compose containers to the latest images
 heading: Update Compose images safely
 nav: Update Compose images
 description: Pull new images and recreate Docker Compose services for one project or every project on a host, with a preview first and live progress, using dpad.
-updated: 2026-12-02
+updated: 2026-12-04
 order: 5
 related: /docs/edit-compose-file/, /docs/remote-docker-ssh/, /docs/prune-preview/
 -->
@@ -18,6 +18,10 @@ related: /docs/edit-compose-file/, /docs/remote-docker-ssh/, /docs/prune-preview
 <h2 id="newer-images">See which images have updates</h2>
 <p>A <code>↑</code> after a service or container name means the registry has a newer image for its tag than the one the container runs, and a project shows how many, such as <code>↑2</code>. Nothing is pulled to find out. dp checks when it starts and every 6 hours after; <kbd>N</kbd> checks now and lists the newer images in the status line.</p>
 <p>dp asks each registry for the tag's digest with a <code>HEAD</code> request from your machine, using the login <code>docker login</code> saved, and compares it with the image's digests. Docker Hub doesn't count <code>HEAD</code> requests against its pull rate limit. Only when the registry can't be reached from your machine does dp ask the daemon, which costs a pull on Docker Hub. Images pinned by digest, built locally or not found in the registry get no marker. To stop the background check, turn off Update check in settings (<kbd>o</kbd>); <kbd>N</kbd> still works.</p>
+
+<h2 id="drift">See which services changed in the Compose file</h2>
+<p>A <code>≠</code> after a service name means its definition in the Compose file is no longer the one its containers were created from, so the next <code>up -d</code> recreates it. The project row shows how many services, such as <code>≠2</code>, the strip under the list names them, and the <kbd>u</kbd> preview lists them as <code>file changed</code>.</p>
+<p>dp runs <code>docker compose config --hash "*"</code> for each project, on the host where its files are, and compares each service's hash with the <code>com.docker.compose.config-hash</code> label Compose put on its containers. It checks the first time you open Projects, when a project's containers change, after you save a Compose file in dp, and on <kbd>ctrl+r</kbd>. It doesn't watch the files, so after editing one elsewhere press <kbd>ctrl+r</kbd>. Compose leaves build settings, pull policy, scale, <code>depends_on</code> and profiles out of the hash, so changing only those shows no marker, and a newer image is the <code>↑</code> marker instead. Projects podman-compose created get no marker, as it has no <code>config --hash</code>.</p>
 
 <h2>With dpad</h2>
 <ol>

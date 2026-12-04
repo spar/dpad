@@ -347,6 +347,23 @@ built locally or not found in the registry get no marker. Turn the background
 check off with `o` → Update check, or `updateCheck: off` in `config.yaml`; `N`
 still works.
 
+### Compose drift
+
+A `≠` after a service name means the service's definition in the Compose file
+differs from the one its containers were created with, so the next `up -d`
+recreates it. A project row shows how many services, such as `≠2`, the strip
+under the list names them, and the `u` preview says `file changed` with their
+names. dpad runs `docker compose config --hash "*"` on the host where the
+project's files are and compares each service's hash with the
+`com.docker.compose.config-hash` label on its containers.
+
+Checks start the first time Projects is opened, then run again when a project's
+containers change, after a Compose file is saved in dpad, and on `ctrl+r`. Files
+aren't watched, so press `ctrl+r` after editing one elsewhere. Compose leaves
+build settings, pull policy, scale, `depends_on` and profiles out of the hash,
+and image updates are the `↑` marker. podman-compose has no `config --hash`, so
+its projects get no marker.
+
 ### Update Compose projects
 
 This is the TUI version of running `docker compose pull` and then

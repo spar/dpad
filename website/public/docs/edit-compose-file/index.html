@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
+    "dateModified": "2026-12-04",
     "description": "Edit a running project's Compose file from dpad, in the built-in editor or your own, with validation and a diff before saving, even on a remote host.",
     "headline": "Edit a Compose file, locally or over SSH",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -138,7 +138,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Edit Compose files</nav>
   <h1>Edit a Compose file, locally or over SSH</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 4 December 2026</p>
 <p class="lead">Bumping an image tag usually means finding the project's folder, opening the file, and hoping the YAML is right. In dpad, press <kbd>e</kbd> on the project. dpad finds the file, checks your change with Compose, and shows what it changes before anything is saved.</p>
 
 <h2>Edit, check, save</h2>
@@ -160,6 +160,7 @@
   </tbody>
 </table>
 <p>The original file isn't touched until you save. Saving writes a temporary file beside it and renames it over the original, keeping its permissions, so a failed write leaves the original as it was. If the file changed on disk while you were editing, dpad refuses to overwrite it. No backup is kept, so keep your Compose files in version control.</p>
+<p>When you only save, Projects marks the services the edit changed with <code>≠</code> until they are recreated (<a href="/docs/update-compose-images/#drift">more</a>).</p>
 
 <h2>The built-in editor</h2>
 <p>You don't need an editor installed. The built-in one colors the YAML, checks it as you type and marks the line the YAML parser rejects. It has no modes:</p>

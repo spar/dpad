@@ -3,7 +3,7 @@ title: Edit a Docker Compose file locally or over SSH, checked first
 heading: Edit a Compose file, locally or over SSH
 nav: Edit Compose files
 description: Edit a running project's Compose file from dpad, in the built-in editor or your own, with validation and a diff before saving, even on a remote host.
-updated: 2026-11-28
+updated: 2026-12-04
 order: 6
 related: /docs/update-compose-images/, /docs/remote-docker-ssh/, /docs/config/
 -->
@@ -28,6 +28,7 @@ related: /docs/update-compose-images/, /docs/remote-docker-ssh/, /docs/config/
   </tbody>
 </table>
 <p>The original file isn't touched until you save. Saving writes a temporary file beside it and renames it over the original, keeping its permissions, so a failed write leaves the original as it was. If the file changed on disk while you were editing, dpad refuses to overwrite it. No backup is kept, so keep your Compose files in version control.</p>
+<p>When you only save, Projects marks the services the edit changed with <code>≠</code> until they are recreated (<a href="/docs/update-compose-images/#drift">more</a>).</p>
 
 <h2>The built-in editor</h2>
 <p>You don't need an editor installed. The built-in one colors the YAML, checks it as you type and marks the line the YAML parser rejects. It has no modes:</p>
