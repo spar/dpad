@@ -1,9 +1,12 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -52,6 +55,8 @@ type (
 // LogsView follows container logs in a scrollable, filterable pane.
 type LogsView struct {
 	name          string
+	fileName      string // base of the saved file's name
+	saved         string // status after ctrl+s, until the next key
 	ch            chan docker.LogLine
 	errc          chan error
 	cancel        context.CancelFunc
@@ -120,6 +125,7 @@ func newLogsView(ctx context.Context, c dockerClient, targets []logTarget, name 
 
 func newProjectLogsView(ctx context.Context, c dockerClient, project string, items []container.Summary, width, height int) (*LogsView, tea.Cmd) {
 	v, ctx := newLogPane(ctx, "project "+project, width, height)
+	v.fileName = project
 	v.prefixWidth = 1
 	v.project = newProjectLogSession(ctx, c, project, items, v.ch, v.errc)
 	return v, v.wait()
@@ -128,14 +134,15 @@ func newProjectLogsView(ctx context.Context, c dockerClient, project string, ite
 func newLogPane(ctx context.Context, name string, width, height int) (*LogsView, context.Context) {
 	ctx, cancel := context.WithCancel(ctx)
 	v := &LogsView{
-		name:   name,
-		ch:     make(chan docker.LogLine, 512),
-		errc:   make(chan error, 1),
-		cancel: cancel,
-		vp:     logScroll{width: width, height: height},
-		search: textinput.New(),
-		colors: render.NameColors{},
-		remote: remoteTerminal(),
+		name:     name,
+		fileName: name,
+		ch:       make(chan docker.LogLine, 512),
+		errc:     make(chan error, 1),
+		cancel:   cancel,
+		vp:       logScroll{width: width, height: height},
+		search:   textinput.New(),
+		colors:   render.NameColors{},
+		remote:   remoteTerminal(),
 	}
 	v.search.Prompt = "/"
 	v.search.Placeholder = "regex (e.g. ERROR|WARN, (?i)timeout)"
@@ -454,6 +461,9 @@ func abs(n int) int {
 func (v *LogsView) View() string { return v.vp.View() }
 
 func (v *LogsView) Status() string {
+	if v.saved != "" {
+		return v.saved
+	}
 	s := "logs: " + render.Accent.Render(v.name)
 	if v.project != nil {
 		s += fmt.Sprintf(" · %d sources (%d following, %d reconnecting)", v.projectState.sources, v.projectState.following, v.projectState.retrying)
@@ -491,12 +501,16 @@ func (v *LogsView) Footer() string {
 	if v.searching {
 		return v.search.View() + " " + render.Dim.Render(logSearchHints)
 	}
-	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "w", "wrap", "t", "timestamps", "←→", "pan", "g/G", "top/follow", "?", "help"}, nil, 1)
+	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "w", "wrap", "t", "timestamps", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "t"}, 1)
 }
 
 func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
+	v.saved = ""
 	if !v.searching {
 		switch key := msg.String(); {
+		case key == "ctrl+s":
+			v.saved = v.save(a.logsDir, time.Now())
+			return nil
 		case closeKey(key):
 			v.Close()
 			a.logs = nil
@@ -507,4 +521,58 @@ func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	return v.Update(msg)
+}
+
+var unsafeFileChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
+
+// save writes the lines the filter shows, as plain text, to a new file in dir
+// and returns the status line message.
+func (v *LogsView) save(dir string, now time.Time) string {
+	name := strings.Trim(unsafeFileChars.ReplaceAllString(v.fileName, "-"), "-.")
+	name = cmp.Or(name, "logs") + "-" + now.Format("20060102-150405") + ".log"
+	shown, path := filepath.Join(dir, name), filepath.Join(dir, name)
+	if dir == "" {
+		shown = "." + string(filepath.Separator) + name
+	} else if rest, ok := strings.CutPrefix(dir, "~"); ok && (rest == "" || os.IsPathSeparator(rest[0])) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return render.Error.Render("save failed: " + oneLine(err.Error()))
+		}
+		path = filepath.Join(home, rest, name)
+	}
+
+	var b strings.Builder
+	n := 0
+	for _, l := range v.lines {
+		if l.matches {
+			b.WriteString(render.PlainLogLine(l.line, v.prefixWidth, v.timestamps))
+			b.WriteByte('\n')
+			n++
+		}
+	}
+	if n == 0 {
+		return render.Error.Render("no lines to save")
+	}
+	err := os.MkdirAll(filepath.Dir(path), 0o755)
+	if err == nil {
+		err = writeNewFile(path, b.String())
+	}
+	if err != nil {
+		return render.Error.Render("save failed: " + oneLine(err.Error()))
+	}
+	return fmt.Sprintf("saved %s to %s · the buffer holds the last %d", plural(n, "buffered line"), shown, maxLogLines)
+}
+
+// writeNewFile refuses to replace an existing file. Logs can hold secrets, so
+// only the owner can read it.
+func writeNewFile(path, data string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(data); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }

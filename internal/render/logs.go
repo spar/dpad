@@ -100,6 +100,20 @@ func LogLine(l docker.LogLine, nameStyle lipgloss.Style, prefixWidth int, timest
 	return b.String()
 }
 
+// PlainLogLine is LogLine without styling, for saving logs to a file. The
+// container's own escape sequences are dropped too.
+func PlainLogLine(l docker.LogLine, prefixWidth int, timestamps bool) string {
+	var b strings.Builder
+	if prefixWidth > 0 {
+		b.WriteString(l.Container + strings.Repeat(" ", max(0, prefixWidth-len(l.Container))) + " | ")
+	}
+	if timestamps && !l.Time.IsZero() {
+		b.WriteString(l.Time.Local().Format(logTimeLayout) + " ")
+	}
+	b.WriteString(ansi.Strip(l.Text))
+	return b.String()
+}
+
 // LogLineWidth is the display width LogLine gives l, where textWidth is the
 // width of l.Text. It lets callers lay lines out without styling them.
 func LogLineWidth(l docker.LogLine, prefixWidth int, timestamps bool, textWidth int) int {

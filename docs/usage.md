@@ -244,6 +244,13 @@ Long lines are cut at the edge and `←→` pans across them; press `w` to wrap 
 instead. `t` shows each line's timestamp in local time, and `?` lists the log
 viewer's keys.
 
+`ctrl+s` saves the lines on screen to a new file as plain text: only the lines
+the filter keeps, with container name prefixes in project logs and timestamps
+if `t` shows them. Only the buffer (the last 5,000 lines) is saved. The file is
+named `<name>-<YYYYMMDD-HHMMSS>.log` and goes in the directory dp was started
+in, or in `logsDir` from `config.yaml` (a leading `~` is your home directory).
+Over SSH the file is written on your machine. The status line shows the path.
+
 ## Projects
 
 The Projects tab groups containers by their Compose project and service labels,

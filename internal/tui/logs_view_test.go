@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -326,5 +328,79 @@ func TestAppLogsHelp(t *testing.T) {
 	press(a, "x")
 	if a.help || a.logs == nil {
 		t.Fatal("closing help left the log viewer")
+	}
+}
+
+func TestAppLogsSaveWritesFilteredPlainText(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "saved")
+	a := newTestApp()
+	a.logsDir = dir
+	v := newTestLogsView(10)
+	v.cancel = func() {}
+	v.fileName = "shop/api 1"
+	v.prefixWidth = len("worker")
+	a.logs = v
+	v.Update(logBatchMsg{ch: v.ch, lines: []docker.LogLine{
+		{Container: "api", Text: "\x1b[31mERROR\x1b[0m timeout"},
+		{Container: "web", Text: "INFO ready"},
+		{Container: "worker", Text: "WARN retry", Stderr: true, Time: time.Date(2026, 12, 4, 10, 0, 0, 0, time.Local)},
+	}})
+	v.setQuery("ERROR|WARN")
+	v.timestamps = true
+
+	a.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	files, _ := filepath.Glob(filepath.Join(dir, "shop-api-1-*.log"))
+	if len(files) != 1 {
+		t.Fatalf("ctrl+s wrote %v, status %q", files, ansi.Strip(v.Status()))
+	}
+	data, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "api    | ERROR timeout\nworker | 2026-12-04T10:00:00.000 WARN retry\n"
+	if string(data) != want {
+		t.Fatalf("saved file = %q, want %q", data, want)
+	}
+	status := ansi.Strip(v.Status())
+	if !strings.Contains(status, "saved 2 buffered lines to "+files[0]) || !strings.Contains(status, "last 5000") {
+		t.Fatalf("status does not say where the logs went: %q", status)
+	}
+	press(a, "w")
+	if strings.Contains(ansi.Strip(v.Status()), "saved") {
+		t.Fatal("save message outlived the next key")
+	}
+}
+
+func TestLogsSaveDefaultsAndRefusals(t *testing.T) {
+	t.Chdir(t.TempDir())
+	v := newTestLogsView(10)
+	v.fileName = "api"
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.Local)
+	if got := ansi.Strip(v.save("", now)); got != "no lines to save" {
+		t.Fatalf("empty buffer: %q", got)
+	}
+	addLogLines(v, "INFO ready")
+	if got := ansi.Strip(v.save("", now)); !strings.Contains(got, "saved 1 buffered line to ."+string(filepath.Separator)+"api-20261204-100000.log") {
+		t.Fatalf("default path: %q", got)
+	}
+	if got := ansi.Strip(v.save("", now)); !strings.HasPrefix(got, "save failed:") {
+		t.Fatalf("second save in the same second replaced the file: %q", got)
+	}
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if got := ansi.Strip(v.save("~/dp-logs", now)); !strings.Contains(got, filepath.Join("~/dp-logs", "api-")) {
+		t.Fatalf("home path: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(home, "dp-logs", "api-20261204-100000.log")); err != nil {
+		t.Fatal("~ was not expanded:", err)
+	}
+}
+
+func TestLogsFooterNamesSaveAt80Columns(t *testing.T) {
+	v := newTestLogsView(10)
+	if footer := ansi.Strip(v.Footer()); !strings.Contains(footer, "ctrl+s save") || ansi.StringWidth(footer) > 80 {
+		t.Fatalf("footer at 80 columns: %q", footer)
 	}
 }
