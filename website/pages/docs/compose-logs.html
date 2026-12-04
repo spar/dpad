@@ -3,7 +3,7 @@ title: Follow logs from several Docker Compose services at once
 heading: Follow logs from several Compose services
 nav: Compose logs
 description: Stream logs from several containers, Compose services or whole projects in one view, with stable colors, log level highlighting and a live regex filter.
-updated: 2026-11-28
+updated: 2026-12-04
 order: 3
 related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
 -->
@@ -49,10 +49,14 @@ related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
   <tbody>
     <tr><td><kbd>w</kbd></td><td>Wrap long lines (otherwise <kbd>←</kbd> <kbd>→</kbd> pans)</td></tr>
     <tr><td><kbd>t</kbd></td><td>Show each line's timestamp in local time</td></tr>
+    <tr><td><kbd>ctrl+s</kbd></td><td>Save the lines on screen to a file, as plain text</td></tr>
     <tr><td><kbd>?</kbd></td><td>All log viewer keys</td></tr>
     <tr><td><kbd>esc</kbd> or <kbd>q</kbd></td><td>Back to the list</td></tr>
   </tbody>
 </table>
+
+<h3>Save logs to a file</h3>
+<p><kbd>ctrl+s</kbd> writes the lines the viewer shows to a new file, ready to attach to a bug report. The filter applies, project logs keep each line's container name, and timestamps are included when <kbd>t</kbd> shows them. Colors are left out. The file is named after the container or project and the time, such as <code>api-20261204-101500.log</code>, and goes in the directory you started dp in. Set <code>logsDir</code> in <a href="/docs/config/">config.yaml</a> to save somewhere else. Only the buffer is saved, up to 5,000 lines; for more, use <code>dp logs api &gt; api.log</code>.</p>
 
 <h2>Containers that come and go</h2>
 <p>Project logs follow the project, not a fixed list of containers. When you scale a service, recreate it with <code>docker compose up -d</code>, or a container restarts, the new containers join the stream and keep the same color by name. If a source is interrupted, dp reconnects with a short backoff and resumes from the last timestamp, skipping lines it already showed. A project with no containers yet stays open and waits for them.</p>

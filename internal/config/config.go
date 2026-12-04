@@ -44,6 +44,9 @@ type Config struct {
 	// UpdateCheck is off to stop the TUI from asking registries in the
 	// background whether images have newer versions. Empty means on.
 	UpdateCheck string `yaml:"updateCheck"`
+	// LogsDir is where the log viewer saves logs; a leading ~ is the home
+	// directory. Empty means the directory dp was started in.
+	LogsDir string `yaml:"logsDir"`
 }
 
 // ComposeProject holds per-project settings for Compose updates, keyed by

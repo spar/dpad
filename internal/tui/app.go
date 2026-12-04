@@ -93,6 +93,7 @@ type App struct {
 	commands        []config.CustomCommand
 	composeProjects map[string]config.ComposeProject
 	editor          string // the editor: setting; empty uses $VISUAL/$EDITOR
+	logsDir         string // the logsDir: setting; empty is the working directory
 	proxyConfig     bool   // the proxyConfig: setting; on reads routes from proxy config
 	icons           string // the icons: setting
 	terminal        string // the terminal's name and version, for icons: auto
@@ -907,6 +908,7 @@ var logsHelp = [][2]string{
 	{"ctrl+l", "clear the filter"},
 	{"w", "wrap long lines (off: ←→ pans)"},
 	{"t", "show timestamps"},
+	{"ctrl+s", "save the shown lines to a plain text file"},
 	{"↑↓ / j k", "scroll a line"},
 	{"pgup/pgdn, b/space, u/d", "scroll a page or half a page"},
 	{"g / G", "top / bottom, following new lines"},
