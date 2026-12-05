@@ -141,3 +141,25 @@ func TestProcessesHiddenOnEventsTab(t *testing.T) {
 		t.Fatal("T opened processes on the Events tab")
 	}
 }
+
+// Windows containers return their own columns; these came from a
+// nanoserver:ltsc2025 container on Docker 29.7.2.
+func TestProcessesWindowsColumns(t *testing.T) {
+	f := &fakeClient{procs: docker.Processes{
+		Titles: []string{"Name", "PID", "CPU", "Private Working Set"},
+		Rows: [][]string{
+			{"smss.exe", "3036", "00:00:00.031", "360.4kB"},
+			{"svchost.exe", "7540", "00:00:01.109", "15.95MB"},
+			{"PING.EXE", "7864", "00:00:00.015", "679.9kB"},
+		},
+	}}
+	v := &processesView{ctx: t.Context(), cancel: func() {}, client: f, id: "win", name: "win"}
+	v.SetSize(60, 10)
+	v.Update(v.load()())
+	got := ansi.Strip(v.View())
+	for _, want := range []string{"Private Working Set", "svchost.exe", "7540", "00:00:01.109", "15.95MB"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q:\n%s", want, got)
+		}
+	}
+}
