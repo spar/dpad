@@ -3,6 +3,7 @@ package docker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"sync"
 	"time"
@@ -28,6 +29,13 @@ type fakeEngine struct {
 	hold   map[string]chan struct{}
 	events []chan events.Message
 	evErrs []chan error
+}
+
+func (f *fakeEngine) ContainerTop(_ context.Context, id string, _ client.ContainerTopOptions) (client.ContainerTopResult, error) {
+	if id != "web" {
+		return client.ContainerTopResult{}, errors.New("no such container: " + id)
+	}
+	return client.ContainerTopResult{Titles: []string{"PID", "CMD"}, Processes: [][]string{{"1", "nginx"}}}, nil
 }
 
 func newFakeEngine(ids ...string) *fakeEngine {

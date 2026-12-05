@@ -56,6 +56,9 @@ func (a *App) screens() []screen {
 	if a.logs != nil {
 		open = append(open, a.logs)
 	}
+	if a.processes != nil {
+		open = append(open, a.processes)
+	}
 	if a.details != nil {
 		open = append(open, a.details)
 	}

@@ -43,6 +43,7 @@ type dockerClient interface {
 	ImageConfig(ctx context.Context, id string) ([]string, map[string]string, error)
 	RemoveImage(ctx context.Context, removal docker.ImageRemoval) error
 	Inspect(ctx context.Context, id string) (container.InspectResponse, error)
+	Processes(ctx context.Context, id string) (docker.Processes, error)
 	Start(ctx context.Context, id string) error
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error
