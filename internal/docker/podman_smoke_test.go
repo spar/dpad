@@ -85,6 +85,19 @@ func TestPodmanSmoke(t *testing.T) {
 		t.Fatalf("logs = %q", logged)
 	}
 
+	procs, err := c.Processes(ctx, web.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(procs.Titles, "PID") || len(procs.Rows) == 0 {
+		t.Fatalf("top = %+v", procs)
+	}
+	for _, row := range procs.Rows {
+		if len(row) != len(procs.Titles) {
+			t.Fatalf("top row has %d fields for %d titles: %q", len(row), len(procs.Titles), row)
+		}
+	}
+
 	watchCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	updates := c.WatchEvents(watchCtx)
