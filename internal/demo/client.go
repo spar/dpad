@@ -257,6 +257,11 @@ func (c *Client) CheckImageUpdate(context.Context, string, string) docker.ImageU
 	return docker.ImageUpdate{State: docker.UpToDate}
 }
 
+// Processes is not recorded: the snapshot has no docker top output.
+func (c *Client) Processes(context.Context, string) (docker.Processes, error) {
+	return docker.Processes{}, errDemo
+}
+
 func (c *Client) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
 	if b, ok := c.s.Output[OutputKey(id, cmd)]; ok {
 		return b, nil
