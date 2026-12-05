@@ -22,7 +22,7 @@
   </url>
   <url>
     <loc>https://dpad.sh/docs/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/compose-logs/</loc>
@@ -35,6 +35,10 @@
   <url>
     <loc>https://dpad.sh/docs/contexts/</loc>
     <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://dpad.sh/docs/copy-to-clipboard/</loc>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/docker-host-usage/</loc>
@@ -58,7 +62,7 @@
   </url>
   <url>
     <loc>https://dpad.sh/docs/keys/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://dpad.sh/docs/podman/</loc>

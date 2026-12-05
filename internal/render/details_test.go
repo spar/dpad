@@ -170,9 +170,9 @@ func TestMaskEnv(t *testing.T) {
 		{"WEBHOOK", "https://user@example.com", "https://user@example.com"},
 		{"PASSWORD", "", ""},
 	} {
-		got, _ := maskEnv(tc.key, tc.value)
+		got, _ := MaskEnv(tc.key, tc.value)
 		if got = ansi.Strip(got); got != tc.want {
-			t.Errorf("maskEnv(%s, %q) = %q, want %q", tc.key, tc.value, got, tc.want)
+			t.Errorf("MaskEnv(%s, %q) = %q, want %q", tc.key, tc.value, got, tc.want)
 		}
 	}
 }

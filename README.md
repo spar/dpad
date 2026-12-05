@@ -369,6 +369,7 @@ would type `docker`:
 | `enter` | follow logs of the selected container or Compose project |
 | `d` | details |
 | `e` | open a shell in the container |
+| `y` | copy the row's name, ID, image, IP or path, or a value in details, to the clipboard (works over SSH with OSC 52) |
 | `S` / `x` / `R` | start / stop / restart, after a `y/N` confirmation |
 | `P` / `K` / `D` | pause / kill / remove (`S` resumes a paused container) |
 | `e` on a project | edit its Compose file in the built-in editor or your own, check it, then save and update (Projects tab) |

@@ -35,6 +35,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `space` / `enter` (Stats project) | expand/collapse a project; `space` on a member returns to its project |
 | `d` | open details of the selected container or image (`esc` back) |
 | `e` | choose a shell executable for the selected container (`enter` opens, `esc` cancels) |
+| `y` | [copy](#copy-to-the-clipboard) the selected row's name, ID, image, IP or path, or a value in details; `y` again copies the first |
 | `enter` | follow logs of the selected container (`esc` back) |
 | `space` (Projects) | expand/collapse the selected project |
 | `enter` (project row) | follow logs across the selected project (`esc` back) |
@@ -228,6 +229,32 @@ The shell takes over the terminal. Type `exit` or press `ctrl+d` to return to th
 same dashboard view, filter, sort, and selection; container lists and open details
 refresh afterward. Errors appear in the status, including recent Docker stderr
 when the process fails. Cancelling the prompt leaves the dashboard unchanged.
+
+### Copy to the clipboard
+
+Press `y` on a row to open a short list of its values and copy one. On a
+container (Containers, Stats, Projects or Events) it offers the name, full ID,
+image, an IP address for each network, and the Compose project and service. A
+project row offers the project name, its directory and Compose file paths; an
+image its reference and ID; a volume its name and mountpoint; a network its
+name, ID, subnet and gateway. The name is first, so `y` `y` copies it.
+
+In container details, `y` lists everything worth pasting elsewhere: the name,
+ID, image, command, working directory, Compose files, IPs, each environment
+variable, each label, and each mount's source and volume name. Type `/` to
+filter the list, for example by a variable's name. Secret-looking variables
+stay masked and copy only after `s` reveals them, in the list or in details;
+the status line names a copied secret without showing its value.
+
+`enter` or `y` copies the highlighted value and the status line shows what was
+copied. dp sends the value to the terminal with OSC 52, which also works over
+SSH, and when it runs on your machine it also uses the system clipboard
+(`pbcopy`, the Windows clipboard, or `wl-copy`, `xclip` or `xsel` on Linux).
+Over SSH the copy depends on OSC 52 alone: your terminal must support it, and
+some terminals ask you to allow it first, such as iTerm2's "Applications in
+terminal may access clipboard" setting. Inside tmux, run
+`tmux set -s set-clipboard on` (or add it to `~/.tmux.conf`), because tmux's
+default ignores clipboard requests from programs.
 
 ## Logs
 

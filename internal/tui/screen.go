@@ -20,6 +20,9 @@ type screen interface {
 // closing it returns there.
 func (a *App) screens() []screen {
 	var open []screen
+	if a.copyPicker != nil {
+		open = append(open, a.copyPicker)
+	}
 	if a.composeUpdate != nil {
 		open = append(open, a.composeUpdate)
 	}

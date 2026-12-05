@@ -572,9 +572,9 @@ func SecretEnv(key string) bool {
 
 const masked = "••••••••"
 
-// maskEnv hides a secret-looking value, or just the password in a URL such
+// MaskEnv hides a secret-looking value, or just the password in a URL such
 // as postgres://user:password@db/app so the rest stays readable.
-func maskEnv(key, value string) (string, bool) {
+func MaskEnv(key, value string) (string, bool) {
 	if scheme := strings.Index(value, "://"); scheme > 0 {
 		rest := value[scheme+3:]
 		at := strings.LastIndex(rest[:strings.IndexAny(rest+"/", "/?#")], "@")
@@ -603,7 +603,7 @@ func environment(c container.InspectResponse, o DetailsOptions, w int, split boo
 			// Values the image set are in its history for anyone to read.
 			if !o.Reveal && !dim {
 				var m bool
-				if value, m = maskEnv(e.key, value); m {
+				if value, m = MaskEnv(e.key, value); m {
 					hidden++
 				}
 			}
