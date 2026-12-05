@@ -246,9 +246,9 @@ const detailHints = "↑↓/pgup/pgdn"
 
 func (v *DetailsView) Footer() string {
 	if v.wide() {
-		return hints("esc", "back", detailHints, "scroll", "g/G", "top/bottom", "s", "show secrets", "L", "compose labels", "ctrl+r", "refresh", "enter", "logs", "e", "shell")
+		return hints("esc", "back", detailHints, "scroll", "g/G", "top/bottom", "s", "show secrets", "y", "copy", "L", "compose labels", "ctrl+r", "refresh", "enter", "logs", "e", "shell")
 	}
-	return hints("esc", "back", "tab", "section", detailHints, "scroll", "s", "show secrets", "ctrl+r", "refresh", "enter", "logs", "e", "shell")
+	return hints("esc", "back", "tab", "section", detailHints, "scroll", "s", "show secrets", "y", "copy", "ctrl+r", "refresh", "enter", "logs", "e", "shell")
 }
 
 func (v *DetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
@@ -259,6 +259,11 @@ func (v *DetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	case key == "e":
 		return a.openShell(v.id, v.name)
+	case key == "y":
+		if v.info != nil {
+			a.openCopyMenu(v.name, detailsCopyItems(*v.info, v.opts), v)
+		}
+		return nil
 	case key == "enter":
 		var cmd tea.Cmd
 		a.logs, cmd = NewLogsView(a.ctx, a.client, v.id, v.name, a.width, a.bodyHeight())

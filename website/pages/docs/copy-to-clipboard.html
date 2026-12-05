@@ -1,0 +1,43 @@
+<!--
+title: Copy a container ID, IP or env value from a Docker TUI
+heading: Copy values to the clipboard
+nav: Copy to clipboard
+description: Copy a container's name, ID, IP, image, an environment variable, label or mount path from dpad with y, locally or over SSH with OSC 52 and tmux.
+updated: 2026-12-05
+order: 15
+related: /docs/keys/, /docs/remote-docker-ssh/, /docs/config/
+-->
+<p class="lead">Getting a container ID or an IP out of a terminal UI usually means a mouse selection that picks up borders and padding. In dpad, press <kbd>y</kbd> and pick the value.</p>
+
+<h2>From a list</h2>
+<ol>
+  <li>Select a row and press <kbd>y</kbd>. A short list of its values opens.</li>
+  <li>Move to the one you want and press <kbd>enter</kbd> or <kbd>y</kbd>. The name is first, so <kbd>y</kbd> <kbd>y</kbd> copies it.</li>
+  <li>The status line shows what was copied.</li>
+</ol>
+<table>
+  <thead><tr><th>Row</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>Container (Containers, Stats, Projects, Events)</td><td>name, full ID, image, an IP for each network, Compose project and service</td></tr>
+    <tr><td>Compose project</td><td>project name, directory, Compose and env file paths</td></tr>
+    <tr><td>Image</td><td>reference and ID</td></tr>
+    <tr><td>Volume</td><td>name and mountpoint</td></tr>
+    <tr><td>Network</td><td>name, ID, subnet and gateway</td></tr>
+  </tbody>
+</table>
+
+<h2>From container details</h2>
+<p>In details (<kbd>d</kbd>), <kbd>y</kbd> lists the name, ID, image, command, working directory, Compose files, IPs, every environment variable, every label, and each mount's source and volume name. Press <kbd>/</kbd> and type part of a name, such as <code>DATABASE</code>, to narrow the list.</p>
+<p>Secret-looking variables stay masked in the list and copy only after <kbd>s</kbd> reveals them. The status line names a copied secret but doesn't show its value.</p>
+
+<h2>Over SSH and in tmux</h2>
+<p>dpad sends the value to your terminal with the OSC 52 escape sequence, so it lands on the clipboard of the machine you're sitting at even when <code>dp</code> runs on a server over SSH. When <code>dp</code> runs locally it also uses the system clipboard (<code>pbcopy</code>, the Windows clipboard, or <code>wl-copy</code>, <code>xclip</code> or <code>xsel</code> on Linux), so terminals without OSC 52 work too.</p>
+<ul>
+  <li>Your terminal has to accept OSC 52. Some ask you to allow it first, such as iTerm2's "Applications in terminal may access clipboard" setting.</li>
+  <li>tmux ignores clipboard requests from programs by default. Allow them with:
+<pre><span class="p">$</span> tmux set -s set-clipboard on</pre>
+  or add <code>set -s set-clipboard on</code> to <code>~/.tmux.conf</code>.</li>
+</ul>
+<p class="callout">Source: the <a href="https://github.com/tmux/tmux/wiki/Clipboard">tmux clipboard wiki</a>: the default, <code>external</code>, forbids applications inside tmux from setting the clipboard; <code>on</code> allows it.</p>
+
+<p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#copy-to-the-clipboard">Copy to the clipboard</a>.</p>

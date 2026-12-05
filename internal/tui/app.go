@@ -73,6 +73,7 @@ type App struct {
 	composeEdit     *composeEditView
 	shell           *shellPrompt
 	contextPicker   *contextPicker
+	copyPicker      *copyPicker
 	themePicker     *themePicker
 	editorPicker    *editorPicker
 	settings        *settingsMenu
@@ -453,6 +454,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return a.chooseTheme()
 	case "o":
 		a.openSettings()
+	case "y":
+		a.openCopyForTab()
 	case "I":
 		return a.openSystemView()
 	case "M":
@@ -764,26 +767,26 @@ func (a *App) footer() string {
 		keys = append(keys, "I", "system", "M", "map")
 	}
 	if _, _, ok := a.tabs[a.active].Selected(); ok {
-		keys = append(keys, "d", "details", "enter", "logs", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove")
+		keys = append(keys, "d", "details", "enter", "logs", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove", "y", "copy")
 	} else if stats, ok := a.tabs[a.active].(*StatsView); ok && stats.selectedStatsProject() != nil {
 		keys = append(keys, "space/enter", "expand/collapse")
 	} else if images, ok := a.tabs[a.active].(*ImagesView); ok {
 		if _, ok := images.SelectedImage(); ok {
-			keys = append(keys, "d/enter", "image details", "x", "remove tag/image")
+			keys = append(keys, "d/enter", "image details", "y", "copy", "x", "remove tag/image")
 		}
 		keys = append(keys, "X", "prune")
 	} else if volumes, ok := a.tabs[a.active].(*VolumesView); ok {
 		if _, ok := volumes.SelectedVolume(); ok {
-			keys = append(keys, "d/enter", "volume details")
+			keys = append(keys, "d/enter", "volume details", "y", "copy")
 		}
 		keys = append(keys, "X", "prune")
 	} else if networks, ok := a.tabs[a.active].(*NetworksView); ok {
 		if _, _, ok := networks.SelectedNetwork(); ok {
-			keys = append(keys, "d/enter", "network details")
+			keys = append(keys, "d/enter", "network details", "y", "copy")
 		}
 		keys = append(keys, "X", "prune")
 	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
-		keys = append(keys, "enter", "project logs", "space", "expand/collapse", "S/x/R", "project start/stop/restart")
+		keys = append(keys, "enter", "project logs", "y", "copy", "space", "expand/collapse", "S/x/R", "project start/stop/restart")
 	}
 	keys = append(keys, "?", "help", "q", "quit")
 	// N goes first on Projects: the help lists it and ↑ markers show results.
@@ -881,6 +884,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"S / x / R", "start (or unpause) / stop / restart selected container"},
 		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},
 		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
+		{"y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"},
 		{"C", "choose a color theme, previewed as you move"},
 		{"o", "settings: theme, Docker context, editor, mouse, config file location"},
 		{"I", "system: the daemon's host, engine versions, usage and docker system df"},
