@@ -23,6 +23,9 @@ func (a *App) screens() []screen {
 	if a.copyPicker != nil {
 		open = append(open, a.copyPicker)
 	}
+	if a.portPicker != nil {
+		open = append(open, a.portPicker)
+	}
 	if a.composeUpdate != nil {
 		open = append(open, a.composeUpdate)
 	}

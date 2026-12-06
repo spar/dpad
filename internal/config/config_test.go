@@ -31,7 +31,7 @@ customCommands:
     key: O
     command: echo {{.Bogus}}
   - name: wrong scope
-    key: w
+    key: W
     scope: service
     command: echo
   - key: z
