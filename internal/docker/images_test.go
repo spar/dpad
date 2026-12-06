@@ -15,6 +15,9 @@ type imageEngine struct {
 	info                           image.InspectResponse
 	containers                     []container.Summary
 	inspectErr, listErr, removeErr error
+	history                        []image.HistoryResponseItem
+	historyErr                     error
+	historyID                      string
 	removed                        string
 	options                        client.ImageRemoveOptions
 	all                            bool
@@ -22,6 +25,10 @@ type imageEngine struct {
 
 func (f *imageEngine) ImageInspect(context.Context, string, ...client.ImageInspectOption) (client.ImageInspectResult, error) {
 	return client.ImageInspectResult{InspectResponse: f.info}, f.inspectErr
+}
+func (f *imageEngine) ImageHistory(_ context.Context, id string, _ ...client.ImageHistoryOption) (client.ImageHistoryResult, error) {
+	f.historyID = id
+	return client.ImageHistoryResult{Items: f.history}, f.historyErr
 }
 func (f *imageEngine) ContainerList(_ context.Context, opts client.ContainerListOptions) (client.ContainerListResult, error) {
 	f.all = opts.All
@@ -112,5 +119,19 @@ func TestImageRemovalPropagatesDaemonFailures(t *testing.T) {
 				t.Fatalf("failure lost: %v", err)
 			}
 		})
+	}
+}
+
+func TestImageDetailsHistory(t *testing.T) {
+	f := &imageEngine{info: image.InspectResponse{ID: "sha256:full"}, history: []image.HistoryResponseItem{{ID: "sha256:full", CreatedBy: "CMD [\"x\"]"}, {ID: "<missing>", CreatedBy: "RUN apk add curl", Size: 4096}}}
+	c := &Client{api: f}
+	info, err := c.ImageDetails(context.Background(), "web:latest")
+	if err != nil || f.historyID != "sha256:full" || len(info.History) != 2 || info.HistoryError != "" {
+		t.Fatalf("history = %+v, %q, %v (asked for %q)", info.History, info.HistoryError, err, f.historyID)
+	}
+	f.history, f.historyErr = nil, errors.New("history not supported")
+	info, err = c.ImageDetails(context.Background(), "web:latest")
+	if err != nil || info.HistoryError != "history not supported" || info.Image.ID != "sha256:full" {
+		t.Fatalf("a history failure should keep the details: %+v, %v", info, err)
 	}
 }

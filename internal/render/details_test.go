@@ -203,7 +203,7 @@ func TestEmptyResourceDetailsFormatting(t *testing.T) {
 	for _, tc := range []struct {
 		name, output, want string
 	}{
-		{"image", ImageDetails(docker.ImageInfo{}), "ID:  —\nCreated:  —\nOS:  —\nArchitecture:  —"},
+		{"image", ImageDetails(docker.ImageInfo{}, 0), "ID:  —\nCreated:  —\nOS:  —\nArchitecture:  —"},
 		{"volume", VolumeDetails(volume.Volume{}, nil, true), "Name:  —\nDriver:  —\nScope:  —"},
 		{"network", NetworkDetails(network.Inspect{}), "Name:  —\nID:  —\nDriver:  —\nScope:  —"},
 	} {

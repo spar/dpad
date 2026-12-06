@@ -18,7 +18,7 @@ func TestImageDetailsMetadataAndUsage(t *testing.T) {
 		RepoTags: []string{"web:z", "web:a"}, RepoDigests: []string{"web@sha256:digest"},
 		Config: &dockerspec.DockerOCIImageConfig{ImageConfig: ocispec.ImageConfig{Entrypoint: []string{"/start"}, Cmd: []string{"serve"}, User: "1000", WorkingDir: "/app", Labels: map[string]string{"z": "last", "a": "first"}, Env: []string{"SECRET=must-not-appear"}}},
 	}, Containers: []container.Summary{{ID: "z-id", Names: []string{"/z-stopped"}, State: container.StateExited}, {ID: "a-id", Names: []string{"/a-running"}, State: container.StateRunning}}}
-	out := ansi.Strip(ImageDetails(info))
+	out := ansi.Strip(ImageDetails(info, 0))
 	for _, want := range []string{"sha256:image", "linux", "arm64", "v8", "web:a", "web@sha256:digest", "/start", "serve", "1000", "/app", "a=first", "1 running / 2 total", "a-running", "z-stopped", "exited"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
@@ -33,7 +33,7 @@ func TestImageDetailsMetadataAndUsage(t *testing.T) {
 	if info.Image.RepoTags[0] != "web:z" {
 		t.Fatal("render mutated source tags")
 	}
-	if out := ansi.Strip(ImageDetails(docker.ImageInfo{})); !strings.Contains(out, "unused") || !strings.Contains(out, "none") {
+	if out := ansi.Strip(ImageDetails(docker.ImageInfo{}, 0)); !strings.Contains(out, "unused") || !strings.Contains(out, "none") {
 		t.Fatal("empty metadata was not handled")
 	}
 }

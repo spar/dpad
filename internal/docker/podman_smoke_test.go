@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/api/types/network"
 )
 
@@ -96,6 +97,14 @@ func TestPodmanSmoke(t *testing.T) {
 		if len(row) != len(procs.Titles) {
 			t.Fatalf("top row has %d fields for %d titles: %q", len(row), len(procs.Titles), row)
 		}
+	}
+
+	img, err := c.ImageDetails(ctx, web.ImageID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.HistoryError != "" || len(img.History) == 0 || !slices.ContainsFunc(img.History, func(h image.HistoryResponseItem) bool { return h.Size > 0 }) {
+		t.Fatalf("history = %+v, %q", img.History, img.HistoryError)
 	}
 
 	watchCtx, stop := context.WithCancel(ctx)

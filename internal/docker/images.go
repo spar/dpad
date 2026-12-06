@@ -13,6 +13,11 @@ import (
 type ImageInfo struct {
 	Image      image.InspectResponse
 	Containers []container.Summary
+	// History lists the image's layers newest first, as docker history does.
+	// A daemon that can't list them still shows the rest of the details, so
+	// the failure is kept as text (it travels in the browser demo's JSON).
+	History      []image.HistoryResponseItem
+	HistoryError string `json:",omitempty"`
 }
 
 // ImageRemoval captures the identity and effect shown in the confirmation.
@@ -40,7 +45,13 @@ func (c *Client) ImageDetails(ctx context.Context, id string) (ImageInfo, error)
 	if err != nil {
 		return ImageInfo{}, err
 	}
-	return ImageInfo{Image: res.InspectResponse, Containers: ContainersUsingImage(items, res.ID)}, nil
+	info := ImageInfo{Image: res.InspectResponse, Containers: ContainersUsingImage(items, res.ID)}
+	history, err := c.api.ImageHistory(ctx, res.ID)
+	if err != nil {
+		info.HistoryError = err.Error()
+	}
+	info.History = history.Items
+	return info, nil
 }
 
 // ImageConfig returns the environment and labels an image sets, which its

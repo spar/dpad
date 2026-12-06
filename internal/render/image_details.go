@@ -24,7 +24,9 @@ func ImageUsage(items []container.Summary) string {
 	return fmt.Sprintf("%d running / %d total", running, len(items))
 }
 
-func ImageDetails(info docker.ImageInfo) string {
+// ImageDetails renders an image's inspect data, layers and the containers
+// using it; width bounds the layers table.
+func ImageDetails(info docker.ImageInfo, width int) string {
 	i := info.Image
 	var b detailBuilder
 	b.field("ID", i.ID)
@@ -68,5 +70,6 @@ func ImageDetails(info docker.ImageInfo) string {
 	for _, c := range items {
 		fmt.Fprintf(&b, "%s  %s  %s\n", ShortID(c.ID), docker.ContainerName(c.Names), StateStyle(string(c.State), ExitCode(c.Status)).Render(string(c.State)))
 	}
+	layersSection(&b, info.History, info.HistoryError, width)
 	return strings.TrimRight(b.String(), "\n")
 }

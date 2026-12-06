@@ -47,6 +47,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `d` / `enter` (Networks) | inspect the selected network |
 | `tab` (network details) | switch metadata / endpoints; `d` or `enter` on an endpoint opens container details |
 | `r` / `g` (Events) | reverse time order / return to newest and follow arrivals |
+| `L` (Images) or `enter`/`L` (image details) | [layers](#image-layers): each build step's size, age and command; `enter` shows a step's whole command |
 | `x` (Images or image details) | confirm removal of the selected tag or image |
 | `S` / `x` / `R` | start (or unpause) / stop / restart (asks y/N) |
 | `P` / `K` / `D` | pause / kill (SIGKILL) / remove, killing a running container first (asks y/N) |
@@ -583,8 +584,29 @@ The Images list loads at startup and reloads when the tab is opened or with
 containers. `unused` means none reference the image; a failed usage refresh shows
 `unknown`, not `unused`. Press `d` or `enter` for tags, digests, creation date,
 OS/architecture, size, configuration, labels, and the names/states of containers
-using the image. Environment variables are omitted. Scroll and pan as in container
-details, `ctrl+r` refreshes, and `esc` or `q` returns to Images.
+using the image, then its layers. Environment variables are omitted. Scroll and
+pan as in container details, `ctrl+r` refreshes, and `esc` or `q` returns to
+Images.
+
+### Image layers
+
+Image details end with the image's history, the same data `docker history`
+prints: one row per build step, newest first, with its size, its share of the
+layers' total, its age and a shortened command (`/bin/sh -c`, `#(nop)` and
+BuildKit's `# buildkit` marker are dropped, so rows read like a Dockerfile).
+The up to three biggest layers that each hold at least a tenth of the total
+are highlighted, and steps that add no files, such as `ENV` or `CMD`, show `0B`
+dimmed.
+
+Press `L` on an image row, or `enter` or `L` in image details, for the Layers
+screen. `s` sorts by step or by size, `r` reverses, and `enter` shows the
+selected step's whole command with each continuation line on its own line,
+plus its creation time and builder comment. There `←`/`→` move to the previous
+or next step and `esc` returns to the list. `y` copies the command, the command
+exactly as recorded, or the step's image ID when the daemon has one (pulled
+images show `<missing>` for all but the last step). Layer sizes are
+uncompressed and can add up to less than the image's size on daemons that also
+count compressed content.
 
 Press `x` on an image row or in image details to remove the selected reference,
 then `y` to confirm. With multiple tags, this removes only the selected tag and
