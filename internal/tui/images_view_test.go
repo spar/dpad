@@ -109,9 +109,17 @@ func TestImageRemovalConfirmationAndDetailsReturn(t *testing.T) {
 	if a.imageDetails == nil || a.details != nil {
 		t.Fatal("image details used container view")
 	}
-	press(a, "e", "S", "R", "enter")
+	press(a, "e", "S", "R")
 	if a.shell != nil || a.logs != nil || a.confirm != nil {
 		t.Fatal("image details offered container actions")
+	}
+	press(a, "enter")
+	if a.layers == nil || a.logs != nil {
+		t.Fatal("enter in image details did not open its layers")
+	}
+	press(a, "esc")
+	if a.layers != nil || a.imageDetails == nil {
+		t.Fatal("esc did not return from layers to image details")
 	}
 	press(a, "x")
 	_, remove := a.Update(key("y"))

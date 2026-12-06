@@ -90,6 +90,9 @@ func (a *App) applyDaemonProbe(msg daemonProbeMsg) tea.Cmd {
 		if a.imageDetails != nil {
 			cmds = append(cmds, a.imageDetails.load())
 		}
+		if a.layers != nil {
+			cmds = append(cmds, a.layers.load())
+		}
 		if a.volumeDetails != nil {
 			cmds = append(cmds, a.volumeDetails.load())
 		}

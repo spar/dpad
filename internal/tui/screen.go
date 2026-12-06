@@ -71,6 +71,9 @@ func (a *App) screens() []screen {
 	if a.volumeDetails != nil {
 		open = append(open, a.volumeDetails)
 	}
+	if a.layers != nil {
+		open = append(open, a.layers)
+	}
 	if a.imageDetails != nil {
 		open = append(open, a.imageDetails)
 	}

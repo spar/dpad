@@ -65,6 +65,7 @@ type App struct {
 	details         *DetailsView
 	processes       *processesView
 	imageDetails    *ImageDetailsView
+	layers          *layersView
 	volumeDetails   *VolumeDetailsView
 	networkDetails  *NetworkDetailsView
 	projectAction   *projectActionView
@@ -514,6 +515,13 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			return cmd
 		}
 		return a.openSelectedContainer()
+	case "L":
+		if images, ok := a.tabs[a.active].(*ImagesView); ok {
+			if removal, ok := images.SelectedImage(); ok {
+				return a.openLayers(removal, nil)
+			}
+			return nil
+		}
 	case "T":
 		if id, name, ok := a.tabs[a.active].Selected(); ok {
 			return a.openProcesses(id, name)
@@ -783,7 +791,7 @@ func (a *App) footer() string {
 		keys = append(keys, "space/enter", "expand/collapse")
 	} else if images, ok := a.tabs[a.active].(*ImagesView); ok {
 		if _, ok := images.SelectedImage(); ok {
-			keys = append(keys, "d/enter", "image details", "y", "copy", "x", "remove tag/image")
+			keys = append(keys, "d/enter", "image details", "L", "layers", "y", "copy", "x", "remove tag/image")
 		}
 		keys = append(keys, "X", "prune")
 	} else if volumes, ok := a.tabs[a.active].(*VolumesView); ok {
@@ -893,6 +901,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"d", "inspect selected container, image, volume, or network"},
 		{"e", "open a shell in the selected container (choose executable, enter to open)"},
 		{"w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"},
+		{"L", "layers of the selected image: each build step's size, age and command (enter for the whole command)"},
 		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
 		{"S / x / R", "start (or unpause) / stop / restart selected container"},
 		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},

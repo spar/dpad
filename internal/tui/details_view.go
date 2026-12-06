@@ -147,11 +147,21 @@ type ImageDetailsView struct {
 	detailView
 	client  dockerClient
 	removal docker.ImageRemoval
+	info    *docker.ImageInfo
+	width   int
 }
 
 func NewImageDetailsView(ctx context.Context, c dockerClient, removal docker.ImageRemoval, width, height int) (*ImageDetailsView, tea.Cmd) {
-	v := &ImageDetailsView{detailView: newDetailView(ctx, width, height, "loading…"), client: c, removal: removal}
+	v := &ImageDetailsView{detailView: newDetailView(ctx, width, height, "loading…"), client: c, removal: removal, width: width}
 	return v, v.load()
+}
+
+func (v *ImageDetailsView) SetSize(width, height int) {
+	v.width = width
+	v.detailView.SetSize(width, height)
+	if v.info != nil {
+		v.vp.SetContent(render.ImageDetails(*v.info, width))
+	}
 }
 
 func (v *ImageDetailsView) load() tea.Cmd {
@@ -170,10 +180,12 @@ func (v *ImageDetailsView) Update(msg tea.Msg) tea.Cmd {
 		}
 		v.loading, v.err = false, msg.err
 		if msg.err != nil {
+			v.info = nil
 			v.vp.SetContent(render.Error.Render("error: " + msg.err.Error()))
 		} else {
+			v.info = &msg.info
 			v.removal.UntagOnly = len(msg.info.Image.RepoTags) > 1
-			v.vp.SetContent(render.ImageDetails(msg.info))
+			v.vp.SetContent(render.ImageDetails(msg.info, v.width))
 		}
 		return nil
 	case tea.KeyPressMsg:
@@ -280,7 +292,7 @@ func (v *DetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (v *ImageDetailsView) Footer() string {
-	return hints("esc", "back", detailHints, "scroll", "←→", "pan", "g/G", "top/bottom", "ctrl+r", "refresh", "x", "remove tag/image")
+	return hints("esc", "back", detailHints, "scroll", "enter/L", "layers", "←→", "pan", "g/G", "top/bottom", "ctrl+r", "refresh", "x", "remove tag/image")
 }
 
 func (v *ImageDetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
@@ -292,6 +304,11 @@ func (v *ImageDetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 	case key == "x":
 		if !v.loading && v.err == nil {
 			a.askImageRemoval(v.removal)
+		}
+		return nil
+	case key == "enter" || key == "L":
+		if v.info != nil {
+			return a.openLayers(v.removal, v.info)
 		}
 		return nil
 	}
