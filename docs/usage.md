@@ -34,6 +34,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `v` (Stats) | toggle Compose projects / flat containers |
 | `space` / `enter` (Stats project) | expand/collapse a project; `space` on a member returns to its project |
 | `d` | open details of the selected container or image (`esc` back) |
+| `T` | show the processes running in the selected container, as `docker top` lists them, read again every 2 seconds; also from details (`enter` logs, `d` details, `esc` back) |
 | `e` | choose a shell executable for the selected container (`enter` opens, `esc` cancels) |
 | `y` | [copy](#copy-to-the-clipboard) the selected row's name, ID, image, IP or path, or a value in details; `y` again copies the first |
 | `enter` | follow logs of the selected container (`esc` back) |

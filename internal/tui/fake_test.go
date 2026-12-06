@@ -22,6 +22,8 @@ type fakeClient struct {
 	images         []image.Summary
 	inspect        container.InspectResponse
 	inspectErr     error
+	procs          docker.Processes
+	procsErr       error
 	imageInfo      docker.ImageInfo
 	imageErr       error
 	imageEnv       []string
@@ -82,6 +84,11 @@ func (f *fakeClient) RemoveImage(_ context.Context, removal docker.ImageRemoval)
 func (f *fakeClient) Inspect(_ context.Context, id string) (container.InspectResponse, error) {
 	_ = f.record("inspect", id)
 	return f.inspect, f.inspectErr
+}
+
+func (f *fakeClient) Processes(_ context.Context, id string) (docker.Processes, error) {
+	_ = f.record("top", id)
+	return f.procs, f.procsErr
 }
 
 func (f *fakeClient) record(verb, id string) error {

@@ -63,6 +63,7 @@ type App struct {
 	confirm         *pending
 	logs            *LogsView
 	details         *DetailsView
+	processes       *processesView
 	imageDetails    *ImageDetailsView
 	volumeDetails   *VolumeDetailsView
 	networkDetails  *NetworkDetailsView
@@ -428,7 +429,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
 		switch key {
-		case "e", "S", "x", "R", "P", "K", "D", "X", "N":
+		case "e", "T", "S", "x", "R", "P", "K", "D", "X", "N":
 			return nil
 		}
 	}
@@ -507,6 +508,10 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			return cmd
 		}
 		return a.openSelectedContainer()
+	case "T":
+		if id, name, ok := a.tabs[a.active].Selected(); ok {
+			return a.openProcesses(id, name)
+		}
 	case "e":
 		if id, name, ok := a.tabs[a.active].Selected(); ok {
 			return a.openShell(id, name)
@@ -881,6 +886,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"enter", "follow logs, expand a Stats project, or inspect resource details"},
 		{"d", "inspect selected container, image, volume, or network"},
 		{"e", "open a shell in the selected container (choose executable, enter to open)"},
+		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
 		{"S / x / R", "start (or unpause) / stop / restart selected container"},
 		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},
 		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
@@ -899,7 +905,9 @@ func (a *App) helpRows() (string, [][2]string) {
 	_, volumesTab := a.tabs[a.active].(*VolumesView)
 	_, networksTab := a.tabs[a.active].(*NetworksView)
 	if eventsTab || volumesTab || networksTab {
-		global = slices.DeleteFunc(global, func(h [2]string) bool { return h[0] == "e" || h[0] == "S / x / R" || h[0] == "P / K / D" })
+		global = slices.DeleteFunc(global, func(h [2]string) bool {
+			return h[0] == "e" || h[0] == "T" || h[0] == "S / x / R" || h[0] == "P / K / D"
+		})
 	}
 	if eventsTab {
 		global = slices.DeleteFunc(global, func(h [2]string) bool { return h[0] == "X" })
