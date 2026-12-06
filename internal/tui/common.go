@@ -44,6 +44,10 @@ type dockerClient interface {
 	RemoveImage(ctx context.Context, removal docker.ImageRemoval) error
 	Inspect(ctx context.Context, id string) (container.InspectResponse, error)
 	Processes(ctx context.Context, id string) (docker.Processes, error)
+	PortURL(ctx context.Context, p docker.WebPort, tunnel bool) (string, error)
+	RemoteHost() string
+	Tunnel(p docker.WebPort) (string, bool)
+	CloseTunnel(p docker.WebPort) bool
 	Start(ctx context.Context, id string) error
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error

@@ -262,6 +262,17 @@ func (c *Client) Processes(context.Context, string) (docker.Processes, error) {
 	return docker.Processes{}, errDemo
 }
 
+// PortURL points at localhost: the demo's daemon is pretend-local.
+func (c *Client) PortURL(_ context.Context, p docker.WebPort, _ bool) (string, error) {
+	return "http://localhost:" + strconv.Itoa(int(p.Public)), nil
+}
+
+func (c *Client) RemoteHost() string { return "" }
+
+func (c *Client) Tunnel(docker.WebPort) (string, bool) { return "", false }
+
+func (c *Client) CloseTunnel(docker.WebPort) bool { return false }
+
 func (c *Client) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
 	if b, ok := c.s.Output[OutputKey(id, cmd)]; ok {
 		return b, nil

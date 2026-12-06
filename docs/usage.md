@@ -34,6 +34,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `v` (Stats) | toggle Compose projects / flat containers |
 | `space` / `enter` (Stats project) | expand/collapse a project; `space` on a member returns to its project |
 | `d` | open details of the selected container or image (`esc` back) |
+| `w` | open the selected container's published TCP port in the browser (`open`, `xdg-open` or the Windows URL handler). With several ports a picker lists them: `enter`/`w` open, `t` open through an SSH tunnel (`ssh://` daemons only), `y` copy the URL, `x` close the port's open tunnel. A local daemon opens `localhost`, a `tcp://` daemon its host name, and an `ssh://` daemon the SSH host; a port bound to `127.0.0.1` on the server goes through `ssh -L` to a free local port, which stays open until `dp` exits or you close it: a port with an open tunnel always opens the picker, which shows the tunnel's local address, and `x` closes it. The status line shows the URL tried. Also from details |
 | `T` | show the processes running in the selected container, as `docker top` lists them, read again every 2 seconds; also from details (`enter` logs, `d` details, `esc` back) |
 | `e` | choose a shell executable for the selected container (`enter` opens, `esc` cancels) |
 | `y` | [copy](#copy-to-the-clipboard) the selected row's name, ID, image, IP or path, or a value in details; `y` again copies the first |

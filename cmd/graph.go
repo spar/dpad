@@ -3,17 +3,15 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
+	"github.com/spar/dpad/internal/browser"
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
 	"github.com/spar/dpad/internal/topology"
@@ -86,7 +84,7 @@ func writeGraph(m topology.Map, format, output string) error {
 			return err
 		}
 		fmt.Fprintln(render.Out, "Saved "+output)
-		if err := openInBrowser(output); err != nil {
+		if err := openFile(output); err != nil {
 			fmt.Fprintln(render.Out, render.Dim.Render("Open it in a browser: "+err.Error()))
 		}
 		return nil
@@ -109,21 +107,11 @@ func writeGraphFile(m topology.Map, format, path string) error {
 	return f.Close()
 }
 
-// openInBrowser opens a local file with the desktop's default handler.
-func openInBrowser(path string) error {
+// openFile opens a local file with the desktop's default handler.
+func openFile(path string) error {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return err
 	}
-	var c *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		c = exec.Command("open", abs)
-	case "windows":
-		c = exec.Command("rundll32", "url.dll,FileProtocolHandler", abs)
-	default:
-		c = exec.Command("xdg-open", abs)
-	}
-	c.Stdout, c.Stderr = io.Discard, io.Discard
-	return c.Start()
+	return browser.Open(abs)
 }

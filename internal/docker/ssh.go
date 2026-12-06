@@ -78,6 +78,7 @@ type sshTunnel struct {
 	target  SSHTarget
 	network string // "unix" or "tcp"
 	local   string // the socket path, or 127.0.0.1:port
+	remote  string // host:port a port forward reaches; empty for the daemon socket
 	dir     string // holds the socket; empty for tcp
 
 	mu       sync.Mutex
@@ -189,7 +190,11 @@ func (t *sshTunnel) args(batch bool) []string {
 		local = escape.Replace(local)
 	}
 	args = append(args, t.target.Options(batch)...)
-	return append(args, "-L", local+":"+escape.Replace(t.target.Socket), "--", t.target.Host)
+	remote := escape.Replace(t.target.Socket)
+	if t.remote != "" {
+		remote = t.remote
+	}
+	return append(args, "-L", local+":"+remote, "--", t.target.Host)
 }
 
 // listening reports whether ssh has bound the local end.

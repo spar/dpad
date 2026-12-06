@@ -75,6 +75,7 @@ type App struct {
 	shell           *shellPrompt
 	contextPicker   *contextPicker
 	copyPicker      *copyPicker
+	portPicker      *portPicker
 	themePicker     *themePicker
 	editorPicker    *editorPicker
 	settings        *settingsMenu
@@ -329,6 +330,9 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case composeEditSavedMsg:
 		return a.composeEditSaved(msg)
+	case portURLMsg:
+		a.actionsInFlight = max(a.actionsInFlight-1, 0)
+		return a.portURLDone(msg)
 	case actionDoneMsg:
 		a.actionsInFlight = max(a.actionsInFlight-1, 0)
 		a.flash, a.flashErr = msg.text, msg.err != nil
@@ -429,7 +433,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
 		switch key {
-		case "e", "T", "S", "x", "R", "P", "K", "D", "X", "N":
+		case "e", "T", "w", "S", "x", "R", "P", "K", "D", "X", "N":
 			return nil
 		}
 	}
@@ -457,6 +461,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		a.openSettings()
 	case "y":
 		a.openCopyForTab()
+	case "w":
+		return a.openPortForTab()
 	case "I":
 		return a.openSystemView()
 	case "M":
@@ -886,6 +892,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"enter", "follow logs, expand a Stats project, or inspect resource details"},
 		{"d", "inspect selected container, image, volume, or network"},
 		{"e", "open a shell in the selected container (choose executable, enter to open)"},
+		{"w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"},
 		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
 		{"S / x / R", "start (or unpause) / stop / restart selected container"},
 		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},
@@ -906,7 +913,7 @@ func (a *App) helpRows() (string, [][2]string) {
 	_, networksTab := a.tabs[a.active].(*NetworksView)
 	if eventsTab || volumesTab || networksTab {
 		global = slices.DeleteFunc(global, func(h [2]string) bool {
-			return h[0] == "e" || h[0] == "T" || h[0] == "S / x / R" || h[0] == "P / K / D"
+			return h[0] == "e" || h[0] == "T" || h[0] == "w" || h[0] == "S / x / R" || h[0] == "P / K / D"
 		})
 	}
 	if eventsTab {

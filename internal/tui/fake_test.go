@@ -24,6 +24,9 @@ type fakeClient struct {
 	inspectErr     error
 	procs          docker.Processes
 	procsErr       error
+	remoteHost     string
+	tunnels        map[uint16]string
+	portErr        error
 	imageInfo      docker.ImageInfo
 	imageErr       error
 	imageEnv       []string
@@ -89,6 +92,28 @@ func (f *fakeClient) Inspect(_ context.Context, id string) (container.InspectRes
 func (f *fakeClient) Processes(_ context.Context, id string) (docker.Processes, error) {
 	_ = f.record("top", id)
 	return f.procs, f.procsErr
+}
+
+func (f *fakeClient) PortURL(_ context.Context, p docker.WebPort, tunnel bool) (string, error) {
+	_ = f.record("port url", fmt.Sprintf("%s:%d tunnel=%t", p.HostIP, p.Public, tunnel))
+	host := "localhost"
+	if f.remoteHost != "" && !tunnel && !p.Loopback() {
+		host = f.remoteHost
+	}
+	return fmt.Sprintf("http://%s:%d", host, p.Public), f.portErr
+}
+
+func (f *fakeClient) RemoteHost() string { return f.remoteHost }
+
+func (f *fakeClient) Tunnel(p docker.WebPort) (string, bool) {
+	local, ok := f.tunnels[p.Public]
+	return local, ok
+}
+
+func (f *fakeClient) CloseTunnel(p docker.WebPort) bool {
+	_, ok := f.tunnels[p.Public]
+	delete(f.tunnels, p.Public)
+	return ok
 }
 
 func (f *fakeClient) record(verb, id string) error {

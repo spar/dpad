@@ -369,6 +369,7 @@ would type `docker`:
 | `enter` | follow logs of the selected container or Compose project |
 | `d` | details |
 | `e` | open a shell in the container |
+| `w` | open the container's published port in the browser; over `ssh://` it uses the server's address, or an SSH tunnel for ports bound to `127.0.0.1`, which `x` in the picker closes (also from details) |
 | `T` | the container's processes, like `docker top`, refreshed every 2 seconds (also from details) |
 | `y` | copy the row's name, ID, image, IP or path, or a value in details, to the clipboard (works over SSH with OSC 52) |
 | `S` / `x` / `R` | start / stop / restart, after a `y/N` confirmation |

@@ -3,7 +3,7 @@ title: Monitor Docker containers on a remote server over SSH
 heading: Monitor Docker on a remote server over SSH
 nav: Remote Docker over SSH
 description: Watch and manage containers on a remote Docker host from your laptop with dpad and DOCKER_HOST=ssh://, including rootless Docker, saved contexts and reconnects.
-updated: 2026-11-28
+updated: 2026-12-06
 order: 2
 related: /docs/contexts/, /docs/edit-compose-file/, /docs/update-compose-images/
 -->
@@ -52,10 +52,20 @@ related: /docs/contexts/, /docs/edit-compose-file/, /docs/update-compose-images/
     <tr><td>Shell into a container (<kbd>e</kbd>)</td><td>Yes, through your local <code>docker</code> CLI</td></tr>
     <tr><td>Update Compose images (<kbd>u</kbd>)</td><td>Yes. Compose runs on the server in the project's folder when the files are there (<a href="/docs/update-compose-images/">guide</a>)</td></tr>
     <tr><td>Edit a Compose file (<kbd>e</kbd> on a project)</td><td>Yes. dp reads and writes the file on the server (<a href="/docs/edit-compose-file/">guide</a>)</td></tr>
+    <tr><td>Open a published port in the browser (<kbd>w</kbd>)</td><td>Yes. The server's address, or an SSH tunnel for ports bound to <code>127.0.0.1</code> (<a href="#open-ports">below</a>)</td></tr>
     <tr><td>Host panel and System screen (<kbd>I</kbd>)</td><td>Yes. The server's CPU, memory, load and disk, read from its <code>/proc</code> over one more SSH connection (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
   </tbody>
 </table>
 <p>Compose updates and edits, and the host's own usage, need a POSIX shell on the server and key or agent authentication without prompts. Compose updates and edits also need Compose v2 there.</p>
+
+<h2 id="open-ports">Open a container's port in the browser</h2>
+<p>Press <kbd>w</kbd> on a container (or in its details) to open its published port. With several ports, a picker lists them. Over <code>ssh://</code> dp picks the address for you:</p>
+<ul>
+  <li><b>Published on all addresses</b> (<code>8080:80</code>): dp opens <code>http://server:8080</code>, using the host from your <code>DOCKER_HOST</code> or context.</li>
+  <li><b>Published on the server's loopback</b> (<code>127.0.0.1:8080:80</code>): nothing off the server can reach it, so dp starts <code>ssh -N -L</code> from a free port on your <code>127.0.0.1</code> to it and opens <code>http://127.0.0.1:&lt;port&gt;</code>. The tunnel uses the same SSH options as the Docker connection, needs key or agent authentication, and stays up until dp exits. To close it sooner, press <kbd>w</kbd> on the container again: the picker shows which ports have a tunnel open, and <kbd>x</kbd> closes the selected one.</li>
+  <li><b>Behind a firewall or VPN:</b> if the direct address doesn't load, press <kbd>t</kbd> in the picker to open the port through a tunnel instead.</li>
+</ul>
+<p>Ports 443 and 8443 inside the container open as <code>https</code>. The status line shows the URL dp tried, and <kbd>y</kbd> in the picker copies it.</p>
 
 <h2>When something is slow</h2>
 <p>Run dp with a debug log and attach it to a bug report:</p>

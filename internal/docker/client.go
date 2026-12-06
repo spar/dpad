@@ -8,6 +8,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
@@ -22,6 +23,10 @@ type Client struct {
 	tunnel *sshTunnel // set for ssh:// endpoints
 	label  string
 	cliEnv []string
+	daemon string // the endpoint, ssh:// as given
+
+	forwardMu sync.Mutex
+	forwards  map[string]*sshTunnel // published ports opened over ssh, by remote host:port
 }
 
 // engine is the part of the Engine API client dpad uses, so tests can
@@ -136,7 +141,7 @@ func newClient(ctx context.Context, name, host string, opts []client.Opt) (*Clie
 	}
 	label := connectionLabel(name, daemon)
 	debuglog.Info("docker client", "endpoint", label)
-	return &Client{api: api, tunnel: tunnel, label: label, cliEnv: env}, nil
+	return &Client{api: api, tunnel: tunnel, label: label, cliEnv: env, daemon: daemon}, nil
 }
 
 func isSSHHost(host string) bool { return strings.HasPrefix(host, "ssh://") }
@@ -166,7 +171,14 @@ func (c *Client) Ping(ctx context.Context) error {
 }
 
 func (c *Client) Close() error {
-	return errors.Join(c.api.Close(), c.tunnel.Close())
+	errs := []error{c.api.Close(), c.tunnel.Close()}
+	c.forwardMu.Lock()
+	for _, f := range c.forwards {
+		errs = append(errs, f.Close())
+	}
+	c.forwards = nil
+	c.forwardMu.Unlock()
+	return errors.Join(errs...)
 }
 
 // Containers lists containers; all includes stopped ones.
