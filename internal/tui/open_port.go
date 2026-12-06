@@ -1,37 +1,18 @@
 package tui
 
 import (
-	"io"
-	"os/exec"
-	"runtime"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/spar/dpad/internal/browser"
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
 	"github.com/spar/dpad/internal/sortx"
 )
 
-// openURL hands a URL to the desktop's browser. A variable so tests don't
-// open one.
-var openURL = func(u string) error {
-	var c *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		c = exec.Command("open", u)
-	case "windows":
-		c = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
-	default:
-		c = exec.Command("xdg-open", u)
-	}
-	c.Stdout, c.Stderr = io.Discard, io.Discard
-	if err := c.Start(); err != nil {
-		return err
-	}
-	go func() { _ = c.Wait() }()
-	return nil
-}
+// openURL is a variable so tests don't open a browser.
+var openURL = browser.Open
 
 type portURLMsg struct {
 	url    string
