@@ -111,12 +111,42 @@ func (c *Client) webHost(p WebPort) string {
 	return "localhost"
 }
 
-func (c *Client) forward(ctx context.Context, p WebPort) (string, error) {
+// forwardRemote is the address on the SSH host a tunnel for p reaches.
+func forwardRemote(p WebPort) string {
 	bind := "127.0.0.1"
 	if p.specific() || p.Loopback() {
 		bind = p.HostIP.String()
 	}
-	remote := net.JoinHostPort(bind, strconv.Itoa(int(p.Public)))
+	return net.JoinHostPort(bind, strconv.Itoa(int(p.Public)))
+}
+
+// Tunnel reports the local address of p's open ssh forward, if it has one.
+func (c *Client) Tunnel(p WebPort) (string, bool) {
+	c.forwardMu.Lock()
+	defer c.forwardMu.Unlock()
+	f := c.forwards[forwardRemote(p)]
+	if f == nil {
+		return "", false
+	}
+	return f.local, true
+}
+
+// CloseTunnel stops p's ssh forward; it reports whether there was one.
+func (c *Client) CloseTunnel(p WebPort) bool {
+	c.forwardMu.Lock()
+	remote := forwardRemote(p)
+	f := c.forwards[remote]
+	delete(c.forwards, remote)
+	c.forwardMu.Unlock()
+	if f == nil {
+		return false
+	}
+	_ = f.Close()
+	return true
+}
+
+func (c *Client) forward(ctx context.Context, p WebPort) (string, error) {
+	remote := forwardRemote(p)
 	c.forwardMu.Lock()
 	defer c.forwardMu.Unlock()
 	if f := c.forwards[remote]; f != nil {

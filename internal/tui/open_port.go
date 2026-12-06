@@ -34,16 +34,19 @@ var openURL = func(u string) error {
 }
 
 type portURLMsg struct {
-	url  string
-	err  error
-	copy bool
+	url    string
+	err    error
+	copy   bool
+	tunnel bool
 }
 
-// portPicker lists a container's published TCP ports when it has more than one.
+// portPicker lists a container's published TCP ports when it has more than
+// one, or when one has an open tunnel that x can close.
 type portPicker struct {
 	list[docker.WebPort]
 	subject string
 	remote  string // the SSH host, or "" when no tunnel is possible
+	client  dockerClient
 }
 
 // openPort opens the container's only published TCP port, or a picker for several.
@@ -53,9 +56,11 @@ func (a *App) openPort(name string, ports []docker.WebPort) tea.Cmd {
 		a.flash, a.flashErr = name+" has no published TCP ports", true
 		return nil
 	case 1:
-		return a.startPortURL(ports[0], false, false)
+		if _, open := a.client.Tunnel(ports[0]); !open {
+			return a.startPortURL(ports[0], false, false)
+		}
 	}
-	p := &portPicker{subject: name, remote: a.client.RemoteHost()}
+	p := &portPicker{subject: name, remote: a.client.RemoteHost(), client: a.client}
 	p.list = list[docker.WebPort]{
 		columns: []render.Column{{Header: "PORT"}, {Header: "CONTAINER"}, {Header: "BOUND TO"}},
 		keys:    []sortx.Key{sortx.Name}, key: sortx.Name,
@@ -77,7 +82,10 @@ func (p *portPicker) boundTo(wp docker.WebPort) string {
 	if wp.HostIP.IsValid() && !wp.HostIP.IsUnspecified() {
 		where = wp.HostIP.String()
 	}
-	if p.remote != "" && wp.Loopback() {
+	switch local, open := p.client.Tunnel(wp); {
+	case open:
+		where += render.Accent.Render(" · tunnel open on " + local)
+	case p.remote != "" && wp.Loopback():
 		where += render.Dim.Render(" · ssh tunnel")
 	}
 	return where
@@ -92,7 +100,8 @@ func (a *App) startPortURL(wp docker.WebPort, tunnel, copy bool) tea.Cmd {
 	a.actionsInFlight++
 	return func() tea.Msg {
 		u, err := c.PortURL(ctx, wp, tunnel)
-		return portURLMsg{url: u, err: err, copy: copy}
+		_, open := c.Tunnel(wp)
+		return portURLMsg{url: u, err: err, copy: copy, tunnel: open && (tunnel || wp.Loopback())}
 	}
 }
 
@@ -110,6 +119,9 @@ func (a *App) portURLDone(msg portURLMsg) tea.Cmd {
 		}
 		// Shown so a URL the browser can't reach is easy to spot.
 		a.flash, a.flashErr = "opened "+msg.url, false
+		if msg.tunnel {
+			a.flash += " through an ssh tunnel (w, then x closes it)"
+		}
 	}
 	return nil
 }
@@ -135,7 +147,12 @@ func (p *portPicker) Status() string {
 func (p *portPicker) Footer() string {
 	keys := []string{"↑↓/j/k", "move", "enter/w", "open"}
 	if p.remote != "" {
-		keys = append(keys, "t", "open through ssh tunnel")
+		keys = append(keys, "t", "open via tunnel")
+	}
+	if wp, ok := p.selected(); ok {
+		if _, open := p.client.Tunnel(wp); open {
+			keys = append(keys, "x", "close tunnel")
+		}
 	}
 	return hints(append(keys, "y", "copy URL", "esc", "cancel")...)
 }
@@ -147,6 +164,12 @@ func (p *portPicker) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 	switch key {
 	case "esc", "q":
 		a.portPicker = nil
+		return nil
+	case "x":
+		if wp, ok := p.selected(); ok && p.client.CloseTunnel(wp) {
+			p.rowCache = nil
+			a.flash, a.flashErr = "closed the ssh tunnel to port "+strconv.Itoa(int(wp.Public)), false
+		}
 		return nil
 	case "enter", "w", "t", "y":
 		if key == "t" && p.remote == "" {

@@ -269,6 +269,10 @@ func (c *Client) PortURL(_ context.Context, p docker.WebPort, _ bool) (string, e
 
 func (c *Client) RemoteHost() string { return "" }
 
+func (c *Client) Tunnel(docker.WebPort) (string, bool) { return "", false }
+
+func (c *Client) CloseTunnel(docker.WebPort) bool { return false }
+
 func (c *Client) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
 	if b, ok := c.s.Output[OutputKey(id, cmd)]; ok {
 		return b, nil

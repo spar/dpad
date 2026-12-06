@@ -76,7 +76,7 @@ func TestOpenPortPickerOverSSH(t *testing.T) {
 			t.Errorf("picker is missing %q:\n%s", want, view)
 		}
 	}
-	if !strings.Contains(ansi.Strip(a.portPicker.Footer()), "t open through ssh tunnel") {
+	if !strings.Contains(ansi.Strip(a.portPicker.Footer()), "t open via tunnel") {
 		t.Fatalf("footer = %q", ansi.Strip(a.portPicker.Footer()))
 	}
 
@@ -143,5 +143,31 @@ func TestOpenPortReportsErrors(t *testing.T) {
 	run(a, a.update(key("w")))
 	if !a.flashErr || !strings.Contains(a.flash, "couldn't open http://localhost:8080") {
 		t.Fatalf("status = %q", a.flash)
+	}
+}
+
+func TestOpenPortPickerClosesATunnel(t *testing.T) {
+	opened := stubBrowser(t)
+	f := &fakeClient{remoteHost: "server", tunnels: map[uint16]string{5432: "127.0.0.1:40001"}}
+	a := portTestApp(f, container.PortSummary{IP: loopback, PrivatePort: 5432, PublicPort: 5432, Type: "tcp"})
+	a.update(key("w"))
+	if a.portPicker == nil || len(*opened) != 0 {
+		t.Fatal("a port with an open tunnel should open the picker, so x can close it")
+	}
+	if view := ansi.Strip(a.portPicker.View()); !strings.Contains(view, "tunnel open on 127.0.0.1:40001") {
+		t.Fatalf("picker does not show the tunnel:\n%s", view)
+	}
+	if !strings.Contains(ansi.Strip(a.portPicker.Footer()), "x close tunnel") {
+		t.Fatalf("footer = %q", ansi.Strip(a.portPicker.Footer()))
+	}
+	a.update(key("x"))
+	if len(f.tunnels) != 0 || a.flash != "closed the ssh tunnel to port 5432" || a.portPicker == nil {
+		t.Fatalf("tunnels %v, status %q", f.tunnels, a.flash)
+	}
+	if view := ansi.Strip(a.portPicker.View()); strings.Contains(view, "tunnel open") || !strings.Contains(view, "· ssh tunnel") {
+		t.Fatalf("picker still shows the closed tunnel:\n%s", view)
+	}
+	if strings.Contains(ansi.Strip(a.portPicker.Footer()), "close tunnel") {
+		t.Fatal("footer still offers to close it")
 	}
 }

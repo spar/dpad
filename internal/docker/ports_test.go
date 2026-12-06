@@ -113,6 +113,23 @@ func TestPortURLOverSSH(t *testing.T) {
 		t.Fatalf("t should tunnel a port bound everywhere: %q, %v", forced, err)
 	}
 
+	if local, ok := c.Tunnel(lo); !ok || "http://"+local != got {
+		t.Fatalf("Tunnel = %q, %t; want the open forward %q", local, ok, got)
+	}
+	if _, ok := c.Tunnel(WebPort{Public: 9999}); ok {
+		t.Fatal("a port that was never opened has no tunnel")
+	}
+	if !c.CloseTunnel(lo) || c.CloseTunnel(lo) {
+		t.Fatal("CloseTunnel should close the forward once")
+	}
+	if _, ok := c.Tunnel(lo); ok {
+		t.Fatal("a closed tunnel is still listed")
+	}
+	if resp, err := http.Get(got); err == nil {
+		resp.Body.Close()
+		t.Fatal("the closed tunnel still answers")
+	}
+
 	lines := starts(t, log)
 	if len(lines) != 2 {
 		t.Fatalf("ssh started %d times, want 2: %q", len(lines), lines)

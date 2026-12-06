@@ -195,7 +195,7 @@
 <p>Press <kbd>w</kbd> on a container (or in its details) to open its published port. With several ports, a picker lists them. Over <code>ssh://</code> dp picks the address for you:</p>
 <ul>
   <li><b>Published on all addresses</b> (<code>8080:80</code>): dp opens <code>http://server:8080</code>, using the host from your <code>DOCKER_HOST</code> or context.</li>
-  <li><b>Published on the server's loopback</b> (<code>127.0.0.1:8080:80</code>): nothing off the server can reach it, so dp starts <code>ssh -N -L</code> from a free port on your <code>127.0.0.1</code> to it and opens <code>http://127.0.0.1:&lt;port&gt;</code>. The tunnel uses the same SSH options as the Docker connection, needs key or agent authentication, and stays up until dp exits.</li>
+  <li><b>Published on the server's loopback</b> (<code>127.0.0.1:8080:80</code>): nothing off the server can reach it, so dp starts <code>ssh -N -L</code> from a free port on your <code>127.0.0.1</code> to it and opens <code>http://127.0.0.1:&lt;port&gt;</code>. The tunnel uses the same SSH options as the Docker connection, needs key or agent authentication, and stays up until dp exits. To close it sooner, press <kbd>w</kbd> on the container again: the picker shows which ports have a tunnel open, and <kbd>x</kbd> closes the selected one.</li>
   <li><b>Behind a firewall or VPN:</b> if the direct address doesn't load, press <kbd>t</kbd> in the picker to open the port through a tunnel instead.</li>
 </ul>
 <p>Ports 443 and 8443 inside the container open as <code>https</code>. The status line shows the URL dp tried, and <kbd>y</kbd> in the picker copies it.</p>
