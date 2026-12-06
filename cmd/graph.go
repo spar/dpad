@@ -107,7 +107,6 @@ func writeGraphFile(m topology.Map, format, path string) error {
 	return f.Close()
 }
 
-
 // openFile opens a local file with the desktop's default handler.
 func openFile(path string) error {
 	abs, err := filepath.Abs(path)
