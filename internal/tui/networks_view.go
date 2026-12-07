@@ -147,5 +147,5 @@ func (v *NetworksView) Status() string {
 	return s
 }
 func (v *NetworksView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"d / enter", "inspect network configuration and endpoints"}, [2]string{"/", "filter by network name/ID, driver, scope, project, or configured container"})
+	return append(v.list.Help(), [2]string{"d / enter", "inspect network configuration and endpoints"}, [2]string{"D", "remove the selected network, or every marked one (asks first)"}, [2]string{"/", "filter by network name/ID, driver, scope, project, or configured container"})
 }

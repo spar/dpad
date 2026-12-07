@@ -53,6 +53,9 @@ func (a *App) screens() []screen {
 	if a.composeDown != nil {
 		open = append(open, a.composeDown)
 	}
+	if a.bulk != nil {
+		open = append(open, a.bulk)
+	}
 	if a.prune != nil {
 		open = append(open, a.prune)
 	}

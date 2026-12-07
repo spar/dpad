@@ -1,9 +1,12 @@
 package tui
 
 import (
+	"maps"
 	"slices"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
@@ -53,12 +56,93 @@ type list[T any] struct {
 	table                    *render.PreparedTable
 	tableRows                []row
 	tableColumns             []render.Column
+
+	// marked holds the keys of rows picked for a bulk action. Keys outlive
+	// reloads; rows that disappear lose their mark.
+	marked map[string]bool
 }
 
 // setItems replaces the list's items after a load.
 func (l *list[T]) setItems(items []T, err error) {
 	l.items, l.err, l.loaded = items, err, true
 	l.rowCache = nil
+	if err == nil && len(l.marked) > 0 {
+		live := map[string]bool{}
+		for _, r := range l.allRows() {
+			live[r.key] = true
+		}
+		maps.DeleteFunc(l.marked, func(k string, _ bool) bool { return !live[k] })
+	}
+}
+
+// allRows returns every row in sort order, ignoring the filter.
+func (l *list[T]) allRows() []row {
+	items := slices.Clone(l.items)
+	l.sort(items, l.key, l.reverse)
+	var rows []row
+	for _, it := range items {
+		rows = append(rows, l.rows(it)...)
+	}
+	return rows
+}
+
+// toggleMark marks or unmarks the selected row and moves to the next one.
+func (l *list[T]) toggleMark() {
+	_, keys := l.visible()
+	if !l.loaded || l.err != nil || len(keys) == 0 {
+		return
+	}
+	k := keys[l.cur.index(keys)]
+	if l.marked[k] {
+		delete(l.marked, k)
+	} else {
+		if l.marked == nil {
+			l.marked = map[string]bool{}
+		}
+		l.marked[k] = true
+	}
+	l.cur.move(keys, 1)
+}
+
+// markShown marks every row the filter shows, or unmarks them all when they
+// already are.
+func (l *list[T]) markShown() {
+	_, keys := l.visible()
+	if !l.loaded || l.err != nil || len(keys) == 0 {
+		return
+	}
+	all := !slices.ContainsFunc(keys, func(k string) bool { return !l.marked[k] })
+	if l.marked == nil {
+		l.marked = map[string]bool{}
+	}
+	for _, k := range keys {
+		if all {
+			delete(l.marked, k)
+		} else {
+			l.marked[k] = true
+		}
+	}
+}
+
+func (l *list[T]) clearMarks() { l.marked = nil }
+
+func (l *list[T]) markCount() int { return len(l.marked) }
+
+// selectedRows returns the selected row, if there is one, as markedRows would.
+func (l *list[T]) selectedRows() []row {
+	rows, keys := l.visible()
+	if !l.loaded || l.err != nil || len(rows) == 0 {
+		return nil
+	}
+	return []row{rows[l.cur.index(keys)]}
+}
+
+// markedRows returns the marked rows in sort order, filtered out or not.
+func (l *list[T]) markedRows() []row {
+	if len(l.marked) == 0 {
+		return nil
+	}
+	return slices.DeleteFunc(l.allRows(), func(r row) bool { return !l.marked[r.key] })
 }
 
 // preserveSelection keeps the selected row, or its position if it disappears.
@@ -162,7 +246,11 @@ func (l *list[T]) view(height int) string {
 		l.tableRows = rows
 		l.tableVersion = l.rowVersion
 	}
-	l.table.Width = l.width
+	gutter := 0
+	if len(l.marked) > 0 {
+		gutter = ansi.StringWidth(markGutter)
+	}
+	l.table.Width = max(l.width-gutter, 0)
 	sel := l.cur.index(keys)
 	if l.noHighlight {
 		sel = -1
@@ -177,8 +265,23 @@ func (l *list[T]) view(height int) string {
 		l.top = sel - avail + 1
 	}
 	l.shown = min(avail, len(rows)-l.top)
-	return l.table.WindowFrom(sel, height, l.top)
+	out := l.table.WindowFrom(sel, height, l.top)
+	if gutter == 0 {
+		return out
+	}
+	lines := strings.Split(out, "\n")
+	for i := range lines {
+		prefix := strings.Repeat(" ", gutter)
+		if i > 0 && l.marked[keys[l.top+i-1]] {
+			prefix = render.Accent.Render(markGutter)
+		}
+		lines[i] = prefix + lines[i]
+	}
+	return strings.Join(lines, "\n")
 }
+
+// markGutter is drawn before marked rows while any row is marked.
+const markGutter = "✓ "
 
 // clickRow selects the row drawn on line of the last view, where line 0 is
 // the header. It reports whether a row was there.

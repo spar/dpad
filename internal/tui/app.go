@@ -71,6 +71,7 @@ type App struct {
 	projectAction   *projectActionView
 	composeDown     *composeDownView
 	prune           *pruneView
+	bulk            *bulkView
 	composeUpdate   *composeUpdateView
 	composeEdit     *composeEditView
 	shell           *shellPrompt
@@ -441,6 +442,9 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if cmd, ok := a.runCustomCommand(key); ok {
 		return cmd
 	}
+	if cmd, ok := a.bulkKey(key); ok {
+		return cmd
+	}
 
 	switch key {
 	case "X":
@@ -760,6 +764,9 @@ func (a *App) footer() string {
 		return fitHints(a.width, []string{"tab", "switch", "o", "settings", "/", "filter", "r", "reverse time", "g", "top/follow", "d/enter", "container details", "?", "help", "q", "quit"}, generalHints, 2)
 	}
 
+	if keys := a.bulkHints(); keys != nil {
+		return fitHints(a.width, keys, []string{"q", "?", "ctrl+a", "space"}, 0)
+	}
 	keys := []string{"tab", "switch"}
 	if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
 		if projects.selectedProject() != nil {
@@ -787,21 +794,24 @@ func (a *App) footer() string {
 	}
 	if _, _, ok := a.tabs[a.active].Selected(); ok {
 		keys = append(keys, "d", "details", "enter", "logs", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove", "y", "copy")
+		if _, ok := a.markTab(); ok {
+			keys = append(keys, "space", "mark")
+		}
 	} else if stats, ok := a.tabs[a.active].(*StatsView); ok && stats.selectedStatsProject() != nil {
 		keys = append(keys, "space/enter", "expand/collapse")
 	} else if images, ok := a.tabs[a.active].(*ImagesView); ok {
 		if _, ok := images.SelectedImage(); ok {
-			keys = append(keys, "d/enter", "image details", "L", "layers", "y", "copy", "x", "remove tag/image")
+			keys = append(keys, "d/enter", "image details", "L", "layers", "y", "copy", "x", "remove tag/image", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
 	} else if volumes, ok := a.tabs[a.active].(*VolumesView); ok {
 		if _, ok := volumes.SelectedVolume(); ok {
-			keys = append(keys, "d/enter", "volume details", "y", "copy")
+			keys = append(keys, "d/enter", "volume details", "y", "copy", "D", "remove", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
 	} else if networks, ok := a.tabs[a.active].(*NetworksView); ok {
 		if _, _, ok := networks.SelectedNetwork(); ok {
-			keys = append(keys, "d/enter", "network details", "y", "copy")
+			keys = append(keys, "d/enter", "network details", "y", "copy", "D", "remove", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
 	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
@@ -853,7 +863,11 @@ func fitHints(width int, pairs, lowFirst []string, keepTail int) string {
 func hints(pairs ...string) string {
 	var parts []string
 	for i := 0; i+1 < len(pairs); i += 2 {
-		parts = append(parts, keyStyle.Render(pairs[i])+" "+render.Dim.Render(pairs[i+1]))
+		part := keyStyle.Render(pairs[i])
+		if pairs[i+1] != "" {
+			part += " " + render.Dim.Render(pairs[i+1])
+		}
+		parts = append(parts, part)
 	}
 	return strings.Join(parts, render.Dim.Render(" · "))
 }
@@ -903,8 +917,8 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"},
 		{"L", "layers of the selected image: each build step's size, age and command (enter for the whole command)"},
 		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
-		{"S / x / R", "start (or unpause) / stop / restart selected container"},
-		{"P / K / D", "pause / kill / remove selected container (remove kills it first if running)"},
+		{"S / x / R", "start (or unpause) / stop / restart selected or marked containers"},
+		{"P / K / D", "pause / kill / remove selected or marked containers (remove kills them first if running)"},
 		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
 		{"y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"},
 		{"C", "choose a color theme, previewed as you move"},
@@ -927,6 +941,9 @@ func (a *App) helpRows() (string, [][2]string) {
 	}
 	if eventsTab {
 		global = slices.DeleteFunc(global, func(h [2]string) bool { return h[0] == "X" })
+	}
+	if _, ok := a.markTab(); ok {
+		global = append(global, [2]string{"space / ctrl+a", "mark the selected row / all shown rows (again unmarks); actions then apply to every marked row after one confirmation; esc clears the marks"})
 	}
 	return a.tabs[a.active].Title(), append(append(global, a.tabs[a.active].Help()...), a.customCommandHelp()...)
 }
