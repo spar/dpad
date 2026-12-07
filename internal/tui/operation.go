@@ -61,7 +61,7 @@ func newOperation[T any](ctx context.Context, c dockerClient, id func(T) string)
 	ctx, cancel := context.WithCancel(ctx)
 	return operation[T]{
 		ctx: ctx, cancel: cancel, client: c, stage: stageLoading, id: id,
-		list: list[opRow[T]]{sort: func([]opRow[T], sortx.Key, bool) {}, loaded: true},
+		list: list[opRow[T]]{sort: func([]opRow[T], sortx.Key, bool) {}, listState: listState{loaded: true}},
 	}
 }
 

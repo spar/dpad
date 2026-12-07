@@ -99,7 +99,8 @@ func newComposeUpdate(ctx context.Context, c dockerClient, selected string, widt
 			}
 			return []row{{key: r.project.Name, cells: []string{r.project.Name, where, services, v.result(r)}}}
 		},
-		empty: "no Compose projects with containers", loaded: true,
+		empty:     "no Compose projects with containers",
+		listState: listState{loaded: true},
 	}
 	v.SetSize(width, height)
 	return v, v.plan()
