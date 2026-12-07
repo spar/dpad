@@ -46,6 +46,10 @@ type ContainersView struct {
 	// the theme.
 	cells      map[string][]string
 	cellsTheme int
+	// usageGen counts stats updates; drawnGen holds the one each row's CPU
+	// and MEM cells were drawn at, so only rows on screen are redrawn.
+	usageGen uint64
+	drawnGen map[string]uint64
 	// times holds each container's start and finish, read once with inspect
 	// and again after an event for it, since docker's status text only says
 	// "Up 4 days".
@@ -71,12 +75,14 @@ func NewContainersView(ctx context.Context, c dockerClient) *ContainersView {
 		empty:   "no containers",
 	}}
 	v.rows = v.containerRows
+	v.refresh = v.refreshUsage
 	return v
 }
 
 func (v *ContainersView) containerRows(c container.Summary) []row {
 	if v.cells == nil || v.cellsTheme != render.ThemeGeneration() {
 		v.cells, v.cellsTheme = map[string][]string{}, render.ThemeGeneration()
+		v.drawnGen = map[string]uint64{}
 	}
 	cells, ok := v.cells[c.ID]
 	if !ok {
@@ -90,8 +96,21 @@ func (v *ContainersView) containerRows(c container.Summary) []row {
 	if v.showUsage() {
 		cpu, mem := v.usageCells(c.ID, time.Now())
 		cells = slices.Insert(slices.Clip(cells), 2, cpu, mem)
+		v.drawnGen[c.ID] = v.usageGen
 	}
 	return []row{{key: c.ID, cells: cells, id: c.ID, name: docker.ContainerName(c.Names)}}
+}
+
+// refreshUsage redraws a row's CPU and MEM cells if stats changed since
+// they were drawn. Usage doesn't change the sort order, so the rows stay.
+func (v *ContainersView) refreshUsage(r row) []string {
+	if !v.showUsage() || v.drawnGen[r.id] == v.usageGen || len(r.cells) < 4 {
+		return nil
+	}
+	cells := slices.Clone(r.cells)
+	cells[2], cells[3] = v.usageCells(r.id, time.Now())
+	v.drawnGen[r.id] = v.usageGen
+	return cells
 }
 
 func (v *ContainersView) showUsage() bool { return v.usage != nil && v.graph != render.GraphOff }
@@ -270,10 +289,9 @@ func (v *ContainersView) Update(msg tea.Msg) tea.Cmd {
 	case imageUpdatesMsg:
 		v.cells, v.rowCache = nil, nil
 	case statsSourceBatchMsg, statsTickMsg, statsStartedMsg, statsClosedMsg, statsErrMsg:
-		// Redraw with the samples StatsView takes from the same message.
-		if v.showUsage() {
-			v.rowCache = nil
-		}
+		// View redraws the rows on screen with the samples StatsView takes
+		// from the same message.
+		v.usageGen++
 	}
 	return nil
 }

@@ -24,6 +24,10 @@ type row struct {
 
 // list is the sortable, filterable table shared by the list tabs. Tabs embed
 // it, supply items, and describe how to match, sort and render them.
+//
+// Go compiles a generic type's methods once per item type, and there are
+// two dozen list types, so list[T] only builds rows from items. Everything
+// that works on rows lives in listState, which is compiled once.
 type list[T any] struct {
 	columns []render.Column
 	keys    []sortx.Key       // sort keys "s" cycles through
@@ -36,7 +40,12 @@ type list[T any] struct {
 	loading string // shown until loaded
 	empty   string // shown when no row matches
 
-	items       []T
+	items []T
+	listState
+}
+
+// listState is the part of a list that doesn't depend on its item type.
+type listState struct {
 	loaded      bool
 	err         error
 	noHighlight bool // hide the cursor (standalone `dp stats`)
@@ -57,6 +66,10 @@ type list[T any] struct {
 	tableRows                []row
 	tableColumns             []render.Column
 
+	// refresh, if set, returns new cells for a row about to be drawn, or nil
+	// to keep them, so cells that change often are only redrawn on screen.
+	refresh func(r row) []string
+
 	// marked holds the keys of rows picked for a bulk action. Keys outlive
 	// reloads; rows that disappear lose their mark.
 	marked map[string]bool
@@ -67,12 +80,17 @@ func (l *list[T]) setItems(items []T, err error) {
 	l.items, l.err, l.loaded = items, err, true
 	l.rowCache = nil
 	if err == nil && len(l.marked) > 0 {
-		live := map[string]bool{}
-		for _, r := range l.allRows() {
-			live[r.key] = true
-		}
-		maps.DeleteFunc(l.marked, func(k string, _ bool) bool { return !live[k] })
+		l.keepMarks(l.allRows())
 	}
+}
+
+// keepMarks drops the marks of rows that are gone.
+func (s *listState) keepMarks(rows []row) {
+	live := map[string]bool{}
+	for _, r := range rows {
+		live[r.key] = true
+	}
+	maps.DeleteFunc(s.marked, func(k string, _ bool) bool { return !live[k] })
 }
 
 // allRows returns every row in sort order, ignoring the filter.
@@ -89,52 +107,64 @@ func (l *list[T]) allRows() []row {
 // toggleMark marks or unmarks the selected row and moves to the next one.
 func (l *list[T]) toggleMark() {
 	_, keys := l.visible()
-	if !l.loaded || l.err != nil || len(keys) == 0 {
+	l.toggleMarkIn(keys)
+}
+
+func (s *listState) toggleMarkIn(keys []string) {
+	if !s.loaded || s.err != nil || len(keys) == 0 {
 		return
 	}
-	k := keys[l.cur.index(keys)]
-	if l.marked[k] {
-		delete(l.marked, k)
+	k := keys[s.cur.index(keys)]
+	if s.marked[k] {
+		delete(s.marked, k)
 	} else {
-		if l.marked == nil {
-			l.marked = map[string]bool{}
+		if s.marked == nil {
+			s.marked = map[string]bool{}
 		}
-		l.marked[k] = true
+		s.marked[k] = true
 	}
-	l.cur.move(keys, 1)
+	s.cur.move(keys, 1)
 }
 
 // markShown marks every row the filter shows, or unmarks them all when they
 // already are.
 func (l *list[T]) markShown() {
 	_, keys := l.visible()
-	if !l.loaded || l.err != nil || len(keys) == 0 {
+	l.markAll(keys)
+}
+
+func (s *listState) markAll(keys []string) {
+	if !s.loaded || s.err != nil || len(keys) == 0 {
 		return
 	}
-	all := !slices.ContainsFunc(keys, func(k string) bool { return !l.marked[k] })
-	if l.marked == nil {
-		l.marked = map[string]bool{}
+	all := !slices.ContainsFunc(keys, func(k string) bool { return !s.marked[k] })
+	if s.marked == nil {
+		s.marked = map[string]bool{}
 	}
 	for _, k := range keys {
 		if all {
-			delete(l.marked, k)
+			delete(s.marked, k)
 		} else {
-			l.marked[k] = true
+			s.marked[k] = true
 		}
 	}
 }
 
-func (l *list[T]) clearMarks() { l.marked = nil }
+func (s *listState) clearMarks() { s.marked = nil }
 
-func (l *list[T]) markCount() int { return len(l.marked) }
+func (s *listState) markCount() int { return len(s.marked) }
 
 // selectedRows returns the selected row, if there is one, as markedRows would.
 func (l *list[T]) selectedRows() []row {
 	rows, keys := l.visible()
-	if !l.loaded || l.err != nil || len(rows) == 0 {
+	return l.selectedIn(rows, keys)
+}
+
+func (s *listState) selectedIn(rows []row, keys []string) []row {
+	if !s.loaded || s.err != nil || len(rows) == 0 {
 		return nil
 	}
-	return []row{rows[l.cur.index(keys)]}
+	return []row{rows[s.cur.index(keys)]}
 }
 
 // markedRows returns the marked rows in sort order, filtered out or not.
@@ -142,7 +172,11 @@ func (l *list[T]) markedRows() []row {
 	if len(l.marked) == 0 {
 		return nil
 	}
-	return slices.DeleteFunc(l.allRows(), func(r row) bool { return !l.marked[r.key] })
+	return l.markedIn(l.allRows())
+}
+
+func (s *listState) markedIn(rows []row) []row {
+	return slices.DeleteFunc(rows, func(r row) bool { return !s.marked[r.key] })
 }
 
 // preserveSelection keeps the selected row, or its position if it disappears.
@@ -178,13 +212,17 @@ func (l *list[T]) visible() ([]row, []string) {
 	for _, it := range items {
 		rows = append(rows, l.rows(it)...)
 	}
+	l.cacheRows(rows)
+	return l.rowCache, l.keyCache
+}
+
+func (s *listState) cacheRows(rows []row) {
 	keys := make([]string, len(rows))
 	for i, r := range rows {
 		keys[i] = r.key
 	}
-	l.rowVersion++
-	l.rowCache, l.keyCache, l.rowTheme = rows, keys, render.ThemeGeneration()
-	return rows, keys
+	s.rowVersion++
+	s.rowCache, s.keyCache, s.rowTheme = rows, keys, render.ThemeGeneration()
 }
 
 func (l *list[T]) HandleKey(key string) tea.Cmd {
@@ -200,18 +238,18 @@ func (l *list[T]) HandleKey(key string) tea.Cmd {
 	return nil
 }
 
-func (l *list[T]) SetSize(width, height int) {
-	l.width, l.height = width, height
-	l.page = max(height-2, 1)
+func (s *listState) SetSize(width, height int) {
+	s.width, s.height = width, height
+	s.page = max(height-2, 1)
 }
 
-func (l *list[T]) SetFilter(filter string) {
-	if filter != l.filter {
-		l.filter, l.rowCache = filter, nil
+func (s *listState) SetFilter(filter string) {
+	if filter != s.filter {
+		s.filter, s.rowCache = filter, nil
 	}
 }
 
-func (l *list[T]) Filter() string { return l.filter }
+func (s *listState) Filter() string { return s.filter }
 
 func (l *list[T]) View() string {
 	return l.view(l.height)
@@ -227,52 +265,69 @@ func (l *list[T]) view(height int) string {
 		return render.Dim.Render(l.loading)
 	}
 	rows, keys := l.visible()
-	if len(rows) == 0 {
-		l.table = nil
-		l.tableRows, l.tableColumns = nil, nil
-		l.top, l.shown = 0, 0
-		return render.Dim.Render(l.empty)
-	}
+	var columns []render.Column
 	if l.table == nil || l.tableVersion != l.rowVersion {
-		columns := l.sortedColumns()
-		if l.table == nil || !slices.Equal(columns, l.tableColumns) || !slices.EqualFunc(rows, l.tableRows, func(a, b row) bool { return slices.Equal(a.cells, b.cells) }) {
+		columns = sortedColumns(l.columns, l.sortCol, l.key, l.reverse)
+	}
+	return l.draw(rows, keys, columns, l.empty, height)
+}
+
+// draw renders rows as a table of height lines, scrolled to the selection.
+// columns is only read when the rows changed since the last draw.
+func (s *listState) draw(rows []row, keys []string, columns []render.Column, empty string, height int) string {
+	if len(rows) == 0 {
+		s.table = nil
+		s.tableRows, s.tableColumns = nil, nil
+		s.top, s.shown = 0, 0
+		return render.Dim.Render(empty)
+	}
+	if s.table == nil || s.tableVersion != s.rowVersion {
+		if s.table == nil || !slices.Equal(columns, s.tableColumns) || !slices.EqualFunc(rows, s.tableRows, func(a, b row) bool { return slices.Equal(a.cells, b.cells) }) {
 			cells := make([][]string, len(rows))
 			for i, r := range rows {
 				cells[i] = r.cells
 			}
-			l.table = (render.Table{Columns: columns, Rows: cells, Width: l.width}).Prepare()
-			l.tableColumns = slices.Clone(columns)
+			s.table = (render.Table{Columns: columns, Rows: cells, Width: s.width}).Prepare()
+			s.tableColumns = slices.Clone(columns)
 		}
-		l.tableRows = rows
-		l.tableVersion = l.rowVersion
+		s.tableRows = rows
+		s.tableVersion = s.rowVersion
 	}
 	gutter := 0
-	if len(l.marked) > 0 {
+	if len(s.marked) > 0 {
 		gutter = ansi.StringWidth(markGutter)
 	}
-	l.table.Width = max(l.width-gutter, 0)
-	sel := l.cur.index(keys)
-	if l.noHighlight {
+	s.table.Width = max(s.width-gutter, 0)
+	sel := s.cur.index(keys)
+	if s.noHighlight {
 		sel = -1
 	}
 	avail := max(height-1, 1)
-	l.top = min(l.top, max(len(rows)-avail, 0))
+	s.top = min(s.top, max(len(rows)-avail, 0))
 	if sel < 0 {
-		l.top = 0
-	} else if sel < l.top {
-		l.top = sel
-	} else if sel >= l.top+avail {
-		l.top = sel - avail + 1
+		s.top = 0
+	} else if sel < s.top {
+		s.top = sel
+	} else if sel >= s.top+avail {
+		s.top = sel - avail + 1
 	}
-	l.shown = min(avail, len(rows)-l.top)
-	out := l.table.WindowFrom(sel, height, l.top)
+	s.shown = min(avail, len(rows)-s.top)
+	if s.refresh != nil {
+		for i := s.top; i < s.top+s.shown; i++ {
+			if cells := s.refresh(rows[i]); cells != nil {
+				rows[i].cells = cells
+				s.table.SetRow(i, cells)
+			}
+		}
+	}
+	out := s.table.WindowFrom(sel, height, s.top)
 	if gutter == 0 {
 		return out
 	}
 	lines := strings.Split(out, "\n")
 	for i := range lines {
 		prefix := strings.Repeat(" ", gutter)
-		if i > 0 && l.marked[keys[l.top+i-1]] {
+		if i > 0 && s.marked[keys[s.top+i-1]] {
 			prefix = render.Accent.Render(markGutter)
 		}
 		lines[i] = prefix + lines[i]
@@ -287,26 +342,30 @@ const markGutter = "✓ "
 // the header. It reports whether a row was there.
 func (l *list[T]) clickRow(line int) bool {
 	_, keys := l.visible()
-	i := l.top + line - 1
-	if line < 1 || line > l.shown || i >= len(keys) {
+	return l.clickKey(line, keys)
+}
+
+func (s *listState) clickKey(line int, keys []string) bool {
+	i := s.top + line - 1
+	if line < 1 || line > s.shown || i >= len(keys) {
 		return false
 	}
-	l.cur.key = keys[i]
+	s.cur.key = keys[i]
 	return true
 }
 
 // sortedColumns returns the columns with an arrow on the sorted one's header:
 // ▼ for biggest/newest/Z first, ▲ for the opposite.
-func (l *list[T]) sortedColumns() []render.Column {
-	i, ok := l.sortCol[l.key]
+func sortedColumns(columns []render.Column, sortCol map[sortx.Key]int, key sortx.Key, reverse bool) []render.Column {
+	i, ok := sortCol[key]
 	if !ok {
-		return l.columns
+		return columns
 	}
 	arrow := " ▲"
-	if sortx.Descending(l.key) != l.reverse {
+	if sortx.Descending(key) != reverse {
 		arrow = " ▼"
 	}
-	cols := slices.Clone(l.columns)
+	cols := slices.Clone(columns)
 	cols[i].Header += arrow
 	return cols
 }
@@ -324,17 +383,23 @@ func (l *list[T]) sortKeys() string {
 // way View does so actions never target a row that isn't on screen.
 func (l *list[T]) Selected() (string, string, bool) {
 	rows, keys := l.visible()
+	return selectedRow(rows, keys, l.cur)
+}
+
+func selectedRow(rows []row, keys []string, cur cursor) (string, string, bool) {
 	if len(rows) == 0 {
 		return "", "", false
 	}
-	r := rows[l.cur.index(keys)]
+	r := rows[cur.index(keys)]
 	return r.id, r.name, r.id != ""
 }
 
-func (l *list[T]) Help() [][2]string {
+func (l *list[T]) Help() [][2]string { return listHelp(l.keys) }
+
+func listHelp(keys []sortx.Key) [][2]string {
 	help := [][2]string{{"r", "reverse sort"}}
-	if len(l.keys) > 1 {
-		help = slices.Insert(help, 0, [2]string{"s", "cycle sort: " + sortx.Join(l.keys, " / ")})
+	if len(keys) > 1 {
+		help = slices.Insert(help, 0, [2]string{"s", "cycle sort: " + sortx.Join(keys, " / ")})
 	}
 	return help
 }

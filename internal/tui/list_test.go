@@ -116,7 +116,7 @@ func TestSortedColumnsMarksSortedHeader(t *testing.T) {
 		{sortx.Created, false, [2]string{"NAME", "SIZE"}},
 	} {
 		l.setSort(tc.key, tc.reverse)
-		cols := l.sortedColumns()
+		cols := sortedColumns(l.columns, l.sortCol, l.key, l.reverse)
 		if got := [2]string{cols[0].Header, cols[1].Header}; got != tc.want {
 			t.Errorf("%s reverse=%v: headers %q, want %q", tc.key, tc.reverse, got, tc.want)
 		}
