@@ -145,15 +145,18 @@ const hostInterval = 2 * time.Second
 const hostEnd = "@end"
 
 // hostScript prints a sample every interval. It runs in one long-lived
-// process, locally or over ssh, so polling costs no new connections.
+// process, locally or over ssh, so polling costs no new connections. It reads
+// /proc with shell builtins, leaving df and sleep as the only processes it
+// starts per sample.
 func hostScript(root string) string {
-	return fmt.Sprintf(`while :; do
-echo @cpu; head -n 1 /proc/stat || exit 1
-echo @mem; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
-echo @load; cat /proc/loadavg
-echo @uptime; cat /proc/uptime
-echo @net; tail -n +3 /proc/net/dev
-echo @disk; df -Pk %s 2>/dev/null | tail -n 1
+	return fmt.Sprintf(`p() { printf '%%s\n' "$1"; }
+while :; do
+echo @cpu; read -r l < /proc/stat || exit 1; p "$l"
+echo @mem; while read -r k v _; do case $k in MemTotal:|MemAvailable:|SwapTotal:|SwapFree:) p "$k $v";; esac; done < /proc/meminfo
+echo @load; read -r l < /proc/loadavg; p "$l"
+echo @uptime; read -r l < /proc/uptime; p "$l"
+echo @net; { read -r _; read -r _; while read -r l; do p "$l"; done; } < /proc/net/dev
+echo @disk; df -Pk %s 2>/dev/null | { read -r _; read -r l; p "$l"; }
 echo %s
 sleep %d
 done`, shellQuote(root), hostEnd, int(hostInterval/time.Second))
