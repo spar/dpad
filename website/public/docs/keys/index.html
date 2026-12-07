@@ -117,6 +117,7 @@
     <li><a href="/docs/docker-stats/">Docker stats</a></li>
     <li><a href="/docs/update-compose-images/">Update Compose images</a></li>
     <li><a href="/docs/edit-compose-file/">Edit Compose files</a></li>
+    <li><a href="/docs/clean-up-images/">Clean up in bulk</a></li>
     <li><a href="/docs/prune-preview/">Prune with a preview</a></li>
     <li><a href="/docs/events/">Events</a></li>
     <li><a href="/docs/contexts/">Docker contexts</a></li>
@@ -153,7 +154,7 @@
     <tr><td><kbd>ctrl+r</kbd></td><td>Refresh, check the connection and recheck <a href="/docs/update-compose-images/#drift">Compose drift</a></td></tr>
     <tr><td><kbd>c</kbd></td><td>Choose a Docker context for this session (list tabs)</td></tr>
     <tr><td><kbd>C</kbd></td><td>Choose a color theme, previewed live</td></tr>
-    <tr><td><kbd>o</kbd></td><td>Settings: theme, context, editor, CPU graph, host panel, proxy config, icons, mouse, config file</td></tr>
+    <tr><td><kbd>o</kbd></td><td>Settings: theme, context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file</td></tr>
     <tr><td><kbd>I</kbd></td><td>System: the daemon's host, engine versions, usage and <code>docker system df</code> (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
     <tr><td><kbd>M</kbd></td><td>Map: which domains reach which containers through reverse proxies, and the networks that join them; <kbd>tab</kbd> switches graph, routes and networks, <kbd>t</kbd> traces in the graph</td></tr>
     <tr><td><kbd>X</kbd></td><td>Preview a prune (<a href="/docs/prune-preview/">guide</a>)</td></tr>
@@ -183,7 +184,7 @@
 </table>
 
 <h2 id="bulk">Act on several rows at once</h2>
-<p>On Containers, Images, Volumes and Networks, mark rows first, then one key applies the action to all of them. A preview lists the marked rows; <kbd>y</kbd> runs it and each row shows its own result. Marks stay through refreshes and filters, and a row that disappears loses its mark.</p>
+<p>On Containers, Images, Volumes and Networks, mark rows first, then one key applies the action to all of them. A preview lists the marked rows; <kbd>y</kbd> runs it and each row shows its own result. Marks stay through refreshes and filters, and a row that disappears loses its mark. See <a href="/docs/clean-up-images/">clean up images, volumes and networks</a>.</p>
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
