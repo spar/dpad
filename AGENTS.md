@@ -40,6 +40,7 @@ make vet
 make lint     # golangci-lint, version pinned in the Makefile
 make vuln     # govulncheck
 make website  # copy docs/images into the website after make screenshots
+make perf BASE=v0.25.0  # binary size and benchmarks against an earlier release
 ```
 
 Run `make test vet lint` before considering a change done. CI runs the same
@@ -60,6 +61,9 @@ checks (`.github/workflows/`).
   update that guide and its `updated:` date in the same pull request.
 - Add or update tests next to the code you change (`*_test.go`). Tests use fakes
   (`fake_test.go`) rather than a live Docker daemon.
+- A change that adds work to a per-frame or per-tick path adds or extends a
+  benchmark. Keep existing benchmark names, so `make perf` can compare old
+  releases.
 
 ## Commits
 

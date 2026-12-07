@@ -32,6 +32,8 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test -race ./...
+      # The race detector changes allocation counts, so the budgets run without it.
+      - run: go test -run '^TestAllocationBudgets$' ./internal/tui/
 
   # Windows always runs on GitHub's runners; the self-hosted ones are Linux.
   # compose, tui and website/sync are left out of the tests: their fakes are
@@ -85,6 +87,35 @@ jobs:
             require('node:child_process').execFileSync(process.execPath,
               ['--test', 'scripts/release/version.test.cjs', 'scripts/release/packages.test.cjs'], { stdio: 'inherit' })
       - run: make lint
+
+  # Reports how much a pull request grows the binary. Size doesn't depend on
+  # the runner, so this is exact; it warns rather than fails.
+  size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Compare with the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          build() { CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o "$1" . && wc -c < "$1"; }
+          head=$(build "$RUNNER_TEMP/head")
+          git checkout -q "$BASE_SHA"
+          base=$(GOTOOLCHAIN=$(git show "$GITHUB_SHA:go.mod" | awk '/^toolchain /{print $2}') build "$RUNNER_TEMP/base")
+          diff=$(( (head - base) / 1024 ))
+          line="Stripped linux/amd64 binary: $(( base / 1024 )) KiB on the base, $(( head / 1024 )) KiB here (${diff} KiB)."
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          if (( diff > 200 )); then
+            echo "::warning title=Binary size::This pull request adds ${diff} KiB to the binary. See docs/local-development.md#6-checking-performance."
+          fi
 
   vuln:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
