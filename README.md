@@ -408,34 +408,35 @@ while it sits open in a terminal tab.
 **How it stays light**
 
 - One Docker event subscription drives the container lists, Projects and the Events timeline. Bursts of events are coalesced into at most one list refresh per second.
-- Stats updates are batched before redrawing. Project grouping, rates and sparklines are computed from the same stream and add no Docker requests.
+- Stats updates are batched before redrawing, and the Containers tab redraws its CPU and memory graphs only for the rows on screen. Project grouping, rates and sparklines are computed from the same stream and add no Docker requests.
 - Buffers have fixed limits: 5,000 log lines, 1,000 events, and 120 one-second history buckets (about 6 KiB) per container.
 - The TUI renders at up to 120 frames per second, and frames that haven't changed write nothing. Over SSH, event and log redraws are batched further.
 
-**Measured with the 19-container demo running**
+**Measured with the demo running (18 containers)**
 
 | | Result |
 |---|---|
-| Binary | 11.7 MiB on linux/amd64, static and stripped (`CGO_ENABLED=0`) |
-| Memory | about 27 MB resident with the TUI open and live stats streaming |
-| CPU | about 2% of one core in the same state (30-second average) |
-| `dp ps -a` | 115 to 118 ms, against 141 to 147 ms for `docker ps -a` (mean of 50 runs) |
-| `dp images` | 100 to 102 ms, against 111 to 115 ms for `docker images` (mean of 50 runs) |
+| Binary | 13.6 MiB on linux/amd64, static and stripped (`CGO_ENABLED=0`) |
+| Memory | about 28.5 MiB resident with the TUI open and live stats streaming |
+| CPU | about 2% of one core in the same state, including the host usage rows (30-second average) |
+| `dp ps -a` | 101 to 103 ms, against 126 to 132 ms for `docker ps -a` (mean of 50 runs) |
+| `dp images` | 211 to 235 ms, against 226 to 246 ms for `docker images` (mean of 50 runs) |
 
 **Microbenchmarks with 1,000 containers** (`go test -bench`)
 
 | Operation | Time per op |
 |---|---|
-| Move the selection and redraw the Containers tab (140×40 terminal) | 0.25 ms |
-| Move the selection and redraw the Projects tab (100 projects) | 0.24 ms |
-| Redraw the Stats tab | 0.07 ms |
-| Apply a stats batch for 1,000 containers, then redraw (100 collapsed projects) | 3.3 ms |
-| Apply a stats batch for 1,000 containers, then redraw (flat view) | 24 ms |
-| Record one sparkline sample | 22 ns, 0 allocations |
-| Compute network and disk rates for one sample | 53 ns, 0 allocations |
+| Move the selection and redraw the Containers tab (140×40 terminal) | 0.09 ms |
+| Move the selection and redraw the Projects tab (100 projects) | 0.13 ms |
+| Apply a stats tick to the Containers tab with CPU and memory graphs, then redraw | 0.23 ms |
+| Redraw the Stats tab | 0.04 ms |
+| Apply a stats batch for 1,000 containers, then redraw (100 collapsed projects) | 1.4 ms |
+| Apply a stats batch for 1,000 containers, then redraw (flat view) | 4.6 ms |
+| Record one sparkline sample | 14 ns, 0 allocations |
+| Compute network and disk rates for one sample | 40 ns, 0 allocations |
 
-<sub>Measured on a 4-vCPU Intel Xeon @ 2.10 GHz Linux VM with Docker Engine 29.9 and Go 1.26.11, on 26 November 2026. Your numbers will differ; reproduce the benchmarks with
-<code>go test -run '^$' -bench . -benchmem ./internal/...</code>.</sub>
+<sub>Measured on a 4-vCPU Intel Xeon @ 2.30 GHz Linux VM with Docker Engine 29.9 and Go 1.27.4, on 7 December 2026. Your numbers will differ; reproduce the benchmarks with
+<code>go test -run '^$' -bench . -benchmem ./internal/...</code>, or compare with an earlier release on your machine with <code>make perf BASE=&lt;tag&gt;</code>.</sub>
 
 ## Compared with other tools
 
