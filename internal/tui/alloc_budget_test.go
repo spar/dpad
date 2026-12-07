@@ -21,8 +21,8 @@ func TestAllocationBudgets(t *testing.T) {
 		{"key press, Containers, 1,000 containers", 340, func() func() { return keyPress(t, 0) }},
 		{"key press, Projects, 1,000 containers", 360, func() func() { return keyPress(t, 3) }},
 		{"key press, Volumes, 1,000 containers", 290, func() func() { return keyPress(t, 5) }},
-		{"stats tick, Containers, 50 containers, braille", 1700, func() func() {
-			v := usageView(50, render.GraphBraille)
+		{"stats tick, Containers, 1,000 containers, braille", 1320, func() func() {
+			v := usageView(1000, render.GraphBraille)
 			return func() { v.Update(statsTickMsg{}); v.View() }
 		}},
 	} {
