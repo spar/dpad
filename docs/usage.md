@@ -5,13 +5,14 @@ overview, installation and screenshots, see the [README](../README.md).
 
 - [Keys](#keys)
 - [Mouse](#mouse)
-- [Containers](#containers): details, shells
-- [Logs](#logs)
-- [Projects](#projects): grouped view, project logs, start/stop/restart, [image updates](#update-compose-projects)
-- [Images](#images)
+- [Containers](#containers): live CPU and memory, [host panel and System screen](#host-panel-and-system-screen), icons, details, shells, [copy](#copy-to-the-clipboard), [marking rows](#mark-rows-and-act-on-them-all)
+- [Logs](#logs): regex filter, wrap, timestamps, saving to a file
+- [Projects](#projects): grouped view, [compose down](#take-a-project-down), project logs, start/stop/restart, [newer images](#newer-images), [Compose drift](#compose-drift), [image updates](#update-compose-projects), [editing a Compose file](#edit-a-compose-file)
+- [Images](#images): details, [layers](#image-layers), removal
 - [Events](#events)
 - [Volumes](#volumes)
 - [Networks](#networks)
+- [Map](#map): proxy routes, Compose projects and shared networks, `dp graph`
 - [Prune](#prune): stopped containers, unused images, volumes, networks and build cache, or a whole system prune
 - [Stats](#stats): Compose grouping, history sparklines, I/O rates, stream recovery
 - [Custom commands](#custom-commands): the config file, key bindings, templates
@@ -262,6 +263,23 @@ some terminals ask you to allow it first, such as iTerm2's "Applications in
 terminal may access clipboard" setting. Inside tmux, run
 `tmux set -s set-clipboard on` (or add it to `~/.tmux.conf`), because tmux's
 default ignores clipboard requests from programs.
+
+### Mark rows and act on them all
+
+On Containers, Images, Volumes and Networks, `space` marks the selected row and
+moves to the next one, and `ctrl+a` marks every row the filter shows (again
+unmarks them). Marked rows get a `✓` in front. Marks stay through refreshes and
+filter changes; a row that disappears loses its mark, and `esc` clears them all
+(a second `esc` clears the filter). Projects and Stats keep `space` for
+expanding rows.
+
+While rows are marked, the action keys apply to all of them. On Containers,
+`S` `x` `R` `P` `K` `D` open a preview of the marked containers; `y` runs the
+action, up to four at a time, and each row shows its own result. On Images, `x`
+removes the marked tags one at a time: an image goes with its last tag, and one
+a container uses is kept. On Volumes and Networks, `D` removes the marked ones,
+or the selected one when none is marked, after the same preview. The marks stay
+after a run, so you can check the results and clear them with `esc`.
 
 ## Logs
 
@@ -876,18 +894,18 @@ Windows, or any path in `DPAD_CONFIG`). The file is read when `dp` starts.
 
 ```yaml
 customCommands:
-  - name: top
-    key: T
-    command: docker top {{.ID}}
+  - name: restart unless stopped
+    key: A
+    command: docker update --restart unless-stopped {{.ID}}
   - name: bash
     key: b
     attach: true
     command: docker exec -it {{.ID}} bash
-  - name: compose down
-    key: O
+  - name: rebuild
+    key: B
     scope: project
     confirm: true
-    command: docker compose -p {{.Project}} down
+    command: docker compose --project-directory {{.WorkingDir}} up -d --build
 
 # mouse: false   # leave the mouse to the terminal
 # theme: matrix   # see docs/themes.md
@@ -896,12 +914,14 @@ customCommands:
 # icons: nerd     # auto, nerd or off; see "Icons"
 # hostPanel: off  # hide the host panel; see "Host panel and System screen"
 # proxyConfig: off  # read proxy routes from labels and env only; see "Map"
+# updateCheck: off  # only N checks registries; see "Newer images"
+# logsDir: ~/dp-logs  # where ctrl+s in logs saves; see "Logs"
 ```
 
 | Field | Meaning |
 |---|---|
 | `name` | shown in help, confirmations and the status line |
-| `key` | a key `dp` doesn't already use, such as `b`, `o`, `T` or `ctrl+o` |
+| `key` | a key `dp` doesn't already use, such as `b`, `A`, `B` or `ctrl+o` |
 | `scope` | `container` (default): a container row in Containers, Stats, Projects or Events. `project`: a project row in Projects |
 | `command` | run by `/bin/sh -c` (PowerShell on Windows) |
 | `attach` | `true` hands the terminal to the command, for interactive commands; `dp` comes back when it exits |

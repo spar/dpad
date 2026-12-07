@@ -2,7 +2,7 @@
 title: dpad: stop juggling docker ps, stats and logs, for Docker and Podman
 description: dpad (dp) is an open source terminal UI and CLI for Docker and Podman: live container stats, multi-container logs and Compose project controls.
 og: A terminal UI and CLI for Docker and Podman: live stats with sparklines, logs from many containers in one stream and Compose project controls. Anything else goes straight to docker.
-updated: 2026-12-02
+updated: 2026-12-07
 layout: bare
 -->
 <main class="home">
@@ -78,7 +78,7 @@ layout: bare
   <div class="feature">
     <div class="text">
       <h3><kbd>4</kbd> Projects</h3>
-      <p>Compose projects grouped by service, with running and unhealthy counts. <kbd>u</kbd> previews and runs <code>pull</code> and <code>up -d</code>. <kbd>e</kbd> edits the Compose file, checks it and shows the diff before saving, also over SSH.</p>
+      <p>Compose projects grouped by service, with running and unhealthy counts. <code>↑</code> marks a service whose image has a newer version in the registry, and <code>≠</code> one whose Compose file changed since it was created. <kbd>u</kbd> previews and runs <code>pull</code> and <code>up -d</code>. <kbd>e</kbd> edits the Compose file, checks it and shows the diff before saving, also over SSH.</p>
       <a class="more" href="/docs/update-compose-images/">Update images</a> <a class="more" href="/docs/edit-compose-file/">Edit Compose files</a>
     </div>
     <div class="shot"><img src="/assets/shots/compose-edit.svg" width="1348" height="634" loading="lazy" alt="Reviewing an edit to a Compose file: valid, the image change it makes, and a diff"></div>
@@ -96,10 +96,15 @@ layout: bare
   <h3 class="keys-title">Other keys</h3>
   <dl class="keys">
     <div><dt><kbd>d</kbd> Details</dt><dd>The selected container's state, Compose info, networks with IPs, DNS names and aliases, ports, environment with secrets masked, labels, mounts and health checks.</dd></div>
+    <div><dt><kbd>y</kbd> Copy</dt><dd>The selected row's name, ID, image, IP or path, or any value in details, to your clipboard, also over SSH. <a class="link" href="/docs/copy-to-clipboard/">Guide</a></dd></div>
+    <div><dt><kbd>w</kbd> Open port</dt><dd>Opens a container's published port in the browser, through an SSH tunnel when it is bound to the server's <code>127.0.0.1</code>. <a class="link" href="/docs/remote-docker-ssh/#open-ports">Guide</a></dd></div>
+    <div><dt><kbd>T</kbd> Processes</dt><dd>What is running inside the container, as <code>docker top</code> lists it, refreshed every 2 seconds.</dd></div>
+    <div><dt><kbd>L</kbd> Layers</dt><dd>Each build step of an image with its size and command, to see what made it big. <a class="link" href="/docs/clean-up-images/">Guide</a></dd></div>
+    <div><dt><kbd>space</kbd> Mark</dt><dd>Mark several containers, images, volumes or networks, then start, stop or remove them all after one preview.</dd></div>
     <div><dt><kbd>5</kbd> Events</dt><dd>A live timeline of lifecycle and health events, filterable by container, project, service or type. <a class="link" href="/docs/events/">Guide</a></dd></div>
     <div><dt><kbd>X</kbd> Prune</dt><dd>Lists exactly what a prune would remove, up to a whole <code>docker system prune -a</code>, then removes only those after you confirm. <a class="link" href="/docs/prune-preview/">Guide</a></dd></div>
     <div><dt><kbd>I</kbd> System</dt><dd>The host and engine: OS, kernel, cores, memory, versions, drivers, disk usage and reclaimable space. Over SSH, the server's. <a class="link" href="/docs/docker-host-usage/">Guide</a></dd></div>
-    <div><dt><kbd>o</kbd> Settings</dt><dd>Theme, Docker context, editor, CPU graph style, host panel, proxy config, icons and mouse, saved to <code>config.yaml</code>. <a class="link" href="/docs/config/">Guide</a></dd></div>
+    <div><dt><kbd>o</kbd> Settings</dt><dd>Theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, icons and mouse, saved to <code>config.yaml</code>. <a class="link" href="/docs/config/">Guide</a></dd></div>
     <div><dt><kbd>?</kbd> Help</dt><dd>The keys for the view you are in. <a class="link" href="/docs/keys/">All keyboard shortcuts</a></dd></div>
   </dl>
 </section>

@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-02",
+    "dateModified": "2026-12-07",
     "description": "Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.",
     "headline": "Getting started",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -117,6 +117,7 @@
     <li><a href="/docs/docker-stats/">Docker stats</a></li>
     <li><a href="/docs/update-compose-images/">Update Compose images</a></li>
     <li><a href="/docs/edit-compose-file/">Edit Compose files</a></li>
+    <li><a href="/docs/clean-up-images/">Clean up in bulk</a></li>
     <li><a href="/docs/prune-preview/">Prune with a preview</a></li>
     <li><a href="/docs/events/">Events</a></li>
     <li><a href="/docs/contexts/">Docker contexts</a></li>
@@ -139,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Getting started</nav>
   <h1>Getting started</h1>
-  <p class="updated">Updated 2 December 2026</p>
+  <p class="updated">Updated 7 December 2026</p>
 <p class="lead">dpad installs one program with two names, <code>dpad</code> and the short <code>dp</code>. Run <code>dp</code> on its own for the full-screen terminal UI, or use it in place of <code>docker</code> for everyday commands.</p>
 
 <h2>What you need</h2>
@@ -176,7 +177,7 @@
   <thead><tr><th>Key</th><th>Tab</th><th>What it shows</th></tr></thead>
   <tbody>
     <tr><td><kbd>1</kbd></td><td>Containers</td><td>Every container with live CPU and memory graphs, state, uptime, a health dot and ports, under the host's CPU and memory (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
-    <tr><td><kbd>2</kbd></td><td>Images</td><td>Images, their size and which containers use them</td></tr>
+    <tr><td><kbd>2</kbd></td><td>Images</td><td>Images, their size and which containers use them; <kbd>L</kbd> shows an image's layers (<a href="/docs/clean-up-images/">guide</a>)</td></tr>
     <tr><td><kbd>3</kbd></td><td>Stats</td><td>Live CPU, memory, network and disk, grouped by Compose project (<a href="/docs/docker-stats/">guide</a>)</td></tr>
     <tr><td><kbd>4</kbd></td><td>Projects</td><td>Compose projects and services, with logs, updates, edits and <code>down</code></td></tr>
     <tr><td><kbd>5</kbd></td><td>Events</td><td>A live timeline of lifecycle and health events (<a href="/docs/events/">guide</a>)</td></tr>

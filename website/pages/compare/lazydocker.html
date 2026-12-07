@@ -4,18 +4,17 @@ heading: dpad vs lazydocker
 nav: dpad vs lazydocker
 description: An honest comparison of dpad and lazydocker, two open source terminal UIs for Docker and Compose: logs, stats, Compose, SSH, installs, and when to pick each.
 og: Where dpad and lazydocker differ, checked against lazydocker's own docs, and when each one is the better pick.
-updated: 2026-12-02
+updated: 2026-12-07
 order: 1
 related: /alternatives/lazydocker/, /docs/compose-logs/, /docs/remote-docker-ssh/
 -->
 <p class="lead">Both are open source terminal UIs for Docker and Docker Compose, written in Go. lazydocker is the established one, with a large community. dpad is newer and also works as a drop-in for everyday <code>docker</code> commands. Many people will be happy with either; this page lays out where they differ so you can choose.</p>
-<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2, and the Podman row on 2 December 2026. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
+<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2, the Podman row on 2 December 2026, and the rows for layers, newer images, bulk actions, ports and saving logs on 7 December 2026. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
 
 <h2>Pick lazydocker if</h2>
 <ul>
   <li><b>You want the tool most people already use.</b> lazydocker has about 53,000 GitHub stars and years of use, so answers, blog posts and dotfiles for it are easy to find.</li>
-  <li><b>You want to look inside images.</b> It shows the ancestor layers of an image.</li>
-  <li><b>You attach to containers often.</b> It has attach (<kbd>a</kbd>) next to exec (<kbd>E</kbd>), bulk commands (<kbd>b</kbd>) on each panel, and opens a container's first port in the browser (<kbd>w</kbd>).</li>
+  <li><b>You attach to containers often.</b> It has attach (<kbd>a</kbd>) next to exec (<kbd>E</kbd>). dpad opens a shell with <kbd>e</kbd> but has no attach.</li>
   <li><b>You want to change how Compose is run.</b> Its <code>commandTemplates</code> let you replace the command behind each Compose action, and its stats graphs can chart any metric you point them at.</li>
   <li><b>You install through Chocolatey, AUR or asdf.</b> lazydocker is in all of them, plus Homebrew, Scoop and <code>go install</code>. dpad has Homebrew, Scoop, <code>go install</code> and install scripts today.</li>
 </ul>
@@ -24,7 +23,7 @@ related: /alternatives/lazydocker/, /docs/compose-logs/, /docs/remote-docker-ssh
 <ul>
   <li><b>You also want a better <code>docker</code> in the shell.</b> <code>dp ps</code>, <code>dp images</code>, <code>dp stats</code> and <code>dp logs</code> keep Docker's flags and add color and sorting, and every other command passes through to <code>docker</code>. lazydocker is a UI only.</li>
   <li><b>You read logs across services.</b> dpad follows any mix of containers, services and projects in one stream, with a live regex filter that highlights matches (<a href="/docs/compose-logs/">guide</a>). lazydocker shows logs per container, per service, or for a whole project, and its keybindings list no log search.</li>
-  <li><b>You update Compose stacks on a server.</b> <kbd>U</kbd> previews and runs <code>pull</code> then <code>up -d</code> across every project on a host, one at a time, with a result for each (<a href="/docs/update-compose-images/">guide</a>).</li>
+  <li><b>You update Compose stacks on a server.</b> <code>↑</code> marks services whose image has a newer version in the registry and <code>≠</code> ones whose Compose file changed. <kbd>U</kbd> previews and runs <code>pull</code> then <code>up -d</code> across every project on a host, one at a time, with a result for each (<a href="/docs/update-compose-images/">guide</a>).</li>
   <li><b>You edit Compose files in place.</b> dpad checks an edit with <code>docker compose config</code> and shows the diff before saving, also on an SSH host (<a href="/docs/edit-compose-file/">guide</a>).</li>
   <li><b>You want to know what a prune will delete.</b> dpad lists the exact resources and removes only those (<a href="/docs/prune-preview/">guide</a>).</li>
   <li><b>You care how it looks.</b> Eleven built-in themes with a live picker, and your own as one YAML file (<a href="/docs/themes/">guide</a>).</li>
@@ -45,7 +44,11 @@ related: /alternatives/lazydocker/, /docs/compose-logs/, /docs/remote-docker-ssh
     <tr><td>Stats</td><td>bars, per-second network and disk rates, two-minute sparklines, Compose project totals</td><td>ASCII graphs, configurable to any metric</td></tr>
     <tr><td>Events timeline</td><td>yes, filterable</td><td>not documented</td></tr>
     <tr><td>Prune</td><td>containers, images, volumes, networks, build cache, with a list of exactly what goes</td><td>containers, images and volumes</td></tr>
-    <tr><td>Image layer history</td><td>no</td><td>yes</td></tr>
+    <tr><td>Image layer history</td><td>yes: each step's size, share and whole command (<kbd>L</kbd>)</td><td>yes</td></tr>
+    <tr><td>Newer image in the registry, Compose file changed</td><td>marked on each service (<code>↑</code>, <code>≠</code>)</td><td>not documented</td></tr>
+    <tr><td>Act on several items at once</td><td>mark rows, one preview, a result per row</td><td>bulk commands (<kbd>b</kbd>) on each panel</td></tr>
+    <tr><td>Open a published port in the browser</td><td>yes (<kbd>w</kbd>), with an SSH tunnel for ports bound to the server's <code>127.0.0.1</code></td><td>yes (<kbd>w</kbd>)</td></tr>
+    <tr><td>Save logs to a file</td><td>yes (<kbd>ctrl+s</kbd>), with the filter applied</td><td>not documented</td></tr>
     <tr><td>Attach to a container</td><td>no (shell with <kbd>e</kbd>)</td><td>yes, plus exec shell</td></tr>
     <tr><td>Custom commands</td><td>yes, per container or project</td><td>yes, plus replaceable command templates</td></tr>
     <tr><td>Mouse</td><td>yes</td><td>yes</td></tr>

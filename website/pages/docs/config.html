@@ -3,7 +3,7 @@ title: dpad config file and custom commands
 heading: Config file and custom commands
 nav: Config and custom commands
 description: Bind your own commands to keys in dpad's config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.
-updated: 2026-12-04
+updated: 2026-12-07
 order: 11
 related: /docs/themes/, /docs/edit-compose-file/, /docs/keys/
 -->
@@ -35,23 +35,23 @@ mouse: false       <span class="c"># leave the mouse to the terminal</span></pre
 
 <h2>Custom commands</h2>
 <pre>customCommands:
-  - name: top
-    key: T
-    command: docker top {{.ID}}
+  - name: restart unless stopped
+    key: A
+    command: docker update --restart unless-stopped {{.ID}}
   - name: bash
     key: b
     attach: true
     command: docker exec -it {{.ID}} bash
-  - name: compose down
-    key: O
+  - name: rebuild
+    key: B
     scope: project
     confirm: true
-    command: docker compose -p {{.Project}} down</pre>
+    command: docker compose --project-directory {{.WorkingDir}} up -d --build</pre>
 <table>
   <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><code>name</code></td><td>shown in help, confirmations and the status line</td></tr>
-    <tr><td><code>key</code></td><td>a key dp doesn't already use, such as <code>b</code>, <code>T</code> or <code>ctrl+o</code></td></tr>
+    <tr><td><code>key</code></td><td>a key dp doesn't already use, such as <code>b</code>, <code>A</code>, <code>B</code> or <code>ctrl+o</code>. Built-in keys such as <code>T</code> and <code>o</code> are taken; the <a href="/docs/keys/">keyboard shortcuts</a> list them</td></tr>
     <tr><td><code>scope</code></td><td><code>container</code> (default): a container row in Containers, Stats, Projects or Events. <code>project</code>: a project row in Projects</td></tr>
     <tr><td><code>command</code></td><td>run by <code>/bin/sh -c</code>, or PowerShell on Windows</td></tr>
     <tr><td><code>attach</code></td><td><code>true</code> hands the terminal to the command, for interactive commands; dp comes back when it exits</td></tr>

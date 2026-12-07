@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-05",
+    "dateModified": "2026-12-07",
     "description": "Guides for dpad (dp), the Docker and Podman terminal UI and CLI: install, SSH, Compose logs, live stats, proxy routes, image updates, prune, themes and keys.",
     "headline": "dpad guides",
     "image": "https://dpad.sh/assets/og-image.png?v=84ed70bb4c",
@@ -111,6 +111,7 @@
     <li><a href="/docs/docker-stats/">Docker stats</a></li>
     <li><a href="/docs/update-compose-images/">Update Compose images</a></li>
     <li><a href="/docs/edit-compose-file/">Edit Compose files</a></li>
+    <li><a href="/docs/clean-up-images/">Clean up in bulk</a></li>
     <li><a href="/docs/prune-preview/">Prune with a preview</a></li>
     <li><a href="/docs/events/">Events</a></li>
     <li><a href="/docs/contexts/">Docker contexts</a></li>
@@ -132,7 +133,7 @@
 </nav>
 <article class="prose">
   <h1>dpad guides</h1>
-  <p class="updated">Updated 5 December 2026</p>
+  <p class="updated">Updated 7 December 2026</p>
 <p class="lead">Each guide covers one job, start to finish. For every key and option, see the full reference, <a href="https://github.com/spar/dpad/blob/main/docs/usage.md">Using dpad</a>, on GitHub.</p>
 
 <h2>Start here</h2>
@@ -164,13 +165,14 @@
 
 <h2>Compose projects</h2>
 <ul class="cards">
-  <li><a href="/docs/update-compose-images/"><b>Update Compose images safely</b><span><code>pull</code> then <code>up -d</code> for one project or all of them, with a preview first.</span></a></li>
+  <li><a href="/docs/update-compose-images/"><b>Update Compose images safely</b><span>See which services have a newer image or a changed Compose file, then <code>pull</code> and <code>up -d</code> with a preview first.</span></a></li>
   <li><a href="/docs/edit-compose-file/"><b>Edit a Compose file, locally or over SSH</b><span>Validation and a diff before anything is saved.</span></a></li>
 </ul>
 
 <h2>Cleaning up</h2>
 <ul class="cards">
   <li><a href="/docs/prune-preview/"><b>Preview a Docker prune before it deletes</b><span>See the exact containers, images, volumes and networks first.</span></a></li>
+  <li><a href="/docs/clean-up-images/"><b>Clean up images, volumes and networks</b><span>Find which build step made an image big, then mark several things and remove them after one preview.</span></a></li>
 </ul>
 
 <h2>Make it yours</h2>

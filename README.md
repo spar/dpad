@@ -180,12 +180,15 @@ the commands you already know and fills those gaps:
 | CPU and memory bars, plus two-minute sparklines | | ✓ |
 | Network and disk throughput per second | totals only | ✓ |
 | Logs from several containers interleaved, with level highlighting | one container¹ | ✓ |
-| Regex filter over buffered logs, with match highlighting | | ✓ |
+| Regex filter over buffered logs, with match highlighting, and saving what you see to a file | | ✓ |
 | Compose projects: grouped stats, project logs, start/stop/restart, image updates | per project dir¹ | ✓ |
+| Marks on services whose image has a newer version in the registry, or whose Compose file changed since they were created | | ✓ |
 | Edit a Compose file, check it and review the diff before saving, also over SSH | | ✓ |
 | Map of which domains reach which containers through Caddy, Traefik or nginx, and the networks between them | | ✓ |
 | Container details with environment (secrets masked), DNS names, aliases and labels | raw JSON | ✓ |
-| Events timeline, volume and network usage, container shells | separate commands | ✓ in one UI |
+| Events timeline, volume and network usage, container shells, processes, image layers | separate commands | ✓ in one UI |
+| Copy a name, ID, IP or env value; open a published port in the browser, also over SSH | | ✓ |
+| Mark several containers, images, volumes or networks and act on them at once | | ✓ |
 | Prune with a list of exactly what will be removed, up to a full `system prune -a` | | ✓ |
 | Your own commands on a key, mouse support | | ✓ |
 | Every other command and flag | ✓ | ✓ passed through |
@@ -249,7 +252,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
     <td width="50%" valign="top">
       <img src="docs/images/projects.svg" alt="Projects tab grouping containers by Compose project and service" width="100%"><br>
       <b>Compose projects</b><br>
-      <sub>Grouped by project and service, with running and unhealthy counts. <code>u</code> previews and runs <code>pull</code> + <code>up -d</code>.</sub>
+      <sub>Grouped by project and service, with running and unhealthy counts. <code>↑</code> marks a service whose image has a newer version in the registry, and <code>≠</code> one whose Compose file changed since it was created. <code>u</code> previews and runs <code>pull</code> + <code>up -d</code>; <code>D</code> previews <code>compose down</code>.</sub>
     </td>
   </tr>
   <tr>
@@ -280,12 +283,18 @@ browser. Click a domain, proxy, container or network to trace its paths.
     <td width="50%" valign="top">
       <img src="docs/images/settings.svg" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, icons, mouse setting and config file" width="100%"><br>
       <b>Settings</b><br>
-      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config or icon mode. Theme, editor, graph style, host panel, proxy config and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
+      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, update check, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config, update check or icon mode. Theme, editor, graph style, host panel, proxy config, update check and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, and a docker system df table" width="100%"><br>
       <b>System</b><br>
       <sub><code>I</code> shows the daemon's host and engine: OS, kernel, cores, memory, uptime and load, Docker and API versions, runtime, storage and cgroup drivers, CPU, memory and disk usage, and what <code>docker system df</code> reports, with reclaimable space. Over SSH it describes the server.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <b>Keys on the selected row</b><br>
+      <sub><code>y</code> copies its name, ID, image, IP or path, or any value in details, also over SSH. <code>w</code> opens a published port in the browser, through an SSH tunnel when the port is bound to the server's <code>127.0.0.1</code>. <code>T</code> lists the container's processes. <code>L</code> shows an image's layers with each build step's size and command. <code>space</code> and <code>ctrl+a</code> mark rows, so one key starts, stops or removes all of them after a single preview.</sub>
     </td>
   </tr>
   <tr>
@@ -379,13 +388,15 @@ would type `docker`:
 | `e` on a project | edit its Compose file in the built-in editor or your own, check it, then save and update (Projects tab) |
 | `D` on a project | preview and run `docker compose down`, keeping volumes unless you press `v` (Projects tab) |
 | `u` / `U` | update the selected / all Compose projects: `pull`, then `up -d`, with live progress (Projects tab) |
+| `N` | check registries for newer images now; `↑` marks them (dp also checks at start and every 6 hours) |
 | `M` | the Map: proxy routes, Compose projects and shared networks |
 | `I` | the System screen: host, engine and `docker system df` |
 | `X` | preview a prune, then remove exactly what it lists |
 | `c` | choose a Docker context |
 | `C` | choose a color theme, previewed live |
-| `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, icons, mouse, config file location |
-| `?` | help for the current view |
+| `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, icons, mouse, config file location |
+| `ctrl+r` | refresh, and recheck Compose drift |
+| `?` / `q` | help for the current view / quit |
 
 The full key list and the behavior of each tab are in [docs/usage.md](docs/usage.md).
 
@@ -440,18 +451,23 @@ This table covers where they differ from `dp`:
 | Compose projects view | ✓ | ✓ | ✓ | | | column only |
 | Logs from several containers in one stream | any mix of containers, services and projects | per service or project | per service or project | | | |
 | Search or filter logs | live regex filter | | search | | search | |
+| Save logs to a file | ✓ | | | | ✓ | |
 | Events timeline | ✓ filterable | | last 10 events | | | |
 | Prune | ✓ with a preview | ✓ | ✓ | | | |
+| Act on several containers at once | ✓ marked rows | bulk commands | | | | ✓ |
+| Image layer history | ✓ | ✓ | ✓ | | | |
+| Compose drift (file changed since the containers were created) | ✓ | | ✓ | | | |
+| Newer image in the registry | ✓ | | | | | |
 | Custom commands | ✓ | ✓ | | | | |
 | Several hosts in one view | | | | | | ✓ |
 | Podman, including podman-compose projects | ✓ | | | | | |
 | Docker Swarm | | | ✓ | | | |
 
-<sub>Based on each project's README and docs as of 24 November 2026 (the Podman row as of 2 December 2026). An empty cell means the feature isn't documented there, not that it can't be done another way.</sub>
+<sub>Based on each project's README, docs and release notes as of 24 November 2026 (the Podman row as of 2 December 2026, the rows for saving logs, several containers, layers, drift and newer images as of 7 December 2026). An empty cell means the feature isn't documented there, not that it can't be done another way.</sub>
 
-Each of them also does things `dp` doesn't. lazydocker has the largest community
-and shows image layer history. dry manages Swarm and detects Compose drift. dtop
-watches several hosts in one table. ctop is a minimal `top` for containers, though
+Each of them also does things `dp` doesn't. lazydocker has the largest community,
+attaches to containers and lets you replace the command behind each Compose
+action. dry manages Swarm. dtop watches several hosts in one table. ctop is a minimal `top` for containers, though
 its last release was v0.7.7 in March 2022. More tools are listed in
 [Awesome Docker](https://github.com/veggiemonk/awesome-docker#terminal).
 
@@ -483,14 +499,18 @@ describes the code layout and conventions in more detail.
 | Path | Contents |
 |---|---|
 | `cmd/` | cobra commands and passthrough routing |
+| `internal/config/` | the optional `config.yaml`: settings and custom commands |
 | `internal/docker/` | Engine API client, contexts, stats math, events, log streaming |
 | `internal/render/` | styles from the active theme, ANSI-aware table, formatters, log-level highlighting |
 | `internal/theme/` | loads and validates theme files |
+| `internal/passthrough/` | runs the real `docker` (or `podman`) binary |
+| `internal/sortx/` | sort keys shared by the CLI and the TUI |
 | `internal/topology/` | the Map and `dp graph`: proxy routes, projects and networks |
 | `themes/` | the built-in themes, one YAML file each |
 | `internal/tui/` | the Bubble Tea app and its views |
 | `testenv/` | demo Compose environment |
 | `scripts/screenshots/` | regenerates the README images from the demo environment |
+| `website/` | the dpad.sh site; edit `website/pages/` and run `make website` |
 
 ## Sponsoring
 

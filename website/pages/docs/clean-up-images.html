@@ -1,0 +1,47 @@
+<!--
+title: Find what makes Docker images big and remove them in bulk
+heading: Clean up images, volumes and networks
+nav: Clean up in bulk
+description: Sort images by size, see which build step made one big, then mark several images, volumes, networks or containers and remove them after one preview.
+updated: 2026-12-07
+order: 7
+related: /docs/prune-preview/, /docs/docker-host-usage/, /docs/keys/
+-->
+<p class="lead">With the Docker CLI, cleaning up by hand means <code>docker images</code> to find the big ones, <code>docker history</code> to see why, and a long <code>docker rmi</code> line. dpad keeps all three on one screen.</p>
+
+<h2>Find what takes space</h2>
+<ol>
+  <li>In <code>dp</code>, press <kbd>2</kbd> for Images. It is sorted by size, biggest first; <kbd>s</kbd> switches to name or age and <kbd>r</kbd> reverses.</li>
+  <li>The USAGE column names the containers, running or stopped, that use each image. <code>unused</code> means none do.</li>
+  <li>For the disk as a whole, <kbd>I</kbd> shows what <code>docker system df</code> reports, with reclaimable space (<a href="/docs/docker-host-usage/">guide</a>).</li>
+</ol>
+<p>Sizes include layers shared with other images, so removing one image can free less than its size.</p>
+
+<h2>See which step made an image big</h2>
+<p>Press <kbd>L</kbd> on an image for its layers, the same data <code>docker history</code> prints: one row per build step with its size, its share of the total, its age and the command, shortened so rows read like a Dockerfile. The biggest layers are highlighted and steps that add no files, such as <code>ENV</code>, show <code>0B</code> dimmed.</p>
+<ul>
+  <li><kbd>s</kbd> sorts by size, so the step to fix is on top.</li>
+  <li><kbd>enter</kbd> shows a step's whole command, one continuation line per line, and <kbd>←</kbd> <kbd>→</kbd> move to the next step.</li>
+  <li><kbd>y</kbd> copies the command.</li>
+</ul>
+<p>Layer sizes are uncompressed. Pulled images show <code>&lt;missing&gt;</code> as the ID of every step but the last; that is how Docker records them, not an error.</p>
+
+<h2>Remove several at once</h2>
+<ol>
+  <li>On Images, Volumes, Networks or Containers, press <kbd>space</kbd> on each row you want gone. It gets a <code>✓</code> and the selection moves down. <kbd>ctrl+a</kbd> marks every row the filter shows, so <kbd>/</kbd> then <kbd>ctrl+a</kbd> marks everything matching a name.</li>
+  <li>Press the action key: <kbd>x</kbd> on Images, <kbd>D</kbd> on Volumes, Networks or Containers.</li>
+  <li>Read the preview. Nothing is removed yet.</li>
+  <li>Press <kbd>y</kbd>. Each row shows its own result, and a failed row shows Docker's error.</li>
+</ol>
+<p>Images are removed one tag at a time. An image goes when its last tag does, and an image a container still uses is kept. Marks stay through refreshes and filter changes; <kbd>esc</kbd> clears them.</p>
+
+<h2>Or let a prune pick</h2>
+<p>When you want "everything unused" instead of a hand-picked list, <kbd>X</kbd> previews a prune of stopped containers, unused images, volumes, networks or build cache, or a whole <code>docker system prune -a</code>, and removes only what it listed (<a href="/docs/prune-preview/">guide</a>).</p>
+
+<h2>Without dpad</h2>
+<pre><span class="p">$</span> docker images --format '{{.Size}}\t{{.Repository}}:{{.Tag}}' | sort -h
+<span class="p">$</span> docker history --no-trunc myapp:latest
+<span class="p">$</span> docker rmi myapp:old myapp:older nginx:1.25</pre>
+<p><code>docker images</code> doesn't say which containers use an image, so check <code>docker ps -a</code> before removing.</p>
+
+<p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#image-layers">Image layers</a> and <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#mark-rows-and-act-on-them-all">Mark rows and act on them all</a>.</p>
