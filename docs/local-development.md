@@ -8,7 +8,8 @@ containers.
 - [3. Install `dp` on your PATH](#3-install-dp-on-your-path)
 - [4. Start the demo environment](#4-start-the-demo-environment)
 - [5. Development loop](#5-development-loop)
-- [6. Troubleshooting](#6-troubleshooting)
+- [6. Checking performance](#6-checking-performance)
+- [7. Troubleshooting](#7-troubleshooting)
 
 ## 1. Prerequisites
 
@@ -235,7 +236,30 @@ make build && ./bin/dpad stats
 - **Re-running the TUI:** after a change, `go run .` is the fastest way to try it.
 - **Version string:** `make build` stamps it from `git describe`. Other builds (`go build`, `go install`) report the module version Go records, and `dev` if there is none.
 
-## 6. Troubleshooting
+## 6. Checking performance
+
+Compare the current branch with an earlier release on your own machine:
+
+```sh
+make perf BASE=v0.25.0    # default BASE: the latest tag
+```
+
+`scripts/perf/compare.sh` checks out both refs into temporary worktrees, builds them with the current branch's Go toolchain and prints a Markdown summary:
+
+- **Binary size** for the six release targets, stripped as releases are. Size doesn't depend on the machine.
+- **The hot-path benchmarks** (frames, stats ticks, logs, events), 10 runs each, alternating the two sides so machine drift hits both. A time change is marked only when it is over 5% and the two sides' ranges don't overlap. Allocations per operation are shown beside each time; they barely depend on the machine.
+- **Idle CPU and memory** with `IDLE=1`: each build runs in `tmux` on the Containers tab against your daemon (`make demo-up` first) and `/proc` is read for 45 seconds. Linux only.
+
+It compares commits, so commit or stash your changes first. It takes about 10 minutes (`COUNT=3` for a quick look). Raw results stay in the printed directory.
+
+The **Perf** workflow in GitHub Actions runs the same comparison on a GitHub runner: Actions → Perf → Run workflow, with the base tag. Run it after every batch of releases with the tag from the last check, and look at anything marked slower or any allocation change.
+
+Two checks run on every pull request without timing anything:
+
+- `TestAllocationBudgets` in `internal/tui` fails when a key press or a stats tick allocates more than its budget. If a change needs more on purpose, raise the budget in the same pull request and say why.
+- The `size` job in CI reports how much the pull request grows the stripped binary and warns above 200 KiB.
+
+## 7. Troubleshooting
 
 | Symptom | Fix |
 |---|---|

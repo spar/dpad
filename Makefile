@@ -14,7 +14,7 @@ demo = $(COMPOSE) -f testenv/$(1)/compose.yaml
 GOLANGCI_LINT ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK   ?= golang.org/x/vuln/cmd/govulncheck@v1.9.0
 
-.PHONY: build install uninstall run test vet lint vuln clean demo-up demo-extras demo-down demo-status screenshots website website-demo
+.PHONY: build install uninstall run test vet lint vuln perf clean demo-up demo-extras demo-down demo-status screenshots website website-demo
 
 # Static, reproducible build: no cgo, no local paths in the binary.
 build:
@@ -48,6 +48,12 @@ lint:
 
 vuln:
 	$(TOOLCHAIN) go run $(GOVULNCHECK) ./...
+
+# Compare binary size and the hot-path benchmarks with an earlier release on
+# this machine: make perf BASE=v0.25.0 (default: the latest tag). IDLE=1 also
+# measures idle CPU and memory against a running daemon (make demo-up first).
+perf:
+	scripts/perf/compare.sh $(or $(BASE),$(shell git describe --tags --abbrev=0)) HEAD
 
 clean:
 	rm -rf bin
