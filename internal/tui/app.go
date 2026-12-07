@@ -922,7 +922,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
 		{"y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"},
 		{"C", "choose a color theme, previewed as you move"},
-		{"o", "settings: theme, Docker context, editor, mouse, config file location"},
+		{"o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"},
 		{"I", "system: the daemon's host, engine versions, usage and docker system df"},
 		{"M", "map: which domains reach which containers through reverse proxies, and the networks that join them"},
 		{"ctrl+r", "refresh now"},
