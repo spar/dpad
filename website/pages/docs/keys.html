@@ -3,7 +3,7 @@ title: dpad keyboard shortcuts
 heading: Keyboard shortcuts
 nav: Keyboard shortcuts
 description: Every key in the dpad Docker terminal UI: navigation, container actions, logs, stats, Compose projects, prune, contexts, themes and settings.
-updated: 2026-12-06
+updated: 2026-12-07
 order: 12
 related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
 -->
@@ -46,6 +46,20 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
     <tr><td><kbd>e</kbd></td><td>Open a shell; type the executable, such as <code>/bin/bash</code></td></tr>
     <tr><td><kbd>S</kbd> / <kbd>x</kbd> / <kbd>R</kbd></td><td>Start (or unpause) / stop / restart, after <code>y/N</code></td></tr>
     <tr><td><kbd>P</kbd> / <kbd>K</kbd> / <kbd>D</kbd></td><td>Pause / kill (SIGKILL) / remove, after <code>y/N</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="bulk">Act on several rows at once</h2>
+<p>On Containers, Images, Volumes and Networks, mark rows first, then one key applies the action to all of them. A preview lists the marked rows; <kbd>y</kbd> runs it and each row shows its own result. Marks stay through refreshes and filters, and a row that disappears loses its mark.</p>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>space</kbd></td><td>Mark or unmark the selected row and move to the next</td></tr>
+    <tr><td><kbd>ctrl+a</kbd></td><td>Mark every row the filter shows; again unmarks them</td></tr>
+    <tr><td><kbd>esc</kbd></td><td>Clear the marks (a second <kbd>esc</kbd> clears the filter)</td></tr>
+    <tr><td><kbd>S</kbd> <kbd>x</kbd> <kbd>R</kbd> <kbd>P</kbd> <kbd>K</kbd> <kbd>D</kbd> on Containers</td><td>Start, stop, restart, pause, kill or remove the marked containers</td></tr>
+    <tr><td><kbd>x</kbd> on Images</td><td>Remove the marked tags, one at a time; an image goes with its last tag, and one a container uses is kept</td></tr>
+    <tr><td><kbd>D</kbd> on Volumes or Networks</td><td>Remove the marked volumes or networks, or the selected one when none is marked</td></tr>
   </tbody>
 </table>
 
@@ -93,7 +107,8 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
   <tbody>
     <tr><td><kbd>d</kbd> / <kbd>enter</kbd></td><td>Details of the selected image, volume or network, or the event's container</td></tr>
     <tr><td><kbd>L</kbd> on an image, or <kbd>enter</kbd> / <kbd>L</kbd> in image details</td><td>The image's layers: each build step's size, share and command, as <code>docker history</code> lists them; <kbd>s</kbd> sorts by size, <kbd>enter</kbd> shows a step's whole command, <kbd>y</kbd> copies it</td></tr>
-    <tr><td><kbd>x</kbd> on an image</td><td>Remove the selected tag or image, after <code>y</code></td></tr>
+    <tr><td><kbd>x</kbd> on an image</td><td>Remove the selected tag or image, after <code>y</code>; with rows marked, all of them (<a href="#bulk">bulk actions</a>)</td></tr>
+    <tr><td><kbd>D</kbd> on a volume or network</td><td>Remove it, or every marked one, after a preview and <code>y</code></td></tr>
     <tr><td><kbd>r</kbd> / <kbd>g</kbd> on Events</td><td>Reverse the order / back to the newest and follow</td></tr>
     <tr><td><kbd>tab</kbd> in network details</td><td>Switch between metadata and endpoints</td></tr>
   </tbody>

@@ -51,6 +51,10 @@ overview, installation and screenshots, see the [README](../README.md).
 | `x` (Images or image details) | confirm removal of the selected tag or image |
 | `S` / `x` / `R` | start (or unpause) / stop / restart (asks y/N) |
 | `P` / `K` / `D` | pause / kill (SIGKILL) / remove, killing a running container first (asks y/N) |
+| `space` / `ctrl+a` (Containers, Images, Volumes, Networks) | mark the selected row / every shown row for a bulk action; `esc` clears the marks |
+| `S` `x` `R` `P` `K` `D` with marked containers | preview the marked containers, then `y` acts on all of them and shows each result |
+| `x` with marked images | remove the marked tags one at a time; an image goes with its last tag, one a container uses is kept |
+| `D` (Volumes, Networks) | remove the selected volume or network, or every marked one, after a preview and `y` |
 | `e` (Projects, on a project row) | edit one of the project's Compose files in your editor, then review, save and update |
 | `D` (Projects, on a project row) | preview `docker compose down` (or `podman-compose down`) for the project; `v` also deletes its volumes |
 | `u` / `U` (Projects) | preview image updates for the selected project / all discovered projects |

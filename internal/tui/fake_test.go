@@ -54,8 +54,10 @@ type fakeClient struct {
 	updates      map[string]docker.ImageUpdate // by reference
 	updateChecks []string
 
-	mu      sync.Mutex
-	actions []string // "verb id"
+	mu            sync.Mutex
+	actions       []string         // "verb id"
+	actionErr     map[string]error // by "verb id"
+	imageRemovals []docker.ImageRemoval
 }
 
 func (f *fakeClient) ConnectionLabel() string    { return "test-daemon" }
@@ -81,6 +83,9 @@ func (f *fakeClient) ImageConfig(_ context.Context, id string) ([]string, map[st
 
 func (f *fakeClient) RemoveImage(_ context.Context, removal docker.ImageRemoval) error {
 	_ = f.record("image remove", removal.Reference)
+	f.mu.Lock()
+	f.imageRemovals = append(f.imageRemovals, removal)
+	f.mu.Unlock()
 	return f.imageErr
 }
 
@@ -120,7 +125,7 @@ func (f *fakeClient) record(verb, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.actions = append(f.actions, verb+" "+id)
-	return nil
+	return f.actionErr[verb+" "+id]
 }
 
 func (f *fakeClient) Start(_ context.Context, id string) error   { return f.record("start", id) }

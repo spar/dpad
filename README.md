@@ -375,6 +375,7 @@ would type `docker`:
 | `y` | copy the row's name, ID, image, IP or path, or a value in details, to the clipboard (works over SSH with OSC 52) |
 | `S` / `x` / `R` | start / stop / restart, after a `y/N` confirmation |
 | `P` / `K` / `D` | pause / kill / remove (`S` resumes a paused container) |
+| `space` / `ctrl+a` | mark rows on Containers, Images, Volumes or Networks; the action keys then preview and act on all marked rows (`D` removes volumes and networks) |
 | `e` on a project | edit its Compose file in the built-in editor or your own, check it, then save and update (Projects tab) |
 | `D` on a project | preview and run `docker compose down`, keeping volumes unless you press `v` (Projects tab) |
 | `u` / `U` | update the selected / all Compose projects: `pull`, then `up -d`, with live progress (Projects tab) |
