@@ -32,7 +32,7 @@ their usual program, to produce a load or a state on demand.
 | `bookshop-loadgen-1` | high **NET I/O**; drives `web` with page loads, a 5MB download and 404s |
 | `bookshop-api-1` | plain `INFO/WARN/ERROR/DEBUG` lines, WARN/ERROR on **stderr**; about 61 **PIDS**; environment (secrets masked), labels, a network alias and a second network for **Details** |
 | `bookshop-billing-1` | `{"level": "error", ...}` style (JSON) logs, plus a stderr line every 10 records; about 87% of its 64MiB limit → **red** MEM cell |
-| `bookshop-worker-1` | `level=info` style (logfmt) logs; about 60% CPU → **yellow** (0.6 cores) and 59% of 64MiB → **yellow** MEM cell |
+| `bookshop-worker-1` | `level=info` style (logfmt) logs; about 60% CPU → **yellow** (0.6 cores) and 59% of 64MiB → **yellow** MEM cell; recreated by `make demo-up` with a label its Compose file doesn't have, so Projects marks it **≠** (drift) |
 | `bookshop-db-1`, `bookshop-redis-1` | Postgres and Redis with **healthy** badges |
 | `bookshop-mailer-1` | **restarting** state (magenta); logs `FATAL` and exits 1 in a loop |
 | `bookshop-migrate-1` | **Exited (0)** → gray |

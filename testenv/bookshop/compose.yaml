@@ -90,6 +90,10 @@ services:
     command: ["sh", "-c", "sh /scripts/logger-logfmt.sh & exec python /scripts/busy.py 34"]
     cpus: 0.6
     mem_limit: 64m
+    # make demo-up recreates it with WORKER_QUEUE=priority, so its container
+    # no longer matches this file: Compose drift (≠) on Projects.
+    labels:
+      shop.queue: ${WORKER_QUEUE:-default}
 
   # Crash-loops: restarting, with FATAL in its logs.
   mailer:

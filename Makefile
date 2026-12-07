@@ -60,11 +60,13 @@ demo-up:
 	@echo
 	@echo "Demo running. Try: dp, dp ps -a, dp stats, dp logs -f bookshop-api-1 bookshop-billing-1"
 
-# States compose can't express: paused, created (never started), dangling image.
+# States compose can't express: paused, created (never started), dangling image,
+# and a service whose container differs from its Compose file (drift).
 # The dangling image is made by force-untagging an image a container still
 # uses; simply rebuilding a tag doesn't leave one behind with the containerd store.
 demo-extras:
 	-$(call demo,homelab) pause uptime-kuma
+	-WORKER_QUEUE=priority $(call demo,bookshop) up -d --no-deps worker
 	-docker rm -f api-canary >/dev/null 2>&1
 	printf 'FROM alpine:3.20\nLABEL dpad.demo=true\n' | docker build -q -t bookshop/api:canary - >/dev/null
 	docker create --name api-canary --label dpad.demo=true bookshop/api:canary true >/dev/null
