@@ -64,20 +64,34 @@ func (t Table) Prepare() *PreparedTable {
 	for r, row := range t.Rows {
 		cells[r], cellW[r] = make([]string, n), make([]int, n)
 		for i := range min(n, len(row)) {
-			s, w := row[i], width(row[i])
-			if w == 0 {
-				s = "" // a styled empty cell would stop trailing padding being trimmed
-			}
-			if m := t.Columns[i].Max; m > 0 && w > m {
-				s = truncate(s, m)
-				w = width(s)
-			}
-			cells[r][i], cellW[r][i] = s, w
-			widths[i] = max(widths[i], w)
+			cells[r][i], cellW[r][i] = fitCell(row[i], t.Columns[i])
+			widths[i] = max(widths[i], cellW[r][i])
 		}
 	}
 
 	return &PreparedTable{Width: t.Width, columns: slices.Clone(t.Columns), widths: widths, headers: headers, headerWidths: headerW, cells: cells, cellWidths: cellW}
+}
+
+// fitCell truncates s to the column's Max and returns it with its width.
+func fitCell(s string, c Column) (string, int) {
+	w := width(s)
+	if w == 0 {
+		return "", 0 // a styled empty cell would stop trailing padding being trimmed
+	}
+	if c.Max > 0 && w > c.Max {
+		s = truncate(s, c.Max)
+		w = width(s)
+	}
+	return s, w
+}
+
+// SetRow replaces row r's cells without measuring the other rows again. A
+// column only widens, so rows already on screen keep their alignment.
+func (t *PreparedTable) SetRow(r int, row []string) {
+	for i := range min(len(t.columns), len(row)) {
+		t.cells[r][i], t.cellWidths[r][i] = fitCell(row[i], t.columns[i])
+		t.widths[i] = max(t.widths[i], t.cellWidths[r][i])
+	}
 }
 
 func (t *PreparedTable) String() string { return strings.Join(t.lines(-1, 0, len(t.cells)), "\n") }

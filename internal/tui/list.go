@@ -33,6 +33,9 @@ type list[T any] struct {
 	match   func(item T, filter string) bool
 	sort    func(items []T, key sortx.Key, reverse bool)
 	rows    func(item T) []row
+	// refresh, if set, returns new cells for a row about to be drawn, or nil
+	// to keep them, so cells that change often are only redrawn on screen.
+	refresh func(r row) []string
 	loading string // shown until loaded
 	empty   string // shown when no row matches
 
@@ -265,6 +268,14 @@ func (l *list[T]) view(height int) string {
 		l.top = sel - avail + 1
 	}
 	l.shown = min(avail, len(rows)-l.top)
+	if l.refresh != nil {
+		for i := l.top; i < l.top+l.shown; i++ {
+			if cells := l.refresh(rows[i]); cells != nil {
+				rows[i].cells = cells
+				l.table.SetRow(i, cells)
+			}
+		}
+	}
 	out := l.table.WindowFrom(sel, height, l.top)
 	if gutter == 0 {
 		return out
