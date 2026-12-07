@@ -41,10 +41,10 @@ DPAD_CONFIG="$work/icons.yaml" DPAD_THEME=default python3 "$here/drive.py" "$wor
 echo "capture: recording the settings screen"
 # A fresh HOME, so settings shows the default config path and a plain $EDITOR;
 # DOCKER_CONFIG keeps your Docker contexts.
-env -u DPAD_CONFIG -u XDG_CONFIG_HOME DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" HOME="$work/home" EDITOR=vim VISUAL= DPAD_THEME=default python3 "$here/drive.py" "$work/raw" 120 14 "$here/settings.json" -- "$dp"
+env -u DPAD_CONFIG -u XDG_CONFIG_HOME DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" HOME="$work/home" EDITOR=vim VISUAL= DPAD_THEME=default python3 "$here/drive.py" "$work/raw" 120 17 "$here/settings.json" -- "$dp"
 echo "capture: recording the TUI and settings in the ink theme, for the website's light mode"
 DPAD_CONFIG="$work/icons.yaml" VISUAL="$here/editor.sh" DPAD_THEME=ink python3 "$here/drive.py" "$work/ink" 150 30 "$here/tui.json" -- "$dp"
-env -u DPAD_CONFIG -u XDG_CONFIG_HOME DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" HOME="$work/home" EDITOR=vim VISUAL= DPAD_THEME=ink python3 "$here/drive.py" "$work/ink" 120 14 "$here/settings.json" -- "$dp"
+env -u DPAD_CONFIG -u XDG_CONFIG_HOME DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" HOME="$work/home" EDITOR=vim VISUAL= DPAD_THEME=ink python3 "$here/drive.py" "$work/ink" 120 17 "$here/settings.json" -- "$dp"
 DPAD_CONFIG="$work/icons.yaml" DPAD_THEME=ink python3 "$here/drive.py" "$work/ink" 150 41 "$here/map.json" -- "$dp"
 echo "capture: recording CLI commands"
 python3 "$here/drive.py" "$work/raw" 160 39 "$here/cli.json" -- bash "$here/cli.sh" "$dp"
@@ -54,7 +54,7 @@ for name in containers stats projects compose-edit logs details events prune sys
 	node "$here/svg.js" 150 30 dp "$out/$name.svg" "$work/raw/$name.bin"
 done
 node "$here/svg.js" 150 41 dp "$out/map.svg" "$work/raw/map.bin"
-node "$here/svg.js" 120 14 dp "$out/settings.svg" "$work/raw/settings.bin"
+node "$here/svg.js" 120 17 dp "$out/settings.svg" "$work/raw/settings.bin"
 mkdir -p "$out/themes"
 for snap in "$work"/raw/theme-*.bin; do
 	name="$(basename "$snap" .bin)"
@@ -67,7 +67,7 @@ for name in containers stats projects compose-edit logs details events prune sys
 	node "$here/svg.js" 150 30 dp "$out/light/$name.svg" "$work/ink/$name.bin"
 done
 node "$here/svg.js" 150 41 dp "$out/light/map.svg" "$work/ink/map.bin"
-node "$here/svg.js" 120 14 dp "$out/light/settings.svg" "$work/ink/settings.bin"
+node "$here/svg.js" 120 17 dp "$out/light/settings.svg" "$work/ink/settings.bin"
 node "$here/svg.js" --anim 10 150 30 dp "$out/light/demo.svg" "$work"/ink/tour-*.bin
 if node -e "require('playwright')" 2>/dev/null; then
 	"$dp" graph -o "$work/graph.html"
