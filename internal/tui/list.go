@@ -66,6 +66,10 @@ type listState struct {
 	tableRows                []row
 	tableColumns             []render.Column
 
+	// refresh, if set, returns new cells for a row about to be drawn, or nil
+	// to keep them, so cells that change often are only redrawn on screen.
+	refresh func(r row) []string
+
 	// marked holds the keys of rows picked for a bulk action. Keys outlive
 	// reloads; rows that disappear lose their mark.
 	marked map[string]bool
@@ -308,6 +312,14 @@ func (s *listState) draw(rows []row, keys []string, columns []render.Column, emp
 		s.top = sel - avail + 1
 	}
 	s.shown = min(avail, len(rows)-s.top)
+	if s.refresh != nil {
+		for i := s.top; i < s.top+s.shown; i++ {
+			if cells := s.refresh(rows[i]); cells != nil {
+				rows[i].cells = cells
+				s.table.SetRow(i, cells)
+			}
+		}
+	}
 	out := s.table.WindowFrom(sel, height, s.top)
 	if gutter == 0 {
 		return out

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -207,5 +208,53 @@ func TestContainersGraphsNarrowBelowOneHundredTenColumns(t *testing.T) {
 		if w := ansi.StringWidth(mem); w != tc.graph+6 {
 			t.Errorf("%d columns: MEM cell is %d wide, want %d", tc.width, w, tc.graph+6)
 		}
+	}
+}
+
+// A stats tick redraws the CPU and MEM cells of rows on screen only; rows
+// below get theirs when they scroll into view.
+func TestContainersUsageRedrawsOnlyRowsOnScreen(t *testing.T) {
+	ctx := context.Background()
+	stats := NewStatsView(ctx, &fakeClient{}, sortx.CPU, false)
+	v := NewContainersView(ctx, &fakeClient{})
+	v.usage = stats
+	v.setGraph(render.GraphBars)
+	v.SetSize(140, 6)
+	items := make([]container.Summary, 20)
+	for i := range items {
+		items[i] = container.Summary{ID: fmt.Sprintf("c%02d", i), Names: []string{fmt.Sprintf("/web-%02d", i)}, State: container.StateRunning, Status: "Up 2 hours"}
+	}
+	v.Update(containersMsg{items: items})
+	tick := func(cpu float64, ago time.Duration) {
+		now := time.Now().Add(-ago)
+		for _, c := range items {
+			s := docker.Stats{ID: c.ID, CPUPercent: cpu, MemUsage: 64 << 20}
+			stats.data[c.ID] = s
+			if stats.history[c.ID] == nil {
+				stats.history[c.ID] = &statsHistory{}
+			}
+			stats.history[c.ID].add(s, now, now)
+		}
+		v.Update(statsTickMsg{})
+	}
+	tick(11, time.Second)
+	if view := ansi.Strip(v.View()); !strings.Contains(view, "11.0%") {
+		t.Fatalf("first tick not drawn:\n%s", view)
+	}
+	drawn := v.drawnGen["c19"]
+	tick(22, 0)
+	view := ansi.Strip(v.View())
+	if !strings.Contains(view, "22.0%") || strings.Contains(view, "11.0%") {
+		t.Fatalf("rows on screen not redrawn:\n%s", view)
+	}
+	if v.drawnGen["c19"] != drawn {
+		t.Error("a row off screen was redrawn")
+	}
+	for range 19 {
+		v.HandleKey("j")
+	}
+	view = ansi.Strip(v.View())
+	if !strings.Contains(view, "web-19") || strings.Contains(view, "11.0%") {
+		t.Errorf("rows scrolled into view show old usage:\n%s", view)
 	}
 }
