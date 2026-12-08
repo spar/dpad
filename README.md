@@ -186,7 +186,7 @@ the commands you already know and fills those gaps:
 | Edit a Compose file, check it and review the diff before saving, also over SSH | | ✓ |
 | Map of which domains reach which containers through Caddy, Traefik or nginx, and the networks between them | | ✓ |
 | Container details with environment (secrets masked), DNS names, aliases and labels | raw JSON | ✓ |
-| Events timeline, volume and network usage, container shells, processes, image layers | separate commands | ✓ in one UI |
+| Events timeline, volume and network usage, container shells, processes, files, image layers | separate commands | ✓ in one UI |
 | Copy a name, ID, IP or env value; open a published port in the browser, also over SSH | | ✓ |
 | Mark several containers, images, volumes or networks and act on them at once | | ✓ |
 | Prune with a list of exactly what will be removed, up to a full `system prune -a` | | ✓ |
@@ -294,7 +294,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
   <tr>
     <td colspan="2" valign="top">
       <b>Keys on the selected row</b><br>
-      <sub><code>y</code> copies its name, ID, image, IP or path, or any value in details, also over SSH. <code>w</code> opens a published port in the browser, through an SSH tunnel when the port is bound to the server's <code>127.0.0.1</code>. <code>T</code> lists the container's processes. <code>L</code> shows an image's layers with each build step's size and command. <code>space</code> and <code>ctrl+a</code> mark rows, so one key starts, stops or removes all of them after a single preview.</sub>
+      <sub><code>y</code> copies its name, ID, image, IP or path, or any value in details, also over SSH. <code>w</code> opens a published port in the browser, through an SSH tunnel when the port is bound to the server's <code>127.0.0.1</code>. <code>T</code> lists the container's processes. <code>F</code> browses its files, even without a shell, and copies them in or out. <code>L</code> shows an image's layers with each build step's size and command. <code>space</code> and <code>ctrl+a</code> mark rows, so one key starts, stops or removes all of them after a single preview.</sub>
     </td>
   </tr>
   <tr>
@@ -380,6 +380,7 @@ would type `docker`:
 | `e` | open a shell in the container |
 | `w` | open the container's published port in the browser; over `ssh://` it uses the server's address, or an SSH tunnel for ports bound to `127.0.0.1`, which `x` in the picker closes (also from details) |
 | `T` | the container's processes, like `docker top`, refreshed every 2 seconds (also from details) |
+| `F` | browse the container's files, read text files, download them (`ctrl+s`) or upload from this computer (`u`); works without a shell in the container (also from details) |
 | `L` | an image's layers: each build step's size, share and command, `enter` for the whole command (Images tab, also from image details) |
 | `y` | copy the row's name, ID, image, IP or path, or a value in details, to the clipboard (works over SSH with OSC 52) |
 | `S` / `x` / `R` | start / stop / restart, after a `y/N` confirmation |

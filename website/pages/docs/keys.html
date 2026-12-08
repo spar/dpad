@@ -3,7 +3,7 @@ title: dpad keyboard shortcuts
 heading: Keyboard shortcuts
 nav: Keyboard shortcuts
 description: Every key in the dpad Docker terminal UI: navigation, container actions, logs, stats, Compose projects, prune, contexts, themes and settings.
-updated: 2026-12-07
+updated: 2026-12-08
 order: 12
 related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
 -->
@@ -41,6 +41,7 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
     <tr><td><kbd>y</kbd> in details</td><td>Copy an environment variable, label, IP, mount path or other value; secrets copy only after <kbd>s</kbd></td></tr>
     <tr><td><kbd>w</kbd>, or <kbd>w</kbd> in details</td><td>Open the container's published port in the browser; with several, pick one (<kbd>t</kbd> opens it through an SSH tunnel, <kbd>y</kbd> copies the URL, <kbd>x</kbd> closes an open tunnel). See <a href="/docs/remote-docker-ssh/#open-ports">ports on a remote server</a></td></tr>
     <tr><td><kbd>T</kbd>, or <kbd>T</kbd> in details</td><td>Processes running in the container, as <code>docker top</code> lists them, read again every 2 seconds; <kbd>enter</kbd> logs, <kbd>d</kbd> details, <kbd>esc</kbd> back</td></tr>
+    <tr><td><kbd>F</kbd>, or <kbd>F</kbd> in details</td><td>Browse the container's files: <kbd>enter</kbd> opens a directory or shows a file, <kbd>←</kbd> goes up, <kbd>p</kbd> goes to a path, <kbd>ctrl+s</kbd> downloads to this computer, <kbd>u</kbd> uploads from it after <code>y/N</code>. Works without a shell in the container, and on stopped containers</td></tr>
     <tr><td><kbd>L</kbd> in details</td><td>Show or hide the <code>com.docker.compose.*</code> labels, on wide terminals</td></tr>
     <tr><td><kbd>t</kbd></td><td>Show or hide the host panel</td></tr>
     <tr><td><kbd>e</kbd></td><td>Open a shell; type the executable, such as <code>/bin/bash</code></td></tr>

@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"path"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
@@ -50,6 +53,13 @@ type fakeClient struct {
 	systemInfo *docker.SystemInfo
 	diskUsage  docker.DiskUsage
 	host       chan docker.HostUpdate
+
+	// files holds a container's directories by path, and fileData the
+	// text of its files; filesArchive answers as if read from an archive.
+	files        map[string][]docker.FileEntry
+	fileData     map[string]string
+	filesArchive bool
+	copyErr      error
 
 	updates      map[string]docker.ImageUpdate // by reference
 	updateChecks []string
@@ -97,6 +107,49 @@ func (f *fakeClient) Inspect(_ context.Context, id string) (container.InspectRes
 func (f *fakeClient) Processes(_ context.Context, id string) (docker.Processes, error) {
 	_ = f.record("top", id)
 	return f.procs, f.procsErr
+}
+
+func (f *fakeClient) ListFiles(_ context.Context, id, dir string, _ *atomic.Int64) (docker.Listing, error) {
+	_ = f.record("list files", id+" "+dir)
+	entries, ok := f.files[dir]
+	if !ok {
+		return docker.Listing{}, errors.New("find: " + dir + ": No such file or directory")
+	}
+	if f.filesArchive {
+		return docker.Listing{Dirs: f.files, FromArchive: true}, nil
+	}
+	return docker.Listing{Dirs: map[string][]docker.FileEntry{dir: entries}}, nil
+}
+
+func (f *fakeClient) ResolvePath(_ context.Context, id, p string) (string, container.PathStat, error) {
+	_ = f.record("stat", id+" "+p)
+	if _, ok := f.files[p]; ok {
+		return p, container.PathStat{Name: path.Base(p), Mode: fs.ModeDir | 0o755}, nil
+	}
+	if _, ok := f.fileData[p]; ok {
+		return p, container.PathStat{Name: path.Base(p), Mode: 0o644}, nil
+	}
+	return "", container.PathStat{}, errors.New("Could not find the file " + p + " in container " + id)
+}
+
+func (f *fakeClient) ReadFile(_ context.Context, id, p string, limit int64) ([]byte, int64, error) {
+	_ = f.record("read file", id+" "+p)
+	data, ok := f.fileData[p]
+	if !ok {
+		return nil, 0, errors.New("Could not find the file " + p)
+	}
+	return []byte(data[:min(int64(len(data)), limit)]), int64(len(data)), nil
+}
+
+func (f *fakeClient) CopyFrom(_ context.Context, id, src, dst string, read *atomic.Int64) (docker.CopyResult, error) {
+	_ = f.record("copy from", id+" "+src+" "+dst)
+	read.Add(int64(len(f.fileData[src])))
+	return docker.CopyResult{Files: 1, Bytes: int64(len(f.fileData[src])), To: dst}, f.copyErr
+}
+
+func (f *fakeClient) CopyTo(_ context.Context, id, src, dir string, _ *atomic.Int64) (docker.CopyResult, error) {
+	_ = f.record("copy to", id+" "+src+" "+dir)
+	return docker.CopyResult{Files: 1, Bytes: 5, To: path.Join(dir, path.Base(src))}, f.copyErr
 }
 
 func (f *fakeClient) PortURL(_ context.Context, p docker.WebPort, tunnel bool) (string, error) {

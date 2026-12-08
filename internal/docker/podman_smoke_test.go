@@ -4,7 +4,9 @@ package docker
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -107,6 +109,8 @@ func TestPodmanSmoke(t *testing.T) {
 		t.Fatalf("history = %+v, %q", img.History, img.HistoryError)
 	}
 
+	smokeFiles(ctx, t, c, web.ID)
+
 	watchCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	updates := c.WatchEvents(watchCtx)
@@ -134,4 +138,42 @@ func TestPodmanSmoke(t *testing.T) {
 		}
 	}
 	t.Fatalf("no start event for smoke-event; saw %v", seen)
+}
+
+// smokeFiles lists, reads and copies files both ways, through find in the
+// container and through Podman's archive endpoints.
+func smokeFiles(ctx context.Context, t *testing.T, c *Client, id string) {
+	t.Helper()
+	hasPasswd := func(entries []FileEntry) bool {
+		return slices.ContainsFunc(entries, func(e FileEntry) bool { return e.Name == "passwd" && e.Mode.IsRegular() && e.Size > 0 })
+	}
+	l, err := c.ListFiles(ctx, id, "/etc", nil)
+	if err != nil || l.FromArchive || !hasPasswd(l.Dirs["/etc"]) {
+		t.Fatalf("find listing = %+v, %v", l, err)
+	}
+	tree, err := c.archiveTree(ctx, id, "/etc", nil)
+	if err != nil || !hasPasswd(tree["/etc"]) {
+		t.Fatalf("archive listing = %+v, %v", tree, err)
+	}
+	data, size, err := c.ReadFile(ctx, id, "/etc/passwd", 4)
+	if err != nil || string(data) != "root" || size <= 4 {
+		t.Fatalf("read = %q of %d, %v", data, size, err)
+	}
+	src := filepath.Join(t.TempDir(), "smoke.txt")
+	if err := os.WriteFile(src, []byte("smoke"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.CopyTo(ctx, id, src, "/tmp", nil); err != nil {
+		t.Fatal(err)
+	}
+	if data, _, err := c.ReadFile(ctx, id, "/tmp/smoke.txt", 100); err != nil || string(data) != "smoke" {
+		t.Fatalf("uploaded file = %q, %v", data, err)
+	}
+	res, err := c.CopyFrom(ctx, id, "/etc", t.TempDir(), nil)
+	if err != nil || res.Files == 0 {
+		t.Fatalf("download = %+v, %v", res, err)
+	}
+	if _, err := os.Stat(filepath.Join(res.To, "passwd")); err != nil {
+		t.Fatal(err)
+	}
 }

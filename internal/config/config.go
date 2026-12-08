@@ -83,7 +83,7 @@ const (
 var ReservedKeys = []string{
 	"q", "ctrl+c", "tab", "shift+tab", "left", "right", "up", "down", "h", "j", "k", "l",
 	"/", "esc", "?", "ctrl+r", "enter", "space", "pgup", "pgdown", "ctrl+u", "ctrl+d", "ctrl+a", "home", "end", "g", "G",
-	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "N", "c", "C", "o", "I", "M", "y", "T", "w", "L",
+	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "N", "c", "C", "o", "I", "M", "y", "T", "F", "w", "L",
 	"s", "r", "t", "v", "m", "n", "i", "p", "a",
 	"1", "2", "3", "4", "5", "6", "7", "8", "9",
 }
