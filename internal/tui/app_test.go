@@ -22,6 +22,7 @@ func newTestApp() *App {
 	}
 	a.tabs[2].(*StatsView).SetGrouped(true)
 	a.updates = &imageUpdates{}
+	a.alerts = newAlerts()
 	a.tabs[0].(*ContainersView).updates, a.tabs[3].(*ProjectsView).updates = a.updates, a.updates
 	a.resize(120, 30)
 	return a

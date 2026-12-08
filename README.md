@@ -187,6 +187,7 @@ the commands you already know and fills those gaps:
 | Map of which domains reach which containers through Caddy, Traefik or nginx, and the networks between them | | ✓ |
 | Container details with environment (secrets masked), DNS names, aliases and labels | raw JSON | ✓ |
 | Events timeline, volume and network usage, container shells, processes, files, image layers | separate commands | ✓ in one UI |
+| A bell, status line or desktop notification when a container turns unhealthy, runs out of memory or crash loops, while dp is open | | ✓ |
 | Copy a name, ID, IP or env value; open a published port in the browser, also over SSH | | ✓ |
 | Mark several containers, images, volumes or networks and act on them at once | | ✓ |
 | Prune with a list of exactly what will be removed, up to a full `system prune -a` | | ✓ |

@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,14 +23,17 @@ var (
 	// terminals hide the ID, then the image, then the ports.
 	ContainerViewColumns = []Column{
 		{Header: "CONTAINER ID", Drop: 1}, {Header: "NAME", Max: 34, Min: 20},
-		{Header: "STATE"}, {Header: "UPTIME"}, {Header: "PORTS", Max: 60, Min: 11, Drop: 3}, {Header: "IMAGE", Max: 40, Min: 12, Drop: 2},
+		{Header: "STATE"}, {Header: "UPTIME"}, restartsColumn, {Header: "PORTS", Max: 60, Min: 11, Drop: 3}, {Header: "IMAGE", Max: 40, Min: 12, Drop: 2},
 	}
 	ContainerViewUsageColumns = []Column{
 		{Header: "CONTAINER ID", Drop: 1}, {Header: "NAME", Max: 34, Min: 20},
 		{Header: "CPU", Drop: 5}, {Header: "MEM", Drop: 4},
-		{Header: "STATE"}, {Header: "UPTIME"}, {Header: "PORTS", Max: 60, Min: 11, Drop: 3}, {Header: "IMAGE", Max: 40, Min: 12, Drop: 2},
+		{Header: "STATE"}, {Header: "UPTIME"}, restartsColumn, {Header: "PORTS", Max: 60, Min: 11, Drop: 3}, {Header: "IMAGE", Max: 40, Min: 12, Drop: 2},
 	}
-	ImageColumns = []Column{
+	// restartsColumn is dropped right after the container ID, before the
+	// image, ports and graphs.
+	restartsColumn = Column{Header: "RESTARTS", Align: Right, Drop: 1}
+	ImageColumns   = []Column{
 		{Header: "REPOSITORY", Max: 50, Min: 24}, {Header: "TAG", Max: 30, Min: 12}, {Header: "IMAGE ID", Drop: 1},
 		{Header: "CREATED", Drop: 2}, {Header: "SIZE", Align: Right},
 	}
@@ -63,9 +67,10 @@ func ContainerRow(c container.Summary) []string {
 }
 
 // ContainerViewRow is a Containers tab row without its CPU and MEM cells:
-// ID, name, state, uptime, ports and image. started and finished come from
-// inspect; when zero, the uptime falls back to docker's coarser status text.
-func ContainerViewRow(c container.Summary, started, finished time.Time, now time.Time) []string {
+// ID, name, state, uptime, restarts, ports and image. started, finished and
+// restarts come from inspect; when zero, the uptime falls back to docker's
+// coarser status text. restarts is negative when not known yet.
+func ContainerViewRow(c container.Summary, started, finished time.Time, restarts int, now time.Time) []string {
 	state := string(c.State)
 	st := StateStyle(state, ExitCode(c.Status))
 	health := ""
@@ -94,9 +99,20 @@ func ContainerViewRow(c container.Summary, started, finished time.Time, now time
 		HealthDot(health) + " " + ImageIcon(c.Image) + Bold.Render(docker.ContainerName(c.Names)),
 		st.Render(state),
 		uptime,
+		restartsCell(restarts),
 		portsStyle().Render(Ports(c.Ports)),
 		Dim.Render(shortImage(c.Image)),
 	}
+}
+
+func restartsCell(n int) string {
+	switch {
+	case n < 0:
+		return ""
+	case n == 0:
+		return Dim.Render("0")
+	}
+	return Warn.Render(strconv.Itoa(n))
 }
 
 func shortImage(img string) string {

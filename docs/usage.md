@@ -103,7 +103,10 @@ when unhealthy; there is no dot without a healthcheck. UPTIME shows how long a
 running or paused container has been up, such as `4d 3h`, and how long ago a
 stopped one exited. Exact times come from inspecting each container once, and
 again after an event for it; until then UPTIME rounds as `docker ps` does
-(`4d`).
+(`4d`). RESTARTS is the restart count from the same inspect: how many times
+the restart policy has restarted the container since it was last started by
+hand. It is yellow above zero, and the first column to go on narrow terminals
+after the container ID.
 
 ### Live CPU and memory
 
@@ -711,6 +714,37 @@ missed during disconnection are not replayed. Filters also apply to these gap
 records; clear the filter or search `stream gap` to see them. This is an in-memory
 session timeline, not a persistent audit log or historical event fetch.
 
+### Alerts
+
+While `dp` is open, it watches the same events for three problems and rings the
+terminal bell with a line in the status bar:
+
+- a container's healthcheck turns unhealthy (not one that was already
+  unhealthy when `dp` started);
+- a container runs out of memory (`oom`);
+- a container crash loops: it exits 3 times within 5 minutes. Exits that follow
+  a kill, such as `docker stop`, `docker restart` or `compose down`, don't count.
+
+The status line keeps the alert, with its time, until the next key. Each
+container alerts once per problem every 10 minutes, and the bell rings at most
+every 30 seconds, so a crash loop doesn't ring on every exit. The Events tab
+keeps the full history.
+
+`o` → Alerts cycles `on` (bell and status line), `notify` (also a desktop
+notification) and `off`. `o` → Alert projects marks the Compose projects to
+alert for (`space` marks, `ctrl+a` marks all, `enter` saves); with none marked,
+every container alerts. Both are saved as `alerts:` and `alertProjects:` in
+`config.yaml`.
+
+Desktop notifications use OSC 9, which iTerm2, kitty, WezTerm and Ghostty show,
+or OSC 777 in foot. Terminals without either ignore it and still ring the bell.
+Inside tmux or screen the notification usually doesn't reach the outer
+terminal; the bell does.
+
+This is not a monitoring service: nothing is watched while `dp` is closed, and
+events missed during a `stream gap` are not replayed. For alerts around the
+clock, use a monitor such as Uptime Kuma.
+
 ## Volumes
 
 The read-only Volumes tab (`6`) lists named and anonymous volumes with driver,
@@ -957,6 +991,8 @@ customCommands:
 # proxyConfig: off  # read proxy routes from labels and env only; see "Map"
 # updateCheck: off  # only N checks registries; see "Newer images"
 # logsDir: ~/dp-logs  # where ctrl+s in logs saves; see "Logs"
+# alerts: notify  # on, notify or off; see "Alerts"
+# alertProjects: [bookshop, monitoring]  # only these projects alert; see "Alerts"
 ```
 
 | Field | Meaning |

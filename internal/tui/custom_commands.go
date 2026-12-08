@@ -65,6 +65,7 @@ func (a *App) configure(cfg config.Config, err error) {
 		err = errors.Join(err, fmt.Errorf("updateCheck: %q is not on or off", cfg.UpdateCheck))
 	}
 	a.logsDir = cfg.LogsDir
+	err = errors.Join(err, a.configureAlerts(cfg))
 	if err != nil && a.flash == "" {
 		a.flash, a.flashErr = "config: "+strings.Join(strings.Fields(err.Error()), " "), true
 	}
