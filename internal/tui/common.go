@@ -8,6 +8,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -44,6 +45,11 @@ type dockerClient interface {
 	RemoveImage(ctx context.Context, removal docker.ImageRemoval) error
 	Inspect(ctx context.Context, id string) (container.InspectResponse, error)
 	Processes(ctx context.Context, id string) (docker.Processes, error)
+	ListFiles(ctx context.Context, id, dir string, read *atomic.Int64) (docker.Listing, error)
+	ResolvePath(ctx context.Context, id, p string) (string, container.PathStat, error)
+	ReadFile(ctx context.Context, id, p string, limit int64) ([]byte, int64, error)
+	CopyFrom(ctx context.Context, id, src, dst string, read *atomic.Int64) (docker.CopyResult, error)
+	CopyTo(ctx context.Context, id, src, dir string, sent *atomic.Int64) (docker.CopyResult, error)
 	PortURL(ctx context.Context, p docker.WebPort, tunnel bool) (string, error)
 	RemoteHost() string
 	Tunnel(p docker.WebPort) (string, bool)

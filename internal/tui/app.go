@@ -64,6 +64,7 @@ type App struct {
 	logs            *LogsView
 	details         *DetailsView
 	processes       *processesView
+	files           *filesView
 	imageDetails    *ImageDetailsView
 	layers          *layersView
 	volumeDetails   *VolumeDetailsView
@@ -435,7 +436,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
 		switch key {
-		case "e", "T", "w", "S", "x", "R", "P", "K", "D", "X", "N":
+		case "e", "T", "F", "w", "S", "x", "R", "P", "K", "D", "X", "N":
 			return nil
 		}
 	}
@@ -529,6 +530,10 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "T":
 		if id, name, ok := a.tabs[a.active].Selected(); ok {
 			return a.openProcesses(id, name)
+		}
+	case "F":
+		if id, name, ok := a.tabs[a.active].Selected(); ok {
+			return a.openFiles(id, name)
 		}
 	case "e":
 		if id, name, ok := a.tabs[a.active].Selected(); ok {
@@ -917,6 +922,7 @@ func (a *App) helpRows() (string, [][2]string) {
 		{"w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"},
 		{"L", "layers of the selected image: each build step's size, age and command (enter for the whole command)"},
 		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
+		{"F", "files of the selected container: browse directories, read text files, copy files out to this computer or in from it"},
 		{"S / x / R", "start (or unpause) / stop / restart selected or marked containers"},
 		{"P / K / D", "pause / kill / remove selected or marked containers (remove kills them first if running)"},
 		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
@@ -936,7 +942,7 @@ func (a *App) helpRows() (string, [][2]string) {
 	_, networksTab := a.tabs[a.active].(*NetworksView)
 	if eventsTab || volumesTab || networksTab {
 		global = slices.DeleteFunc(global, func(h [2]string) bool {
-			return h[0] == "e" || h[0] == "T" || h[0] == "w" || h[0] == "S / x / R" || h[0] == "P / K / D"
+			return h[0] == "e" || h[0] == "T" || h[0] == "F" || h[0] == "w" || h[0] == "S / x / R" || h[0] == "P / K / D"
 		})
 	}
 	if eventsTab {

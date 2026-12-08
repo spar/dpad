@@ -5,7 +5,7 @@ overview, installation and screenshots, see the [README](../README.md).
 
 - [Keys](#keys)
 - [Mouse](#mouse)
-- [Containers](#containers): live CPU and memory, [host panel and System screen](#host-panel-and-system-screen), icons, details, shells, [copy](#copy-to-the-clipboard), [marking rows](#mark-rows-and-act-on-them-all)
+- [Containers](#containers): live CPU and memory, [host panel and System screen](#host-panel-and-system-screen), icons, details, shells, [files](#files), [copy](#copy-to-the-clipboard), [marking rows](#mark-rows-and-act-on-them-all)
 - [Logs](#logs): regex filter, wrap, timestamps, saving to a file
 - [Projects](#projects): grouped view, [compose down](#take-a-project-down), project logs, start/stop/restart, [newer images](#newer-images), [Compose drift](#compose-drift), [image updates](#update-compose-projects), [editing a Compose file](#edit-a-compose-file)
 - [Images](#images): details, [layers](#image-layers), removal
@@ -37,6 +37,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `d` | open details of the selected container or image (`esc` back) |
 | `w` | open the selected container's published TCP port in the browser (`open`, `xdg-open` or the Windows URL handler). With several ports a picker lists them: `enter`/`w` open, `t` open through an SSH tunnel (`ssh://` daemons only), `y` copy the URL, `x` close the port's open tunnel. A local daemon opens `localhost`, a `tcp://` daemon its host name, and an `ssh://` daemon the SSH host; a port bound to `127.0.0.1` on the server goes through `ssh -L` to a free local port, which stays open until `dp` exits or you close it: a port with an open tunnel always opens the picker, which shows the tunnel's local address, and `x` closes it. The status line shows the URL tried. Also from details |
 | `T` | show the processes running in the selected container, as `docker top` lists them, read again every 2 seconds; also from details (`enter` logs, `d` details, `esc` back) |
+| `F` | [browse the selected container's files](#files): read text files, download to this computer (`ctrl+s`) or upload from it (`u`); also from details |
 | `e` | choose a shell executable for the selected container (`enter` opens, `esc` cancels) |
 | `y` | [copy](#copy-to-the-clipboard) the selected row's name, ID, image, IP or path, or a value in details; `y` again copies the first |
 | `enter` | follow logs of the selected container (`esc` back) |
@@ -237,6 +238,46 @@ The shell takes over the terminal. Type `exit` or press `ctrl+d` to return to th
 same dashboard view, filter, sort, and selection; container lists and open details
 refresh afterward. Errors appear in the status, including recent Docker stderr
 when the process fails. Cancelling the prompt leaves the dashboard unchanged.
+
+### Files
+
+Press `F` on a container row, or in its details, to browse the container's
+files, starting at `/`. Directories come first and end in `/`; links end in
+`@`, or show their target when it is known. `s` sorts by name, size or
+modified time and `r` reverses.
+
+| Key | Action |
+|---|---|
+| `enter` / `→` | open a directory, follow a link, or show a file as text |
+| `←` / `backspace` | go up a directory |
+| `p` | go to a path; a file path opens the file |
+| `ctrl+s` | download the selected file or directory to this computer |
+| `u` | upload a file or directory from this computer into the shown directory |
+| `y` | copy the path, name or directory |
+| `ctrl+r` | read the directory again |
+| `esc` | back (stops a running read or copy first) |
+
+The text view shows the first 1 MiB with line numbers and wrapped lines.
+A file with a NUL byte in its first 8 KB is reported as binary; `ctrl+s` still
+downloads it.
+
+Downloads ask for a path, starting with `./NAME` in the directory `dp` runs in.
+As with `docker cp`, an existing directory receives the copy inside it and a
+path ending in `/` is created as a directory; any other path is the new name.
+A download never replaces a file that exists, and a stopped or failed one
+removes what it wrote. Uploads show what will be written first and wait for
+`y`: a file of the same name is replaced and a directory merges into one of the
+same name. Uploaded files belong to root, as with `docker cp`. Over `ssh://`,
+both go through the SSH connection; the status line shows the bytes copied.
+
+A directory is listed by running `find` and `stat` in the container, without a
+shell. When that fails, because the image has neither (distroless images) or
+the container is stopped, `dp` reads the directory's archive from the Engine
+API instead and the status line says "read from archive". The archive holds
+everything below that directory, so a big one such as `/` takes longer, but
+moving into its subdirectories then needs no new read. Downloads, uploads and
+the text view always use the archive endpoints, which work on stopped
+containers too.
 
 ### Copy to the clipboard
 

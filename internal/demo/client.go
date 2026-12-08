@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/docker/go-units"
@@ -260,6 +261,28 @@ func (c *Client) CheckImageUpdate(context.Context, string, string) docker.ImageU
 // Processes is not recorded: the snapshot has no docker top output.
 func (c *Client) Processes(context.Context, string) (docker.Processes, error) {
 	return docker.Processes{}, errDemo
+}
+
+// Files are not recorded: the snapshot has no container file systems.
+
+func (c *Client) ListFiles(context.Context, string, string, *atomic.Int64) (docker.Listing, error) {
+	return docker.Listing{}, errDemo
+}
+
+func (c *Client) ResolvePath(context.Context, string, string) (string, container.PathStat, error) {
+	return "", container.PathStat{}, errDemo
+}
+
+func (c *Client) ReadFile(context.Context, string, string, int64) ([]byte, int64, error) {
+	return nil, 0, errDemo
+}
+
+func (c *Client) CopyFrom(context.Context, string, string, string, *atomic.Int64) (docker.CopyResult, error) {
+	return docker.CopyResult{}, errDemo
+}
+
+func (c *Client) CopyTo(context.Context, string, string, string, *atomic.Int64) (docker.CopyResult, error) {
+	return docker.CopyResult{}, errDemo
 }
 
 // PortURL points at localhost: the demo's daemon is pretend-local.
