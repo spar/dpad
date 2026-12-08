@@ -2,8 +2,8 @@
 title: Watch Docker events live, filtered by project or service
 heading: Watch Docker events live
 nav: Events
-description: See container starts, stops, crashes, OOM kills and health changes as a live timeline in dpad, filtered by container, Compose project, service or event type.
-updated: 2026-11-28
+description: A live timeline of container starts, stops, crashes, OOM kills and health changes in dpad, with alerts when a container turns unhealthy or crash loops.
+updated: 2026-12-08
 order: 8
 related: /docs/compose-logs/, /docs/docker-stats/, /docs/keys/
 -->
@@ -32,6 +32,17 @@ related: /docs/compose-logs/, /docs/docker-stats/, /docs/keys/
   <li><code>health</code>: health checks changing state.</li>
 </ul>
 <p>When you move through the list, the selected event stays put while new ones arrive above it.</p>
+
+<h2>Get alerted</h2>
+<p>While dp is open, it rings the terminal bell and puts a line in the status bar when a container:</p>
+<ul>
+  <li>turns unhealthy,</li>
+  <li>runs out of memory, or</li>
+  <li>crash loops: it exits 3 times within 5 minutes. Exits after <code>docker stop</code>, <code>docker restart</code> or <code>compose down</code> don't count.</li>
+</ul>
+<p>Each container alerts once per problem every 10 minutes, and the bell rings at most every 30 seconds, so a crash loop doesn't ring on every exit. The Containers tab also has a RESTARTS column with each container's restart count.</p>
+<p>In the settings screen (<kbd>o</kbd>), <b>Alerts</b> switches between <code>on</code>, <code>notify</code> (adds a desktop notification) and <code>off</code>, and <b>Alert projects</b> limits alerts to the Compose projects you mark. Desktop notifications work in iTerm2, kitty, WezTerm, Ghostty and foot; other terminals still get the bell.</p>
+<p>dp is not a monitoring service: nothing is watched while it is closed. For alerts around the clock, use a monitor such as Uptime Kuma.</p>
 
 <h2>Limits</h2>
 <p>This is a session timeline, not an audit log. It keeps the latest 1,000 events in memory and starts empty each time dp opens. If the connection to the daemon drops, a <code>stream gap</code> row marks where events may be missing, since Docker doesn't replay them. Destroyed containers keep their events, but their details are gone.</p>
