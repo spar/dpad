@@ -54,7 +54,7 @@ func TestSortHintMatchesTheKeysThatWork(t *testing.T) {
 		}
 	}
 	for _, h := range a.tabs[5].Help() {
-		if h[0] == "s" {
+		if h.keys == "s" {
 			t.Error("Volumes help offers a sort cycle with one sort key")
 		}
 	}

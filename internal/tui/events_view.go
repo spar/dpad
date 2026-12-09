@@ -245,6 +245,11 @@ func (v *EventsView) Status() string {
 	}
 	return fmt.Sprintf("%d/%d events · retaining last %d · %s · %s", len(rows), v.count, eventCapacity, order, state)
 }
-func (v *EventsView) Help() [][2]string {
-	return [][2]string{{"r", "reverse time order"}, {"g", "return to top and follow new events (newest first)"}, {"/", "filter by container, Compose project/service, event type, or image"}, {"d / enter", "open the event's container details (removed containers may be unavailable)"}}
+func (v *EventsView) Help() []action {
+	return []action{
+		keyAction("r", "reverse time order"),
+		keyAction("g", "return to top and follow new events (newest first)"),
+		{keys: "/", help: "filter by container, Compose project/service, event type, or image"},
+		{"d / enter", "open the event's container details (removed containers may be unavailable)", []command{{"d", "open the selected event's container details"}}},
+	}
 }

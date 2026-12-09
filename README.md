@@ -398,6 +398,7 @@ would type `docker`:
 | `C` | choose a color theme, previewed live |
 | `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, icons, mouse, config file location |
 | `ctrl+r` | refresh, and recheck Compose drift |
+| `:` / `ctrl+p` | command palette: search every action of the current view and run it |
 | `?` / `q` | help for the current view / quit |
 
 The full key list and the behavior of each tab are in [docs/usage.md](docs/usage.md).

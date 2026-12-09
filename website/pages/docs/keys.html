@@ -3,11 +3,11 @@ title: dpad keyboard shortcuts
 heading: Keyboard shortcuts
 nav: Keyboard shortcuts
 description: Every key in the dpad Docker terminal UI: navigation, container actions, logs, stats, Compose projects, prune, contexts, themes and settings.
-updated: 2026-12-08
+updated: 2026-12-09
 order: 12
 related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
 -->
-<p class="lead">Press <kbd>?</kbd> in any view for the keys that apply there. The footer also lists the keys for the selected row.</p>
+<p class="lead">Press <kbd>?</kbd> in any view for the keys that apply there, or <kbd>:</kbd> to search those actions and run one without remembering its key. The footer also lists the keys for the selected row.</p>
 
 <h2>Everywhere</h2>
 <table>
@@ -25,6 +25,7 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
     <tr><td><kbd>M</kbd></td><td>Map: which domains reach which containers through reverse proxies, and the networks that join them; <kbd>tab</kbd> switches graph, routes and networks, <kbd>t</kbd> traces in the graph</td></tr>
     <tr><td><kbd>X</kbd></td><td>Preview a prune (<a href="/docs/prune-preview/">guide</a>)</td></tr>
     <tr><td><kbd>y</kbd></td><td>Copy a value of the selected row to the clipboard: name, ID, image, IP or path; <kbd>y</kbd> again copies the first (<a href="/docs/copy-to-clipboard/">guide</a>)</td></tr>
+    <tr><td><kbd>:</kbd> / <kbd>ctrl+p</kbd></td><td>Command palette: type part of an action, such as <code>map</code> or <code>prune</code>, and <kbd>enter</kbd> runs it as if you pressed its key (<a href="#palette">more</a>)</td></tr>
     <tr><td><kbd>?</kbd></td><td>Help</td></tr>
     <tr><td><kbd>q</kbd></td><td>Quit</td></tr>
   </tbody>
@@ -50,6 +51,9 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
   </tbody>
 </table>
 
+<h2 id="palette">Command palette</h2>
+<p>Press <kbd>:</kbd> or <kbd>ctrl+p</kbd> on a tab, in the log viewer or in the Map. The palette lists every action that <kbd>?</kbd> help lists there, each with its key: the tab's own actions, switching tabs, settings, themes, contexts, the System screen, the Map, prune, and your <a href="/docs/config/">custom commands</a>. Type to narrow it down; letters match the start of words or a run inside one, so <code>pr img</code> finds the prune action, and typing an exact key such as <kbd>M</kbd> puts that action first. <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>enter</kbd> runs the action as if you had pressed its key, and <kbd>esc</kbd> closes the palette.</p>
+
 <h2 id="bulk">Act on several rows at once</h2>
 <p>On Containers, Images, Volumes and Networks, mark rows first, then one key applies the action to all of them. A preview lists the marked rows; <kbd>y</kbd> runs it and each row shows its own result. Marks stay through refreshes and filters, and a row that disappears loses its mark. See <a href="/docs/clean-up-images/">clean up images, volumes and networks</a>.</p>
 <table>
@@ -74,6 +78,7 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
     <tr><td><kbd>t</kbd></td><td>Timestamps</td></tr>
     <tr><td><kbd>ctrl+s</kbd></td><td>Save the shown lines to a file</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Pan long lines</td></tr>
+    <tr><td><kbd>:</kbd> / <kbd>ctrl+p</kbd></td><td>Search the log viewer's actions and run one</td></tr>
     <tr><td><kbd>esc</kbd> / <kbd>q</kbd></td><td>Back</td></tr>
   </tbody>
 </table>

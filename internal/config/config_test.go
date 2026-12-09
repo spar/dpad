@@ -37,6 +37,9 @@ customCommands:
     command: echo
   - key: z
     command: echo
+  - name: palette
+    key: ":"
+    command: echo
 `))
 	if cfg.MouseEnabled() {
 		t.Error("mouse: false should turn the mouse off")
@@ -48,7 +51,7 @@ customCommands:
 	if got := strings.Join(names, ","); got != "bash/container,compose ps/project" {
 		t.Fatalf("valid commands = %s", got)
 	}
-	for _, want := range []string{`clash: key "x" is already used by dpad`, `duplicate: key "b" is already used by bash`, "typo:", "wrong scope: scope must be", "custom command 7: name is required"} {
+	for _, want := range []string{`clash: key "x" is already used by dpad`, `duplicate: key "b" is already used by bash`, "typo:", "wrong scope: scope must be", "custom command 7: name is required", `palette: key ":" is already used by dpad`} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("error %v should mention %q", err, want)
 		}

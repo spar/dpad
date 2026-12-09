@@ -88,6 +88,7 @@ type App struct {
 	updates         *imageUpdates
 	drift           *composeDrift
 	alerts          *alerts
+	palette         *palette
 	nextContext     string
 	actionsInFlight int
 	help            bool
@@ -493,6 +494,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		a.setFilter("")
 	case "?":
 		a.help = true
+	case ":", "ctrl+p":
+		return a.openPalette()
 	case "ctrl+r":
 		return tea.Batch(func() tea.Msg { return refreshMsg{} }, a.probeDaemon(), a.checkDrift(a.containers().items, true, ""))
 	case "enter":
@@ -829,9 +832,10 @@ func (a *App) footer() string {
 	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
 		keys = append(keys, "enter", "project logs", "y", "copy", "space", "expand/collapse", "S/x/R", "project start/stop/restart")
 	}
-	keys = append(keys, "?", "help", "q", "quit")
+	keys = append(keys, ":", "commands", "?", "help", "q", "quit")
 	// N goes first on Projects: the help lists it and ↑ markers show results.
-	lowFirst := append([]string{"N"}, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys())...)
+	// The palette's hint goes next, since help lists it too.
+	lowFirst := append([]string{"N", ":"}, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys())...)
 	footer := fitHints(a.width, keys, lowFirst, 2)
 	if _, ok := a.tabs[a.active].(*ProjectsView); ok && !strings.Contains(ansi.Strip(footer), "o settings") {
 		// Narrow Projects footers give U's room to e and o; help lists U.
@@ -911,72 +915,92 @@ func (a *App) helpView() string {
 	return lines[0] + "\n" + strings.Join(rows, "\n") + "\n" + render.Dim.Render(hint)
 }
 
-func (a *App) helpRows() (string, [][2]string) {
+func (a *App) helpRows() (string, []action) {
 	if a.logs != nil {
 		return "Logs", logsHelp
 	}
 	if a.mapView != nil && a.screen() == a.mapView {
 		return "Map", mapHelp
 	}
-	global := [][2]string{
-		{"c", "choose Docker context for this session (from a list tab)"},
-		{fmt.Sprintf("tab / shift+tab, 1-%d", len(a.tabs)), "switch tabs"},
-		{"↑↓ / j k, pgup/pgdn, g/G", "move selection"},
-		{"/", "filter (enter keeps, esc clears)"},
-		{"enter", "follow logs, expand a Stats project, or inspect resource details"},
-		{"d", "inspect selected container, image, volume, or network"},
-		{"e", "open a shell in the selected container (choose executable, enter to open)"},
-		{"w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"},
-		{"L", "layers of the selected image: each build step's size, age and command (enter for the whole command)"},
-		{"T", "processes running in the selected container, as docker top lists them, refreshed every 2s"},
-		{"F", "files of the selected container: browse directories, read text files, copy files out to this computer or in from it"},
-		{"S / x / R", "start (or unpause) / stop / restart selected or marked containers"},
-		{"P / K / D", "pause / kill / remove selected or marked containers (remove kills them first if running)"},
-		{"X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"},
-		{"y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"},
-		{"C", "choose a color theme, previewed as you move"},
-		{"o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"},
-		{"I", "system: the daemon's host, engine versions, usage and docker system df"},
-		{"M", "map: which domains reach which containers through reverse proxies, and the networks that join them"},
-		{"ctrl+r", "refresh now"},
-		{"q, ctrl+c", "quit"},
+	switchTabs := action{keys: fmt.Sprintf("tab / shift+tab, 1-%d", len(a.tabs)), help: "switch tabs"}
+	for i, t := range a.tabs {
+		switchTabs.run = append(switchTabs.run, command{fmt.Sprint(i + 1), "go to " + t.Title()})
+	}
+	global := []action{
+		keyAction("c", "choose Docker context for this session (from a list tab)"),
+		switchTabs,
+		{keys: "↑↓ / j k, pgup/pgdn, g/G", help: "move selection"},
+		keyAction("/", "filter (enter keeps, esc clears)"),
+		keyAction("enter", "follow logs, expand a Stats project, or inspect resource details"),
+		keyAction("d", "inspect selected container, image, volume, or network"),
+		keyAction("e", "open a shell in the selected container (choose executable, enter to open)"),
+		keyAction("w", "open the selected container's published port in the browser (a picker lists several; over ssh:// uses the SSH host, or a tunnel for ports bound to 127.0.0.1)"),
+		keyAction("L", "layers of the selected image: each build step's size, age and command (enter for the whole command)"),
+		keyAction("T", "processes running in the selected container, as docker top lists them, refreshed every 2s"),
+		keyAction("F", "files of the selected container: browse directories, read text files, copy files out to this computer or in from it"),
+		{"S / x / R", "start (or unpause) / stop / restart selected or marked containers", []command{
+			{"S", "start (or unpause) selected or marked containers"},
+			{"x", "stop selected or marked containers"},
+			{"R", "restart selected or marked containers"},
+		}},
+		{"P / K / D", "pause / kill / remove selected or marked containers (remove kills them first if running)", []command{
+			{"P", "pause selected or marked containers"},
+			{"K", "kill selected or marked containers"},
+			{"D", "remove selected or marked containers (kills them first if running)"},
+		}},
+		keyAction("X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"),
+		keyAction("y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"),
+		keyAction("C", "choose a color theme, previewed as you move"),
+		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"),
+		keyAction("I", "system: the daemon's host, engine versions, usage and docker system df"),
+		keyAction("M", "map: which domains reach which containers through reverse proxies, and the networks that join them"),
+		keyAction("ctrl+r", "refresh now"),
+		paletteHelp,
+		{"q, ctrl+c", "quit", []command{{"q", "quit"}}},
 	}
 	if a.mouse {
-		global = append(global, [2]string{"mouse", "click a tab or row to select it, double-click a row for enter, wheel to move"})
+		global = append(global, action{keys: "mouse", help: "click a tab or row to select it, double-click a row for enter, wheel to move"})
 	}
 	_, eventsTab := a.tabs[a.active].(*EventsView)
 	_, volumesTab := a.tabs[a.active].(*VolumesView)
 	_, networksTab := a.tabs[a.active].(*NetworksView)
 	if eventsTab || volumesTab || networksTab {
-		global = slices.DeleteFunc(global, func(h [2]string) bool {
-			return h[0] == "e" || h[0] == "T" || h[0] == "F" || h[0] == "w" || h[0] == "S / x / R" || h[0] == "P / K / D"
+		global = slices.DeleteFunc(global, func(h action) bool {
+			return h.keys == "e" || h.keys == "T" || h.keys == "F" || h.keys == "w" || h.keys == "S / x / R" || h.keys == "P / K / D"
 		})
 	}
 	if eventsTab {
-		global = slices.DeleteFunc(global, func(h [2]string) bool { return h[0] == "X" })
+		global = slices.DeleteFunc(global, func(h action) bool { return h.keys == "X" })
 	}
 	if _, ok := a.markTab(); ok {
-		global = append(global, [2]string{"space / ctrl+a", "mark the selected row / all shown rows (again unmarks); actions then apply to every marked row after one confirmation; esc clears the marks"})
+		global = append(global, action{"space / ctrl+a", "mark the selected row / all shown rows (again unmarks); actions then apply to every marked row after one confirmation; esc clears the marks", []command{
+			{"space", "mark or unmark the selected row"},
+			{"ctrl+a", "mark or unmark all shown rows"},
+		}})
 	}
 	return a.tabs[a.active].Title(), append(append(global, a.tabs[a.active].Help()...), a.customCommandHelp()...)
 }
 
-var logsHelp = [][2]string{
-	{"/", "filter buffered lines by regular expression (enter keeps, esc cancels)"},
-	{"ctrl+l", "clear the filter"},
-	{"w", "wrap long lines (off: ←→ pans)"},
-	{"t", "show timestamps"},
-	{"ctrl+s", "save the shown lines to a plain text file"},
-	{"↑↓ / j k", "scroll a line"},
-	{"pgup/pgdn, b/space, u/d", "scroll a page or half a page"},
-	{"g / G", "top / bottom, following new lines"},
-	{"esc, q", "back"},
+// paletteHelp lists the palette's own keys, which it doesn't offer itself.
+var paletteHelp = action{keys: ": / ctrl+p", help: "command palette: search the actions listed here and run one"}
+
+var logsHelp = []action{
+	keyAction("/", "filter buffered lines by regular expression (enter keeps, esc cancels)"),
+	keyAction("ctrl+l", "clear the filter"),
+	keyAction("w", "wrap long lines (off: ←→ pans)"),
+	keyAction("t", "show timestamps"),
+	keyAction("ctrl+s", "save the shown lines to a plain text file"),
+	{keys: "↑↓ / j k", help: "scroll a line"},
+	{keys: "pgup/pgdn, b/space, u/d", help: "scroll a page or half a page"},
+	{"g / G", "top / bottom, following new lines", []command{{"g", "scroll to the top"}, {"G", "scroll to the bottom and follow new lines"}}},
+	paletteHelp,
+	{"esc, q", "back", []command{{"esc", "close the logs"}}},
 }
 
-func helpTable(title string, help [][2]string, width int) string {
+func helpTable(title string, help []action, width int) string {
 	rows := make([][]string, len(help))
 	for i, h := range help {
-		rows[i] = []string{keyStyle.Render(h[0]), h[1]}
+		rows[i] = []string{keyStyle.Render(h.keys), h.help}
 	}
 	t := render.Table{Columns: []render.Column{{Header: "KEY"}, {Header: title + " — ACTION"}}, Rows: rows, Width: width}
 	return t.String()

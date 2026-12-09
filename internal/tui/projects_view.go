@@ -366,6 +366,21 @@ func (v *ProjectsView) Status() string {
 	return fmt.Sprintf("%d projects · %d containers · %d running · %s", len(v.items), containers, running, sortLabel(v.key, v.reverse))
 }
 
-func (v *ProjectsView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"space", "expand/collapse selected project"}, [2]string{"enter", "follow selected project's or container's logs"}, [2]string{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update"}, [2]string{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down"}, [2]string{"u / U", "update the selected / all projects: docker compose pull, then up -d"}, [2]string{"N", "check registries for newer images now, without pulling; ↑ marks them"}, [2]string{"≠", "the Compose file changed since the service was created; u recreates it, ctrl+r rechecks"})
+func (v *ProjectsView) Help() []action {
+	return append(v.list.Help(),
+		keyAction("space", "expand/collapse selected project"),
+		keyAction("enter", "follow selected project's or container's logs"),
+		action{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update", []command{{"e", "edit the selected project's Compose file in your editor"}}},
+		action{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down", []command{
+			{"S", "start the selected project's containers (preview first)"},
+			{"x", "stop the selected project's containers (preview first)"},
+			{"R", "restart the selected project's containers (preview first)"},
+			{"D", "docker compose down the selected project (preview first)"},
+		}},
+		action{"u / U", "update the selected / all projects: docker compose pull, then up -d", []command{
+			{"u", "update the selected project: docker compose pull, then up -d"},
+			{"U", "update all projects: docker compose pull, then up -d"},
+		}},
+		keyAction("N", "check registries for newer images now, without pulling; ↑ marks them"),
+		action{keys: "≠", help: "the Compose file changed since the service was created; u recreates it, ctrl+r rechecks"})
 }

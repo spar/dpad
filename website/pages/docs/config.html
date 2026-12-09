@@ -3,7 +3,7 @@ title: dpad config file and custom commands
 heading: Config file and custom commands
 nav: Config and custom commands
 description: Bind your own commands to keys in dpad's config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.
-updated: 2026-12-08
+updated: 2026-12-09
 order: 11
 related: /docs/themes/, /docs/edit-compose-file/, /docs/keys/
 -->
@@ -68,7 +68,7 @@ mouse: false       <span class="c"># leave the mouse to the terminal</span></pre
 <ul>
   <li>Commands talk to the same daemon as the dashboard: dp sets <code>DOCKER_HOST</code> to its endpoint, so they work on an SSH context too.</li>
   <li>Without <code>attach</code>, a command runs in the background and its last line of output, or its error, appears in the status line. Use <code>attach</code> to read all of it, for example <code>docker logs {{.ID}} | less</code>.</li>
-  <li>Your keys appear in <kbd>?</kbd> help on the tabs they apply to.</li>
+  <li>Your keys appear in <kbd>?</kbd> help and in the <a href="/docs/keys/#palette">command palette</a> on the tabs they apply to.</li>
   <li>A problem in the file, such as a key dp already uses, a duplicate key or an unknown placeholder, shows in the status line at startup. The other commands still load.</li>
 </ul>
 

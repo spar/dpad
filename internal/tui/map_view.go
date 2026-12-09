@@ -118,6 +118,10 @@ func (v *mapView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		a.layout()
 	case "r", "ctrl+r":
 		return v.load()
+	case "?":
+		a.help = true
+	case ":", "ctrl+p":
+		return a.openPalette()
 	case "tab", "shift+tab":
 		step := 1
 		if key == "shift+tab" {
@@ -264,16 +268,17 @@ func (v *mapView) Footer() string {
 	return fitHints(v.width, keys, []string{"r", "↑↓"}, 1)
 }
 
-var mapHelp = [][2]string{
-	{"tab / shift+tab", "switch view: graph, routes, networks"},
-	{"↑↓ / j k, pgup/pgdn, g/G", "move between containers"},
-	{"←→ / h l", "networks: choose the network the panel describes"},
-	{"t", "graph: trace the selected container's routes and networks, dimming the rest"},
-	{"enter / d", "inspect the selected container"},
-	{"r", "read everything again"},
-	{"esc, q, M", "close the Map"},
-	{"", "routes come from proxy labels and env, and from proxy config read with read-only commands in running proxy containers; turn that off with Proxy config in o settings"},
-	{"", "dp graph writes the same map as a web page, or as Mermaid, D2 or DOT"},
+var mapHelp = []action{
+	{"tab / shift+tab", "switch view: graph, routes, networks", []command{{"tab", "next view: graph, routes, networks"}, {"shift+tab", "previous view: graph, routes, networks"}}},
+	{keys: "↑↓ / j k, pgup/pgdn, g/G", help: "move between containers"},
+	{keys: "←→ / h l", help: "networks: choose the network the panel describes"},
+	keyAction("t", "graph: trace the selected container's routes and networks, dimming the rest"),
+	{"enter / d", "inspect the selected container", []command{{"enter", "inspect the selected container"}}},
+	keyAction("r", "read everything again"),
+	{"esc, q, M", "close the Map", []command{{"esc", "close the Map"}}},
+	paletteHelp,
+	{keys: "", help: "routes come from proxy labels and env, and from proxy config read with read-only commands in running proxy containers; turn that off with Proxy config in o settings"},
+	{keys: "", help: "dp graph writes the same map as a web page, or as Mermaid, D2 or DOT"},
 }
 
 func (v *mapView) View() string {
