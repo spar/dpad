@@ -394,12 +394,12 @@ func selectedRow(rows []row, keys []string, cur cursor) (string, string, bool) {
 	return r.id, r.name, r.id != ""
 }
 
-func (l *list[T]) Help() [][2]string { return listHelp(l.keys) }
+func (l *list[T]) Help() []action { return listHelp(l.keys) }
 
-func listHelp(keys []sortx.Key) [][2]string {
-	help := [][2]string{{"r", "reverse sort"}}
+func listHelp(keys []sortx.Key) []action {
+	help := []action{keyAction("r", "reverse sort")}
 	if len(keys) > 1 {
-		help = slices.Insert(help, 0, [2]string{"s", "cycle sort: " + sortx.Join(keys, " / ")})
+		help = slices.Insert(help, 0, keyAction("s", "cycle sort: "+sortx.Join(keys, " / ")))
 	}
 	return help
 }

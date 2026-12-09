@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
 )
 
@@ -275,6 +276,42 @@ func TestNewRejectsInvalidContext(t *testing.T) {
 					t.Fatalf("New() error = %v, want %q", err, tt.wantErr)
 				}
 			})
+		}
+	}
+}
+
+func TestProbeContextNeverPrompts(t *testing.T) {
+	log := useFakeSSH(t, "serve")
+	cfg := t.TempDir()
+	t.Setenv("DOCKER_CONFIG", cfg)
+	writeContext(t, cfg, "homelab", "ssh://me@server")
+	writeContext(t, cfg, "stopped", "unix://"+filepath.Join(cfg, "missing.sock"))
+	got, err := ProbeContext(t.Context(), "homelab")
+	if err != nil || got != (Engine{Name: "Docker", Version: "29.1.2"}) {
+		t.Fatalf("probe = %+v, %v", got, err)
+	}
+	if args := starts(t, log); len(args) != 1 || !strings.Contains(args[0], "BatchMode=yes") {
+		t.Fatalf("probe could prompt: %q", args)
+	}
+	if _, err := ProbeContext(t.Context(), "stopped"); err == nil {
+		t.Fatal("a missing socket answered")
+	}
+	if _, err := ProbeContext(t.Context(), "unknown"); err == nil {
+		t.Fatal("an unknown context answered")
+	}
+}
+
+func TestEngineNamesPodman(t *testing.T) {
+	for _, tc := range []struct {
+		version client.ServerVersionResult
+		want    Engine
+	}{
+		{client.ServerVersionResult{Version: "29.1.2", Components: []system.ComponentVersion{{Name: "Engine", Version: "29.1.2"}}}, Engine{"Docker", "29.1.2"}},
+		{client.ServerVersionResult{Version: "5.8.9", Components: []system.ComponentVersion{{Name: "Podman Engine", Version: "5.8.9"}}}, Engine{"Podman", "5.8.9"}},
+	} {
+		got, err := (&Client{api: &infoEngine{version: tc.version}}).Engine(t.Context())
+		if err != nil || got != tc.want {
+			t.Fatalf("engine = %+v, %v; want %+v", got, err, tc.want)
 		}
 	}
 }

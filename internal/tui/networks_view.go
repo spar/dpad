@@ -146,6 +146,9 @@ func (v *NetworksView) Status() string {
 	}
 	return s
 }
-func (v *NetworksView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"d / enter", "inspect network configuration and endpoints"}, [2]string{"D", "remove the selected network, or every marked one (asks first)"}, [2]string{"/", "filter by network name/ID, driver, scope, project, or configured container"})
+func (v *NetworksView) Help() []action {
+	return append(v.list.Help(),
+		action{"d / enter", "inspect network configuration and endpoints", []command{{"d", "inspect the selected network's configuration and endpoints"}}},
+		keyAction("D", "remove the selected network, or every marked one (asks first)"),
+		action{keys: "/", help: "filter by network name/ID, driver, scope, project, or configured container"})
 }

@@ -180,12 +180,12 @@ func lastLine(s string) string {
 	return ansi.Truncate(strings.TrimSpace(lines[len(lines)-1]), 200, "…")
 }
 
-func (a *App) customCommandHelp() [][2]string {
-	var help [][2]string
+func (a *App) customCommandHelp() []action {
+	var help []action
 	for _, c := range a.commands {
 		_, projects := a.tabs[a.active].(*ProjectsView)
 		if (c.Scope == config.ScopeProject && projects) || (c.Scope == config.ScopeContainer && containerTab(a.tabs[a.active])) {
-			help = append(help, [2]string{c.Key, c.Name + " (custom)"})
+			help = append(help, keyAction(c.Key, c.Name+" (custom)"))
 		}
 	}
 	return help

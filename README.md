@@ -310,7 +310,8 @@ browser. Click a domain, proxy, container or network to trace its paths.
 
 The **Images**, **Volumes** and **Networks** tabs show which containers, running
 or stopped, use each image, volume or network. Press `c` to switch to another
-Docker context for the current session.
+Docker context for the current session; the picker shows which contexts are
+reachable and whether each runs Docker or Podman.
 
 ### A better `docker` for everyday commands
 
@@ -400,6 +401,7 @@ would type `docker`:
 | `C` | choose a color theme, previewed live |
 | `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, icons, mouse, config file location |
 | `ctrl+r` | refresh, and recheck Compose drift |
+| `:` / `ctrl+p` | command palette: search every action of the current view and run it |
 | `?` / `q` | help for the current view / quit |
 
 The full key list and the behavior of each tab are in [docs/usage.md](docs/usage.md).

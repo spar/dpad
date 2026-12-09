@@ -69,12 +69,25 @@ overview, installation and screenshots, see the [README](../README.md).
 | `t` (Containers) | show or hide the [host panel](#host-panel-and-system-screen) |
 | `I` | the [System screen](#host-panel-and-system-screen): the daemon's host, engine versions, usage and `docker system df` |
 | `M` | the [Map](#map): which domains reach which containers through reverse proxies, and the networks that join them |
+| `:` / `ctrl+p` | [command palette](#command-palette): search the actions of the current view and run one |
 | `?` | help |
 | `q` | quit |
 
-Keys you bind in the [config file](#custom-commands) appear in `?` help for the
-tabs they apply to. When help is taller than the window, `↑`/`↓` and
-`pgup`/`pgdn` scroll it and any other key closes it.
+Keys you bind in the [config file](#custom-commands) appear in `?` help and the
+command palette for the tabs they apply to. When help is taller than the
+window, `↑`/`↓` and `pgup`/`pgdn` scroll it and any other key closes it.
+
+### Command palette
+
+`:` or `ctrl+p` on a tab, in the log viewer or in the Map opens a list of every
+action `?` help lists there, with its key: the tab's own actions, the global
+ones (switching tabs, settings, themes, contexts, the System screen and the
+Map, prune) and your custom commands. Type to search it. Words match by their
+start or as a run of letters, so `pr img` finds "prune … images" and `rest`
+finds "restart". Typing an action's exact key, such as `M`, puts it first.
+`↑`/`↓` (or `ctrl+p`/`ctrl+n`) choose, `enter` runs the action as if its key
+was pressed, and `esc` closes the palette. Help and the palette read one list,
+so an action in one is always in the other.
 
 The footer lists the keys for the selected row. On a narrow terminal it leaves
 out the general ones first (`tab`, `c`, `/`, sort) and always keeps `?` and `q`.
@@ -1171,7 +1184,17 @@ outside `dp` leaves this dashboard bound to its existing daemon.
 
 Press `c` from a list tab to choose a saved Docker context. Use the usual navigation
 keys or `/` to filter by context name or endpoint, then `enter` to switch; `esc`
-cancels. The selection overrides `DOCKER_HOST` and `DOCKER_CONTEXT` for this `dp`
+cancels.
+
+When the picker opens it checks every context's daemon at once, with a
+five-second limit each. The STATUS column shows `checking…`, `● reachable` or
+`● unreachable`, and ENGINE shows Docker or Podman and its version for the ones that
+answer. With an unreachable context highlighted, the status line says why, such
+as a stopped Colima VM's missing socket. You can still switch to it. SSH contexts
+are checked without prompts (`BatchMode=yes`), so only the SSH agent or keys
+without a passphrase are tried; one that needs a passphrase shows as unreachable
+here and prompts as usual when you switch to it. Closing the picker stops any
+check still running. The selection overrides `DOCKER_HOST` and `DOCKER_CONTEXT` for this `dp`
 session without changing the Docker CLI's saved current context. The `default`
 choice uses the platform's default Docker socket.
 

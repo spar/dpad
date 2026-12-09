@@ -175,6 +175,9 @@ func (v *VolumesView) Status() string {
 	}
 	return s
 }
-func (v *VolumesView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"d / enter", "inspect volume metadata and container mount destinations"}, [2]string{"D", "remove the selected volume, or every marked one (asks first)"}, [2]string{"/", "filter by volume, driver, Compose project, or referencing container"})
+func (v *VolumesView) Help() []action {
+	return append(v.list.Help(),
+		action{"d / enter", "inspect volume metadata and container mount destinations", []command{{"d", "inspect the selected volume's metadata and container mount destinations"}}},
+		keyAction("D", "remove the selected volume, or every marked one (asks first)"),
+		action{keys: "/", help: "filter by volume, driver, Compose project, or referencing container"})
 }
