@@ -388,11 +388,22 @@ func (v *StatsView) Status() string {
 	return status
 }
 
-func (v *StatsView) Help() [][2]string {
-	keys, sorts := shortcutHelp(" / ")
-	help := append([][2]string{{keys, "sort by " + sorts}, {"t", "toggle I/O rates / cumulative totals (sorting follows mode)"}}, v.list.Help()...)
+func (v *StatsView) Help() []action {
+	// Only dp stats sorts by CPU on c: in the dashboard c chooses a context.
+	var keys []string
+	var sorts []sortx.Key
+	var run []command
+	for _, sc := range statsShortcuts {
+		if sc.key != "c" {
+			keys, sorts = append(keys, sc.key), append(sorts, sc.sort)
+			run = append(run, command{sc.key, "sort by " + string(sc.sort)})
+		}
+	}
+	sortBy := action{strings.Join(keys, " / "), "sort by " + sortx.Join(sorts, " / "), run}
+	help := append([]action{sortBy, keyAction("t", "toggle I/O rates / cumulative totals (sorting follows mode)")}, v.list.Help()...)
 	if !v.noHighlight {
-		help = append(help, [2]string{"v", "toggle Compose projects / flat containers"}, [2]string{"space / enter (project)", "expand/collapse project; space on a member returns to its project"})
+		help = append(help, keyAction("v", "toggle Compose projects / flat containers"),
+			action{"space / enter (project)", "expand/collapse project; space on a member returns to its project", []command{{"space", "expand/collapse the selected project"}}})
 	}
 	return help
 }

@@ -518,6 +518,8 @@ func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		case key == "?":
 			a.help = true
 			return nil
+		case key == ":" || key == "ctrl+p":
+			return a.openPalette()
 		}
 	}
 	return v.Update(msg)

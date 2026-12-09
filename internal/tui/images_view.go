@@ -111,8 +111,10 @@ func (v *ImagesView) SelectedImage() (docker.ImageRemoval, bool) {
 	return *r.image, true
 }
 
-func (v *ImagesView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"d / enter", "inspect selected image and its container usage"}, [2]string{"x", "remove selected tag or image (asks y/N), or every marked one"})
+func (v *ImagesView) Help() []action {
+	return append(v.list.Help(),
+		action{"d / enter", "inspect selected image and its container usage", []command{{"d", "inspect the selected image and its container usage"}}},
+		keyAction("x", "remove selected tag or image (asks y/N), or every marked one"))
 }
 
 func (v *ImagesView) Status() string {
