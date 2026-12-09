@@ -177,3 +177,42 @@ func smokeFiles(ctx context.Context, t *testing.T, c *Client, id string) {
 		t.Fatal(err)
 	}
 }
+
+// TestPodmanSmokePods needs the smoke-pod pod from the podman CI job, with
+// smoke-pod-app running in it.
+func TestPodmanSmokePods(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	find := func() Pod {
+		t.Helper()
+		pods, err := c.Pods(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(pods, func(p Pod) bool { return p.Name == "smoke-pod" })
+		if i < 0 {
+			t.Fatalf("smoke-pod is not listed: %+v", pods)
+		}
+		return pods[i]
+	}
+	pod := find()
+	items, err := c.Containers(ctx, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := slices.IndexFunc(items, func(s container.Summary) bool { return ContainerName(s.Names) == "smoke-pod-app" })
+	if pod.Status != "Running" || pod.InfraID == "" || !pod.Member(pod.InfraID) || app < 0 || !pod.Member(items[app].ID) {
+		t.Fatalf("smoke-pod = %+v", pod)
+	}
+	if err := c.PodAction(ctx, pod.ID, "stop"); err != nil {
+		t.Fatal(err)
+	}
+	if pod = find(); pod.Status != "Exited" {
+		t.Fatalf("after pod stop: %+v", pod)
+	}
+}

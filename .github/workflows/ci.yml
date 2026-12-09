@@ -70,6 +70,9 @@ jobs:
           podman network create smoke
           podman run -d --name smoke-web --network smoke docker.io/library/busybox:1.37 \
             sh -c 'echo hello from smoke-web; while true; do sleep 1; done'
+          podman pod create --name smoke-pod
+          podman run -d --pod smoke-pod --name smoke-pod-app docker.io/library/busybox:1.37 \
+            sh -c 'while true; do sleep 1; done'
       - run: go test -tags podman -run PodmanSmoke -v ./internal/docker/
 
   lint:
