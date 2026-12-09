@@ -892,16 +892,12 @@ func (a *App) openComposeUpdate(all bool) tea.Cmd {
 	}
 	selected := ""
 	if !all {
-		if p := v.selectedProject(); p != nil {
+		p := v.cursorProject()
+		if p != nil && a.podFlash(p) {
+			return nil
+		}
+		if p != nil {
 			selected = p.name
-		} else if id, _, ok := v.Selected(); ok {
-			for _, p := range v.items {
-				for _, c := range p.containers {
-					if c.ID == id {
-						selected = p.name
-					}
-				}
-			}
 		}
 		if selected == "" {
 			a.flash, a.flashErr = "select a project to update, or press U to update all projects", true

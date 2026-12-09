@@ -61,6 +61,9 @@ type fakeClient struct {
 	filesArchive bool
 	copyErr      error
 
+	// pods is returned by Pods, so nil means Docker.
+	pods []docker.Pod
+
 	updates      map[string]docker.ImageUpdate // by reference
 	updateChecks []string
 
@@ -77,6 +80,12 @@ func (f *fakeClient) Ping(context.Context) error { return f.pingErr }
 
 func (f *fakeClient) Containers(context.Context, bool) ([]container.Summary, error) {
 	return f.containers, nil
+}
+
+func (f *fakeClient) Pods(context.Context) ([]docker.Pod, error) { return f.pods, nil }
+
+func (f *fakeClient) PodAction(_ context.Context, id, verb string) error {
+	return f.record("pod "+verb, id)
 }
 
 func (f *fakeClient) Images(context.Context) ([]image.Summary, error) { return f.images, nil }

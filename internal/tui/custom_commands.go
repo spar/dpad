@@ -80,7 +80,7 @@ func (a *App) customCommandTarget(scope string) (string, config.Vars, bool) {
 			return "", config.Vars{}, false
 		}
 		p := projects.selectedProject()
-		if p == nil {
+		if p == nil || p.pod != nil {
 			return "", config.Vars{}, false
 		}
 		vars := config.Vars{Project: p.name}

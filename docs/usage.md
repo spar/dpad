@@ -364,6 +364,23 @@ container was created. On a local daemon, files that no longer exist are marked
 `✗ not found`. On an SSH daemon the strip names the host instead, since the
 paths are on that machine.
 
+### Podman pods
+
+On Podman, pods are listed on the Projects tab too, marked `pod`, with the
+pod's own state (`running`, `degraded`, `exited` and so on) and a running/total
+count of its containers. Each container is shown by its image name, and the
+pod's infra container is dimmed at the end and left out of the counts. dpad
+reads pods from Podman's own API (`/libpod/pods/json`) on the same socket,
+since the Docker-compatible API has none. A pod podman-compose made is not
+listed separately: its containers are already in the Compose project.
+
+`enter` on a pod follows the logs of all its containers except the infra
+container. `S`, `x` and `R` preview the containers affected, then run
+`podman pod start`, `stop` or `restart` through the API, so the infra container
+and the pod's shared namespaces go with them. Paused containers are resumed
+first, because Podman's pod start fails on them and pod stop and restart skip
+them. `e`, `D` and `u` work only on Compose projects.
+
 ### Take a project down
 
 `D` on a project row previews `docker compose down`: the project's containers

@@ -24,17 +24,38 @@ const (
 	composeServiceLabel = docker.ComposeServiceLabel
 )
 
+// composeProject is a Compose project, or a Podman pod when pod is set.
 type composeProject struct {
 	name               string
 	containers         []container.Summary
 	running, unhealthy int
+	pod                *docker.Pod
 	dir                string
 	files, envFiles    []string
 	created            int64    // the oldest container's creation time
 	missing            []string // Compose files gone from this machine
 }
 
+// key identifies the project's header row; a pod may share a project's name.
+func (p composeProject) key() string {
+	if p.pod != nil {
+		return "pod:" + p.name
+	}
+	return "project:" + p.name
+}
+
+// members counts the containers, leaving out a pod's infra container.
+func (p composeProject) members() int {
+	if p.pod != nil && p.pod.InfraID != "" && slices.ContainsFunc(p.containers, func(c container.Summary) bool { return c.ID == p.pod.InfraID }) {
+		return len(p.containers) - 1
+	}
+	return len(p.containers)
+}
+
 func (p composeProject) state() string {
+	if p.pod != nil {
+		return strings.ToLower(p.pod.Status)
+	}
 	if p.running == len(p.containers) {
 		return "running"
 	}
@@ -61,8 +82,10 @@ type ProjectsView struct {
 
 type projectContainerSnapshot struct {
 	id, name, project, service, image, status string
-	state                                     container.ContainerState
-	health                                    container.HealthStatus
+	// pod is set for a pod's container, so a change to the pod redraws it.
+	pod    *docker.Pod
+	state  container.ContainerState
+	health container.HealthStatus
 }
 
 func NewProjectsView() *ProjectsView {
@@ -89,7 +112,7 @@ func NewProjectsView() *ProjectsView {
 				if key == sortx.Status {
 					order = cmp.Compare(a.state(), b.state())
 				}
-				order = cmp.Or(order, cmp.Compare(a.name, b.name))
+				order = cmp.Or(order, cmp.Compare(a.name, b.name), cmp.Compare(a.key(), b.key()))
 				if reverse {
 					return -order
 				}
@@ -105,8 +128,11 @@ func NewProjectsView() *ProjectsView {
 
 func (v *ProjectsView) projectRows(p composeProject) []row {
 	marker := "▾ "
-	if v.collapsed[p.name] {
+	if v.collapsed[p.key()] {
 		marker = "▸ "
+	}
+	if p.pod != nil {
+		return v.podRows(p, marker)
 	}
 	health := ""
 	if p.unhealthy > 0 {
@@ -119,11 +145,11 @@ func (v *ProjectsView) projectRows(p composeProject) []row {
 	if n := len(v.drift.services(p.containers)); n > 0 {
 		name += " " + render.Warn.Render(fmt.Sprintf("≠%d", n))
 	}
-	rows := []row{{key: "project:" + p.name, cells: []string{
+	rows := []row{{key: p.key(), cells: []string{
 		name, fmt.Sprintf("%d containers", len(p.containers)),
 		p.state(), health, fmt.Sprintf("%d/%d", p.running, len(p.containers)),
 	}}}
-	if v.collapsed[p.name] {
+	if v.collapsed[p.key()] {
 		return rows
 	}
 	for _, c := range p.containers {
@@ -143,6 +169,53 @@ func (v *ProjectsView) projectRows(p composeProject) []row {
 	return rows
 }
 
+// podRows draws a Podman pod like a project: its containers take the
+// service column's place by image, and the infra container is dimmed.
+func (v *ProjectsView) podRows(p composeProject, marker string) []row {
+	health := ""
+	if p.unhealthy > 0 {
+		health = render.Error.Render(fmt.Sprintf("%d unhealthy", p.unhealthy))
+	}
+	name := render.Bold.Render(marker+p.name) + render.Dim.Render(" pod")
+	if n := v.updates.count(p.containers); n > 0 {
+		name += " " + render.Accent.Render(fmt.Sprintf("↑%d", n))
+	}
+	rows := []row{{key: p.key(), cells: []string{
+		name, plural(p.members(), "container"), p.state(), health, fmt.Sprintf("%d/%d", p.running, p.members()),
+	}}}
+	if v.collapsed[p.key()] {
+		return rows
+	}
+	for _, c := range p.containers {
+		name := docker.ContainerName(c.Names)
+		if c.ID == p.pod.InfraID {
+			rows = append(rows, row{key: c.ID, id: c.ID, name: name, cells: []string{
+				render.Dim.Render("  infra"), render.Dim.Render(name), render.Dim.Render(string(c.State)), "", "",
+			}})
+			continue
+		}
+		health := ""
+		if c.Health != nil {
+			health = render.HealthBadge(string(c.Health.Status))
+		}
+		rows = append(rows, row{key: c.ID, id: c.ID, name: name, cells: []string{
+			"  " + render.ImageIcon(c.Image) + imageName(c.Image) + v.updates.marker(c), name, render.StateStyle(string(c.State), render.ExitCode(c.Status)).Render(string(c.State)), health, "",
+		}})
+	}
+	return rows
+}
+
+// imageName is an image reference without its registry, path or tag, as
+// "nginx" for docker.io/library/nginx:alpine.
+func imageName(ref string) string {
+	ref, _, _ = strings.Cut(ref, "@")
+	name := path.Base(ref)
+	if i := strings.LastIndex(name, ":"); i > 0 {
+		name = name[:i]
+	}
+	return name
+}
+
 func (v *ProjectsView) Title() string  { return "Projects" }
 func (v *ProjectsView) Init() tea.Cmd  { return nil }
 func (v *ProjectsView) Focus() tea.Cmd { return nil }
@@ -157,29 +230,39 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 			v.err, v.loaded = msg.err, true
 			return nil
 		}
+		podOf := podsByContainer(msg.items, msg.pods)
+		if msg.pods != nil {
+			v.empty = "no Compose projects or pods"
+		}
 		snapshot := make([]projectContainerSnapshot, 0, len(msg.items))
 		for _, c := range msg.items {
-			if c.Labels[composeProjectLabel] == "" {
+			project, pod := c.Labels[composeProjectLabel], podOf[c.ID]
+			if project == "" && pod == nil {
 				continue
 			}
 			health := container.HealthStatus("")
 			if c.Health != nil {
 				health = c.Health.Status
 			}
-			snapshot = append(snapshot, projectContainerSnapshot{c.ID, docker.ContainerName(c.Names), c.Labels[composeProjectLabel], c.Labels[composeServiceLabel], c.Image, c.Status, c.State, health})
+			snapshot = append(snapshot, projectContainerSnapshot{c.ID, docker.ContainerName(c.Names), project, c.Labels[composeServiceLabel], c.Image, c.Status, pod, c.State, health})
 		}
-		if v.loaded && slices.Equal(snapshot, v.snapshot) {
+		if v.loaded && slices.EqualFunc(snapshot, v.snapshot, sameProjectContainer) {
 			v.err = nil
 			return nil
 		}
 		v.snapshot = snapshot
 		projects := make(map[string]*composeProject)
 		for _, c := range msg.items {
-			name := c.Labels[composeProjectLabel]
-			if name == "" {
+			key := groupKey(c, podOf)
+			if key == "" {
 				continue
 			}
-			p := projects[name]
+			name := c.Labels[composeProjectLabel]
+			p := projects[key]
+			if pod := podOf[c.ID]; pod != nil && p == nil {
+				p = &composeProject{name: pod.Name, pod: pod, created: pod.Created.Unix()}
+				projects[key] = p
+			}
 			if p == nil {
 				p = &composeProject{name: name, dir: c.Labels[docker.ComposeWorkingDirLabel], created: c.Created,
 					files: splitLabel(c.Labels[docker.ComposeConfigLabel]), envFiles: splitLabel(c.Labels[composeProjectLabel+".environment_file"])}
@@ -190,12 +273,15 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 						}
 					}
 				}
-				projects[name] = p
+				projects[key] = p
 			}
 			if c.Created < p.created {
 				p.created = c.Created
 			}
 			p.containers = append(p.containers, c)
+			if p.pod != nil && c.ID == p.pod.InfraID {
+				continue
+			}
 			if c.State == container.StateRunning {
 				p.running++
 			}
@@ -205,19 +291,68 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 		}
 		items := make([]composeProject, 0, len(projects))
 		for _, p := range projects {
+			infra := ""
+			if p.pod != nil {
+				infra = p.pod.InfraID
+			}
 			slices.SortFunc(p.containers, func(a, b container.Summary) int {
-				return cmp.Or(cmp.Compare(a.Labels[composeServiceLabel], b.Labels[composeServiceLabel]), cmp.Compare(docker.ContainerName(a.Names), docker.ContainerName(b.Names)), cmp.Compare(a.ID, b.ID))
+				// A pod's infra container goes last.
+				return cmp.Or(cmp.Compare(boolInt(a.ID == infra), boolInt(b.ID == infra)), cmp.Compare(a.Labels[composeServiceLabel], b.Labels[composeServiceLabel]), cmp.Compare(docker.ContainerName(a.Names), docker.ContainerName(b.Names)), cmp.Compare(a.ID, b.ID))
 			})
 			items = append(items, *p)
 		}
-		for name := range v.collapsed {
-			if projects[name] == nil {
-				delete(v.collapsed, name)
+		for key := range v.collapsed {
+			if projects[key] == nil {
+				delete(v.collapsed, key)
 			}
 		}
 		v.setItems(items, msg.err)
 	}
 	return nil
+}
+
+func sameProjectContainer(a, b projectContainerSnapshot) bool {
+	if (a.pod == nil) != (b.pod == nil) || a.pod != nil && (a.pod.ID != b.pod.ID || a.pod.Name != b.pod.Name || a.pod.Status != b.pod.Status || a.pod.InfraID != b.pod.InfraID) {
+		return false
+	}
+	a.pod, b.pod = nil, nil
+	return a == b
+}
+
+// podsByContainer maps each pod member's ID to its pod. Pods podman-compose
+// made are left out, as their containers are in the Compose project.
+func podsByContainer(items []container.Summary, pods []docker.Pod) map[string]*docker.Pod {
+	if len(pods) == 0 {
+		return nil
+	}
+	compose := make(map[string]bool)
+	for _, c := range items {
+		if c.Labels[composeProjectLabel] != "" {
+			compose[c.ID] = true
+		}
+	}
+	podOf := make(map[string]*docker.Pod)
+	for i := range pods {
+		if slices.ContainsFunc(pods[i].Containers, func(m docker.PodContainer) bool { return compose[m.ID] }) {
+			continue
+		}
+		for _, m := range pods[i].Containers {
+			podOf[m.ID] = &pods[i]
+		}
+	}
+	return podOf
+}
+
+// groupKey is the key of the project or pod a container is listed under, or
+// "" for one in neither.
+func groupKey(c container.Summary, podOf map[string]*docker.Pod) string {
+	if name := c.Labels[composeProjectLabel]; name != "" {
+		return "project:" + name
+	}
+	if pod := podOf[c.ID]; pod != nil {
+		return "pod:" + pod.Name
+	}
+	return ""
 }
 
 func (v *ProjectsView) selectedProject() *composeProject {
@@ -227,7 +362,7 @@ func (v *ProjectsView) selectedProject() *composeProject {
 	}
 	key := rows[v.cur.index(keys)].key
 	for i := range v.items {
-		if key == "project:"+v.items[i].name {
+		if key == v.items[i].key() {
 			return &v.items[i]
 		}
 	}
@@ -245,7 +380,7 @@ func (v *ProjectsView) cursorProject() *composeProject {
 	}
 	key := rows[v.cur.index(keys)].key
 	for i, p := range v.items {
-		if key == "project:"+p.name || slices.ContainsFunc(p.containers, func(c container.Summary) bool { return c.ID == key }) {
+		if key == p.key() || slices.ContainsFunc(p.containers, func(c container.Summary) bool { return c.ID == key }) {
 			return &v.items[i]
 		}
 	}
@@ -278,6 +413,15 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 	title := render.Header.Render(" " + p.name + " ")
 	rule := render.Dim.Render("──") + title + render.Dim.Render(strings.Repeat("─", max(v.width-2-lipgloss.Width(title), 0)))
 	label := func(s string) string { return render.Bold.Render(fmt.Sprintf(" %-5s ", s)) }
+	if p.pod != nil {
+		facts := []string{"Podman pod " + p.pod.Status, "id " + render.ShortID(p.pod.ID)}
+		if !p.pod.Created.IsZero() {
+			facts = append(facts, "created "+render.Ago(p.pod.Created.Unix()))
+		}
+		pod := label("pod") + strings.Join(facts, render.Dim.Render(" · "))
+		note := label("note") + render.Dim.Render("S/x/R start, stop or restart the whole pod, infra container included")
+		return strings.Join([]string{rule, ansi.Truncate(pod, v.width, "…"), ansi.Truncate(note, v.width, "…")}, "\n")
+	}
 
 	file := label("file") + render.Dim.Render("unknown: the containers have no Compose file labels")
 	for i, f := range p.files {
@@ -348,8 +492,8 @@ func splitLabel(raw string) []string {
 func (v *ProjectsView) HandleKey(key string) tea.Cmd {
 	if key == "space" {
 		if p := v.selectedProject(); p != nil {
-			v.collapsed[p.name] = !v.collapsed[p.name]
-			v.cur.key = "project:" + p.name
+			v.collapsed[p.key()] = !v.collapsed[p.key()]
+			v.cur.key = p.key()
 			v.rowCache = nil
 		}
 		return nil
@@ -358,14 +502,21 @@ func (v *ProjectsView) HandleKey(key string) tea.Cmd {
 }
 
 func (v *ProjectsView) Status() string {
-	containers, running := 0, 0
+	containers, running, pods := 0, 0, 0
 	for _, p := range v.items {
-		containers += len(p.containers)
+		containers += p.members()
 		running += p.running
+		if p.pod != nil {
+			pods++
+		}
 	}
-	return fmt.Sprintf("%d projects · %d containers · %d running · %s", len(v.items), containers, running, sortLabel(v.key, v.reverse))
+	groups := plural(len(v.items), "project")
+	if pods > 0 {
+		groups = plural(len(v.items)-pods, "project") + " · " + plural(pods, "pod")
+	}
+	return fmt.Sprintf("%s · %d containers · %d running · %s", groups, containers, running, sortLabel(v.key, v.reverse))
 }
 
 func (v *ProjectsView) Help() [][2]string {
-	return append(v.list.Help(), [2]string{"space", "expand/collapse selected project"}, [2]string{"enter", "follow selected project's or container's logs"}, [2]string{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update"}, [2]string{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down"}, [2]string{"u / U", "update the selected / all projects: docker compose pull, then up -d"}, [2]string{"N", "check registries for newer images now, without pulling; ↑ marks them"}, [2]string{"≠", "the Compose file changed since the service was created; u recreates it, ctrl+r rechecks"})
+	return append(v.list.Help(), [2]string{"space", "expand/collapse selected project"}, [2]string{"enter", "follow selected project's or container's logs"}, [2]string{"e on project", "edit a Compose file in your editor (set in o), check it, then save and update"}, [2]string{"S/x/R/D on project", "preview start/stop/restart of its containers, or D docker compose down"}, [2]string{"u / U", "update the selected / all projects: docker compose pull, then up -d"}, [2]string{"N", "check registries for newer images now, without pulling; ↑ marks them"}, [2]string{"≠", "the Compose file changed since the service was created; u recreates it, ctrl+r rechecks"}, [2]string{"pod", "Podman pods are listed with projects; enter and S/x/R act on the whole pod"})
 }

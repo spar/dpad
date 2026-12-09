@@ -156,7 +156,9 @@ dp
 ```
 
 Projects started with podman-compose are updated, edited and taken down with
-podman-compose. To run the demo on Podman, start each project with it:
+podman-compose. Pods are listed on the Projects tab next to Compose projects,
+with pod start, stop, restart and logs. To run the demo on Podman, start each
+project with it:
 
 ```sh
 for p in edge bookshop monitoring homelab; do (cd testenv/$p && podman-compose up -d); done
@@ -463,7 +465,7 @@ This table covers where they differ from `dp`:
 | Newer image in the registry | ✓ | | | | | |
 | Custom commands | ✓ | ✓ | | | | |
 | Several hosts in one view | | | | | | ✓ |
-| Podman, including podman-compose projects | ✓ | | | | | |
+| Podman, including podman-compose projects and pods | ✓ | | | | | |
 | Docker Swarm | | | ✓ | | | |
 
 <sub>Based on each project's README, docs and release notes as of 24 November 2026 (the Podman row as of 2 December 2026, the rows for saving logs, several containers, layers, drift and newer images as of 7 December 2026). An empty cell means the feature isn't documented there, not that it can't be done another way.</sub>

@@ -4,11 +4,14 @@ package docker
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
@@ -27,6 +30,11 @@ type Client struct {
 
 	forwardMu sync.Mutex
 	forwards  map[string]*sshTunnel // published ports opened over ssh, by remote host:port
+
+	// noPods is set once the daemon turns out to have no Podman API.
+	noPods   atomic.Bool
+	podsOnce sync.Once
+	podsHTTP *http.Client
 }
 
 // engine is the part of the Engine API client dpad uses, so tests can
@@ -61,6 +69,7 @@ type engine interface {
 	Info(context.Context, client.InfoOptions) (client.SystemInfoResult, error)
 	ServerVersion(context.Context, client.ServerVersionOptions) (client.ServerVersionResult, error)
 	DaemonHost() string
+	Dialer() func(context.Context) (net.Conn, error)
 	BuildCachePrune(context.Context, client.BuildCachePruneOptions) (client.BuildCachePruneResult, error)
 	ExecCreate(context.Context, string, client.ExecCreateOptions) (client.ExecCreateResult, error)
 	ExecAttach(context.Context, string, client.ExecAttachOptions) (client.ExecAttachResult, error)

@@ -19,7 +19,9 @@ import (
 type (
 	containersMsg struct {
 		items []container.Summary
-		err   error
+		// pods is nil unless the daemon is Podman.
+		pods []docker.Pod
+		err  error
 	}
 	// containerTimesMsg carries start and finish times read with inspect.
 	containerTimesMsg         struct{ times map[string]containerTimes }
@@ -57,6 +59,9 @@ type ContainersView struct {
 	timesLoading bool
 	updates      *imageUpdates
 	narrowGraphs bool
+	// pods is the last pod list, for when listing pods fails. Only load
+	// uses it, and loads don't overlap.
+	pods []docker.Pod
 }
 
 type containerTimes struct {
@@ -230,7 +235,17 @@ func (v *ContainersView) load() tea.Cmd {
 		ctx, cancel := context.WithTimeout(v.ctx, 5*time.Second)
 		defer cancel()
 		items, err := v.client.Containers(ctx, true)
-		return containersMsg{items, err}
+		msg := containersMsg{items: items, err: err}
+		if err == nil {
+			pods, err := v.client.Pods(ctx)
+			if err != nil {
+				// Keep the last grouping rather than flash pods apart.
+				pods = v.pods
+			}
+			v.pods = pods
+			msg.pods = pods
+		}
+		return msg
 	}
 }
 

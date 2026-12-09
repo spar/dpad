@@ -223,7 +223,9 @@ func (a *App) openCopyForTab() {
 	}
 	switch t := t.(type) {
 	case *ProjectsView:
-		if p := t.selectedProject(); p != nil {
+		if p := t.selectedProject(); p != nil && p.pod != nil {
+			a.openCopyMenu(p.name, []copyItem{{label: "pod", value: p.name}, {label: "ID", value: p.pod.ID}}, nil)
+		} else if p != nil {
 			items := []copyItem{{label: "project", value: p.name}, {label: "directory", value: p.dir}}
 			for _, f := range p.files {
 				items = append(items, copyItem{label: "compose file", value: f})

@@ -15,7 +15,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/moby/moby/api/types/container"
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
@@ -123,11 +122,15 @@ func newLogsView(ctx context.Context, c dockerClient, targets []logTarget, name 
 	return v, v.wait()
 }
 
-func newProjectLogsView(ctx context.Context, c dockerClient, project string, items []container.Summary, width, height int) (*LogsView, tea.Cmd) {
-	v, ctx := newLogPane(ctx, "project "+project, width, height)
-	v.fileName = project
+func newProjectLogsView(ctx context.Context, c dockerClient, p composeProject, width, height int) (*LogsView, tea.Cmd) {
+	kind, first := "project ", projectLogSnapshot{items: p.containers}
+	if p.pod != nil {
+		kind, first.pods = "pod ", []docker.Pod{*p.pod}
+	}
+	v, ctx := newLogPane(ctx, kind+p.name, width, height)
+	v.fileName = p.name
 	v.prefixWidth = 1
-	v.project = newProjectLogSession(ctx, c, project, items, v.ch, v.errc)
+	v.project = newProjectLogSession(ctx, c, p.key(), first, v.ch, v.errc)
 	return v, v.wait()
 }
 

@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-02",
+    "dateModified": "2026-12-09",
     "description": "dpad works with Podman through its Docker-compatible socket, rootful or rootless, local or over SSH, with podman-compose. Setup and differences from Docker.",
     "headline": "Using dpad with Podman",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Podman</nav>
   <h1>Using dpad with Podman</h1>
-  <p class="updated">Updated 2 December 2026</p>
+  <p class="updated">Updated 9 December 2026</p>
 <p class="lead">Podman serves the same API as the Docker Engine on a socket of its own. Point dp at that socket and the lists, stats, logs, events, details, the Map and the System screen work as they do with Docker. Tested with Podman 4.9 and 5.8, rootful and rootless.</p>
 
 <h2>Start the API socket</h2>
@@ -175,6 +175,10 @@
   <li><b>Docker Compose</b> (<code>docker compose</code> or <code>docker-compose</code>, or <code>podman compose</code> when it runs one of them) works against the Podman socket like it does against Docker. dp runs Docker Compose for those projects.</li>
 </ul>
 <p>Keep each project with the tool that started it. The two name containers differently, so the other tool would start a second copy of every service.</p>
+
+<h2>Pods</h2>
+<p>The Projects tab lists Podman pods next to Compose projects, marked <code>pod</code>, with the pod's state and how many of its containers run. The infra container is dimmed at the end of the pod and left out of the counts. A pod made by podman-compose isn't listed again, as its containers are already in the Compose project.</p>
+<p><kbd>enter</kbd> on a pod follows the logs of its containers. <kbd>S</kbd>, <kbd>x</kbd> and <kbd>R</kbd> show which containers change, then start, stop or restart the whole pod, infra container included, as <code>podman pod start</code>, <code>stop</code> and <code>restart</code> do. This works over <code>ssh://</code> too.</p>
 
 <h2>Differences from Docker</h2>
 <ul>
