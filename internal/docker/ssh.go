@@ -105,10 +105,10 @@ func (p *sshProcess) running() bool {
 }
 
 func startSSHTunnel(host string) (*sshTunnel, error) {
-	return startSSHTunnelContext(context.Background(), host)
+	return startSSHTunnelContext(context.Background(), host, false)
 }
 
-func startSSHTunnelContext(ctx context.Context, host string) (*sshTunnel, error) {
+func startSSHTunnelContext(ctx context.Context, host string, batch bool) (*sshTunnel, error) {
 	target, err := ParseSSHHost(host)
 	if err != nil {
 		return nil, err
@@ -129,9 +129,9 @@ func startSSHTunnelContext(ctx context.Context, host string) (*sshTunnel, error)
 		}
 		t.network, t.local = "unix", filepath.Join(t.dir, "docker.sock")
 	}
-	// The first start may prompt for a password or host key, which ssh does on
-	// the terminal; the TUI hasn't taken it over yet.
-	if t.proc, err = t.start(ctx, false); err != nil {
+	// Unless batch is set, the first start may prompt for a password or host
+	// key, which ssh does on the terminal; the TUI hasn't taken it over yet.
+	if t.proc, err = t.start(ctx, batch); err != nil {
 		_ = t.removeDir()
 		return nil, err
 	}

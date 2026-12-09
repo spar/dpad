@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/moby/moby/client"
 )
 
 // Context is a saved daemon choice with a display-safe endpoint.
@@ -60,6 +63,38 @@ func Contexts() ([]Context, error) {
 	}
 	slices.SortFunc(choices, func(a, b Context) int { return strings.Compare(a.Name, b.Name) })
 	return choices, nil
+}
+
+// Engine is the daemon behind a context, as its /version reports it.
+type Engine struct {
+	Name    string // "Docker" or "Podman"
+	Version string
+}
+
+// ProbeContext asks a saved context's daemon which engine it runs, within
+// ctx's deadline. It never prompts: an ssh:// context connects in batch
+// mode, so only the agent or keys without a passphrase are tried.
+func ProbeContext(ctx context.Context, name string) (Engine, error) {
+	c, err := newForContext(ctx, name, true)
+	if err != nil {
+		return Engine{}, err
+	}
+	defer func() { _ = c.Close() }()
+	return c.Engine(ctx)
+}
+
+// Engine reads /version.
+func (c *Client) Engine(ctx context.Context) (Engine, error) {
+	v, err := c.api.ServerVersion(ctx, client.ServerVersionOptions{})
+	if err != nil {
+		return Engine{}, err
+	}
+	for _, comp := range v.Components {
+		if comp.Name == "Podman Engine" {
+			return Engine{Name: "Podman", Version: comp.Version}, nil
+		}
+	}
+	return Engine{Name: "Docker", Version: v.Version}, nil
 }
 
 // contextEndpoint resolves DOCKER_CONTEXT or currentContext in config.json.

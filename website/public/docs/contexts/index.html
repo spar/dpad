@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-02",
+    "dateModified": "2026-12-09",
     "description": "dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.",
     "headline": "Docker contexts",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Docker contexts</nav>
   <h1>Docker contexts</h1>
-  <p class="updated">Updated 2 December 2026</p>
+  <p class="updated">Updated 9 December 2026</p>
 <p class="lead">dp talks to the same daemon as <code>docker</code>. If <code>docker ps</code> shows your containers, <code>dp</code> does too, whether they run in Docker Desktop, colima, another local runtime or on a server.</p>
 
 <h2>Which daemon dp uses</h2>
@@ -158,6 +158,8 @@
 <p>Press <kbd>c</kbd> on any list tab, or open settings with <kbd>o</kbd> and choose Docker context. Type <kbd>/</kbd> to filter by name or endpoint and <kbd>enter</kbd> to switch.</p>
 <figure><img src="/assets/shots/settings.svg?v=dc64744e87" width="1096" height="413" loading="lazy" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, icons, mouse setting and config file"><figcaption>Settings, where Docker context is one of the rows.</figcaption></figure>
 <ul>
+  <li>The picker checks every context at once and shows whether its daemon is reachable, plus Docker or Podman and its version. A stopped Colima VM or an offline server shows as unreachable before you switch, and the status line says why. You can still switch to it.</li>
+  <li>SSH contexts are checked without prompts, using your SSH agent or keys that need no passphrase. One that needs a passphrase shows as unreachable in the list and prompts as usual when you switch to it.</li>
   <li>The choice lasts for this dp session. It overrides <code>DOCKER_HOST</code> and <code>DOCKER_CONTEXT</code> and does not change the Docker CLI's saved current context.</li>
   <li>dp keeps the tab you are on. Filters, selections, stats history and the event timeline start fresh, because they belong to the old daemon.</li>
   <li>If the new context can't be opened, dp goes back to the previous one and shows the error.</li>

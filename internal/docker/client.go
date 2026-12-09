@@ -89,12 +89,17 @@ func New() (*Client, error) {
 			host = defaultHost()
 		}
 	}
-	return newClient(context.Background(), name, host, []client.Opt{client.FromEnv})
+	return newClient(context.Background(), name, host, []client.Opt{client.FromEnv}, false)
 }
 
 // NewForContext selects a context for this client without changing Docker's
 // saved selection or process environment.
 func NewForContext(ctx context.Context, name string) (*Client, error) {
+	return newForContext(ctx, name, false)
+}
+
+// batch turns off ssh prompts.
+func newForContext(ctx context.Context, name string, batch bool) (*Client, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -109,17 +114,17 @@ func NewForContext(ctx context.Context, name string) (*Client, error) {
 	if host == "" {
 		host = defaultHost()
 	}
-	return newClient(ctx, name, host, []client.Opt{client.WithTLSClientConfigFromEnv(), client.WithAPIVersionFromEnv()})
+	return newClient(ctx, name, host, []client.Opt{client.WithTLSClientConfigFromEnv(), client.WithAPIVersionFromEnv()}, batch)
 }
 
-func newClient(ctx context.Context, name, host string, opts []client.Opt) (*Client, error) {
+func newClient(ctx context.Context, name, host string, opts []client.Opt, batch bool) (*Client, error) {
 	if host != "" && !isSSHHost(host) {
 		opts = append(opts, client.WithHost(host))
 	}
 	var tunnel *sshTunnel
 	if isSSHHost(host) {
 		var err error
-		if tunnel, err = startSSHTunnelContext(ctx, host); err != nil {
+		if tunnel, err = startSSHTunnelContext(ctx, host, batch); err != nil {
 			return nil, err
 		}
 		opts = append(opts, client.WithHost(tunnel.host()), client.WithDialContext(tunnel.dial))

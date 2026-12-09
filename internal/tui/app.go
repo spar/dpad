@@ -271,13 +271,20 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a *App) update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case contextsMsg:
-		if a.contextPicker == msg.picker {
-			a.contextPicker.setItems(msg.items, msg.err)
-			for _, c := range msg.items {
-				if c.Name+" @ "+c.Endpoint == a.daemon.label {
-					a.contextPicker.cur.key = c.Name
-				}
+		if a.contextPicker != msg.picker {
+			return nil
+		}
+		a.contextPicker.setItems(msg.items, msg.err)
+		for _, c := range msg.items {
+			if c.Name+" @ "+c.Endpoint == a.daemon.label {
+				a.contextPicker.cur.key = c.Name
 			}
+		}
+		return a.contextPicker.probeAll(msg.items)
+	case contextProbeMsg:
+		if a.contextPicker == msg.picker {
+			a.contextPicker.probes[msg.name] = msg
+			a.contextPicker.rowCache = nil
 		}
 		return nil
 	case daemonProbeMsg:

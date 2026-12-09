@@ -1,8 +1,13 @@
 package tui
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
+	"syscall"
+	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -12,10 +17,21 @@ import (
 	"github.com/spar/dpad/internal/sortx"
 )
 
+// contextProbeTimeout bounds each context's check. A local socket answers at
+// once; an offline server or a slow ssh login shows as unreachable instead
+// of keeping the picker waiting.
+const contextProbeTimeout = 5 * time.Second
+
+// probeContext is replaced in tests.
+var probeContext = docker.ProbeContext
+
 type contextPicker struct {
 	list[docker.Context]
 	search    textinput.Model
 	filtering bool
+	probes    map[string]contextProbeMsg // by context name, once answered
+	ctx       context.Context            // bounds the checks; cancelled when the picker closes
+	cancel    context.CancelFunc
 }
 
 type contextsMsg struct {
@@ -24,12 +40,25 @@ type contextsMsg struct {
 	err    error
 }
 
+type contextProbeMsg struct {
+	picker *contextPicker
+	name   string
+	engine docker.Engine
+	err    error
+}
+
 func (a *App) openContextPicker() tea.Cmd {
-	p := &contextPicker{search: textinput.New()}
+	if a.contextPicker != nil {
+		a.contextPicker.cancel()
+	}
+	p := &contextPicker{search: textinput.New(), probes: map[string]contextProbeMsg{}}
+	p.ctx, p.cancel = context.WithCancel(a.ctx)
 	p.search.Prompt = "/"
 	p.list = list[docker.Context]{
-		columns: []render.Column{{Header: "CONTEXT"}, {Header: "ENDPOINT"}},
-		keys:    []sortx.Key{sortx.Name}, key: sortx.Name,
+		columns: []render.Column{
+			{Header: "CONTEXT", Min: 10}, {Header: "STATUS"}, {Header: "ENGINE", Drop: 1}, {Header: "ENDPOINT", Min: 12},
+		},
+		keys: []sortx.Key{sortx.Name}, key: sortx.Name,
 		match: func(c docker.Context, f string) bool { return matches(f, c.Name, c.Endpoint) },
 		sort: func(items []docker.Context, _ sortx.Key, _ bool) {
 			slices.SortFunc(items, func(a, b docker.Context) int { return strings.Compare(a.Name, b.Name) })
@@ -39,7 +68,16 @@ func (a *App) openContextPicker() tea.Cmd {
 			if c.Name+" @ "+c.Endpoint == a.daemon.label {
 				name += " (current)"
 			}
-			return []row{{key: c.Name, cells: []string{name, c.Endpoint}}}
+			status, engine := render.Dim.Render("checking…"), ""
+			if probe, ok := p.probes[c.Name]; ok {
+				if probe.err != nil {
+					status = render.Error.Render("● unreachable")
+				} else {
+					status = render.Success.Render("● reachable")
+					engine = strings.TrimSpace(probe.engine.Name + " " + probe.engine.Version)
+				}
+			}
+			return []row{{key: c.Name, cells: []string{name, status, engine, c.Endpoint}}}
 		},
 		loading: "loading Docker contexts…", empty: "no matching contexts",
 	}
@@ -51,8 +89,40 @@ func (a *App) openContextPicker() tea.Cmd {
 	}
 }
 
+// probeAll checks every context at once.
+func (p *contextPicker) probeAll(items []docker.Context) tea.Cmd {
+	cmds := make([]tea.Cmd, 0, len(items))
+	for _, c := range items {
+		cmds = append(cmds, func() tea.Msg {
+			ctx, cancel := context.WithTimeout(p.ctx, contextProbeTimeout)
+			defer cancel()
+			engine, err := probeContext(ctx, c.Name)
+			return contextProbeMsg{picker: p, name: c.Name, engine: engine, err: err}
+		})
+	}
+	return tea.Batch(cmds...)
+}
+
 func (p *contextPicker) Status() string {
+	if rows, keys := p.visible(); p.loaded && p.err == nil && len(rows) > 0 {
+		name := keys[p.cur.index(keys)]
+		if probe, ok := p.probes[name]; ok && probe.err != nil {
+			return fmt.Sprintf("%s is unreachable: %s · you can still switch to it", name, probeError(probe.err))
+		}
+	}
 	return "Choose a Docker context for this session · switching clears resource data"
+}
+
+func probeError(err error) string {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Sprintf("no answer within %s", contextProbeTimeout)
+	}
+	// The client wraps a refused or missing socket in advice about starting
+	// the daemon; the cause alone fits the status line.
+	if errno, ok := errors.AsType[syscall.Errno](err); ok {
+		return errno.Error()
+	}
+	return connectionError(err)
 }
 
 func (p *contextPicker) Footer() string {
@@ -93,6 +163,7 @@ func (p *contextPicker) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 	}
 	switch key {
 	case "esc", "q":
+		p.cancel()
 		a.contextPicker = nil
 	case "/":
 		p.filtering = true
