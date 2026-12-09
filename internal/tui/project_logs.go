@@ -20,6 +20,7 @@ var logBoundarySeed = maphash.MakeSeed()
 
 type projectLogSnapshot struct {
 	items []container.Summary
+	pods  []docker.Pod
 	err   error
 }
 type projectLogStatus struct {
@@ -32,9 +33,10 @@ type projectLogStatusMsg struct {
 }
 
 type projectLogSession struct {
-	ctx                 context.Context
-	client              dockerClient
-	project             string
+	ctx    context.Context
+	client dockerClient
+	// group is the project's or pod's key, as composeProject.key.
+	group               string
 	snapshots           chan projectLogSnapshot
 	status              chan projectLogStatus
 	events              chan projectLogEvent
@@ -111,9 +113,9 @@ type projectLogEvent struct {
 	err     error
 }
 
-func newProjectLogSession(ctx context.Context, c dockerClient, project string, items []container.Summary, lines chan<- docker.LogLine, errc chan<- error) *projectLogSession {
-	p := &projectLogSession{ctx: ctx, client: c, project: project, snapshots: make(chan projectLogSnapshot, 1), status: make(chan projectLogStatus, 1), events: make(chan projectLogEvent, 256), lines: lines, done: make(chan struct{}), retryBase: projectLogBackoff, retryMax: maxProjectLogBackoff}
-	p.update(projectLogSnapshot{items: items})
+func newProjectLogSession(ctx context.Context, c dockerClient, group string, first projectLogSnapshot, lines chan<- docker.LogLine, errc chan<- error) *projectLogSession {
+	p := &projectLogSession{ctx: ctx, client: c, group: group, snapshots: make(chan projectLogSnapshot, 1), status: make(chan projectLogStatus, 1), events: make(chan projectLogEvent, 256), lines: lines, done: make(chan struct{}), retryBase: projectLogBackoff, retryMax: maxProjectLogBackoff}
+	p.update(first)
 	go p.run(errc)
 	return p
 }
@@ -239,8 +241,10 @@ func (p *projectLogSession) run(errc chan<- error) {
 			seen := make(map[string]bool)
 			joined, left := 0, 0
 			changedName := ""
+			podOf := podsByContainer(snapshot.items, snapshot.pods)
 			for _, c := range snapshot.items {
-				if c.Labels[composeProjectLabel] != p.project {
+				// A pod's infra container only sleeps, so has no logs.
+				if groupKey(c, podOf) != p.group || podOf[c.ID] != nil && podOf[c.ID].InfraID == c.ID {
 					continue
 				}
 				seen[c.ID] = true

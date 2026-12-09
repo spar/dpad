@@ -60,7 +60,7 @@ func testProjectSession(t *testing.T, c dockerClient) (*projectLogSession, <-cha
 	ctx, cancel := context.WithCancel(context.Background())
 	lines := make(chan docker.LogLine, 512)
 	errch := make(chan error, 1)
-	p := &projectLogSession{ctx: ctx, client: c, project: "shop", snapshots: make(chan projectLogSnapshot, 1), status: make(chan projectLogStatus, 1), events: make(chan projectLogEvent, 256), lines: lines, done: make(chan struct{}), retryBase: 5 * time.Millisecond, retryMax: 20 * time.Millisecond}
+	p := &projectLogSession{ctx: ctx, client: c, group: "project:shop", snapshots: make(chan projectLogSnapshot, 1), status: make(chan projectLogStatus, 1), events: make(chan projectLogEvent, 256), lines: lines, done: make(chan struct{}), retryBase: 5 * time.Millisecond, retryMax: 20 * time.Millisecond}
 	go p.run(errch)
 	t.Cleanup(func() { cancel(); receiveProject(t, p.done) })
 	return p, lines, cancel
@@ -261,7 +261,7 @@ func TestProjectBackoffIsCappedAndCloseCancelsRetries(t *testing.T) {
 func TestProjectViewerKeepsFilterScrollAndBufferAcrossSourceChanges(t *testing.T) {
 	c := &projectReadClient{calls: make(chan *projectReadCall, 16)}
 	web := composeContainer("web", "shop", "web", "running")
-	v, cmd := newProjectLogsView(context.Background(), c, "shop", []container.Summary{web}, 100, 4)
+	v, cmd := newProjectLogsView(context.Background(), c, composeProject{name: "shop", containers: []container.Summary{web}}, 100, 4)
 	defer func() { v.Close(); receiveProject(t, v.project.done) }()
 	first := receiveProject(t, c.calls)
 	for i := range 20 {

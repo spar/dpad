@@ -73,10 +73,20 @@ func (a *App) openProjectAction(verb string) (tea.Cmd, bool) {
 	}
 	if p := v.selectedProject(); p != nil {
 		var cmd tea.Cmd
-		a.projectAction, cmd = newProjectAction(a.ctx, a.client, p.name, verb, a.width, a.bodyHeight())
+		a.projectAction, cmd = newProjectAction(a.ctx, a.client, *p, verb, a.width, a.bodyHeight())
 		return cmd, true
 	}
 	return nil, false
+}
+
+// podFlash says on the status line that a Compose action doesn't apply to a
+// Podman pod, and reports whether p is one.
+func (a *App) podFlash(p *composeProject) bool {
+	if p.pod == nil {
+		return false
+	}
+	a.flash, a.flashErr = p.name+" is a Podman pod: e, D and u work on Compose projects", true
+	return true
 }
 
 func (a *App) ask(verb string, run func(context.Context, string) error) {

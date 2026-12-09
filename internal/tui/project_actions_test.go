@@ -29,7 +29,7 @@ func TestProjectActionEligibility(t *testing.T) {
 		verb string
 		ids  []string
 	}{{"start", []string{"0", "2", "4"}}, {"stop", []string{"1", "2", "3"}}, {"restart", []string{"1"}}} {
-		targets, skipped := projectTargets(items, "demo", tt.verb)
+		targets, skipped := projectTargets(items, nil, "project:demo", tt.verb)
 		ids := []string{}
 		for _, target := range targets {
 			ids = append(ids, target.id)
@@ -60,7 +60,7 @@ func TestProjectPreviewRechecksTargetsAndRequiresNewConfirmation(t *testing.T) {
 	for _, change := range []string{"id", "state", "service", "name"} {
 		t.Run(change, func(t *testing.T) {
 			c := &fakeClient{containers: []container.Summary{actionContainer("a", "demo", container.StateRunning)}}
-			v, load := newProjectAction(t.Context(), c, "demo", "stop", 120, 20)
+			v, load := newProjectAction(t.Context(), c, composeProject{name: "demo"}, "stop", 120, 20)
 			defer v.Close()
 			v.Update(load())
 			if v.stage != "preview" || len(c.actions) != 0 {
@@ -135,7 +135,7 @@ func TestProjectActionBoundedConcurrencyAndPartialFailure(t *testing.T) {
 	for i := range 20 {
 		targets = append(targets, projectTarget{id: fmt.Sprint(i)})
 	}
-	results := runProjectActions(t.Context(), t.Context(), c, "stop", targets)
+	results := runProjectActions(t.Context(), t.Context(), c, "stop", "", targets)
 	for range projectWorkers {
 		waitProjectEntry(t, c)
 	}
@@ -163,7 +163,7 @@ func TestProjectActionCancellationSkipsPendingAndReportsUncertainRequests(t *tes
 		targets[i].id = fmt.Sprint(i)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
-	results := runProjectActions(ctx, t.Context(), c, "stop", targets)
+	results := runProjectActions(ctx, t.Context(), c, "stop", "", targets)
 	for range projectWorkers {
 		waitProjectEntry(t, c)
 	}
@@ -221,7 +221,7 @@ func TestAppProjectActionsPreserveSelectionAndIndividualActions(t *testing.T) {
 }
 
 func TestProjectActionResultsSizeAndErrors(t *testing.T) {
-	v, _ := newProjectAction(t.Context(), &fakeClient{}, "demo", "stop", 50, 6)
+	v, _ := newProjectAction(t.Context(), &fakeClient{}, composeProject{name: "demo"}, "stop", 50, 6)
 	defer v.Close()
 	targets := []projectTarget{}
 	for i := range 30 {

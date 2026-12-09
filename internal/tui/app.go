@@ -518,7 +518,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
 			if p := projects.selectedProject(); p != nil {
 				var cmd tea.Cmd
-				a.logs, cmd = newProjectLogsView(a.ctx, a.client, p.name, p.containers, a.width, a.bodyHeight())
+				a.logs, cmd = newProjectLogsView(a.ctx, a.client, *p, a.width, a.bodyHeight())
 				return cmd
 			}
 		}
@@ -552,7 +552,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			return a.openShell(id, name)
 		}
 		if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
-			if p := projects.selectedProject(); p != nil {
+			if p := projects.selectedProject(); p != nil && !a.podFlash(p) {
 				return a.openComposeEdit(p.name)
 			}
 		}
@@ -584,6 +584,9 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case "D":
 		if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
 			if p := projects.selectedProject(); p != nil {
+				if a.podFlash(p) {
+					return nil
+				}
 				var cmd tea.Cmd
 				a.composeDown, cmd = newComposeDown(a.ctx, a.client, p.name, a.width, a.bodyHeight())
 				return cmd
@@ -791,9 +794,9 @@ func (a *App) footer() string {
 	}
 	keys := []string{"tab", "switch"}
 	if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
-		if projects.selectedProject() != nil {
+		if p := projects.selectedProject(); p != nil && p.pod == nil {
 			keys = append(keys, "e", "edit compose", "D", "down", "u", "update (pull + up)")
-		} else {
+		} else if p == nil {
 			keys = append(keys, "u", "update project (pull + up)")
 		}
 		keys = append(keys, "U", "update all", "N", "check for newer images")
@@ -837,7 +840,11 @@ func (a *App) footer() string {
 		}
 		keys = append(keys, "X", "prune")
 	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
-		keys = append(keys, "enter", "project logs", "y", "copy", "space", "expand/collapse", "S/x/R", "project start/stop/restart")
+		kind := "project"
+		if projects.selectedProject().pod != nil {
+			kind = "pod"
+		}
+		keys = append(keys, "enter", kind+" logs", "y", "copy", "space", "expand/collapse", "S/x/R", kind+" start/stop/restart")
 	}
 	keys = append(keys, ":", "commands", "?", "help", "q", "quit")
 	// N goes first on Projects: the help lists it and ↑ markers show results.

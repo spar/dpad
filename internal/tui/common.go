@@ -39,6 +39,8 @@ type dockerClient interface {
 	CLIEnvironment() []string
 	Ping(context.Context) error
 	Containers(ctx context.Context, all bool) ([]container.Summary, error)
+	Pods(ctx context.Context) ([]docker.Pod, error)
+	PodAction(ctx context.Context, id, verb string) error
 	Images(ctx context.Context) ([]image.Summary, error)
 	ImageDetails(ctx context.Context, id string) (docker.ImageInfo, error)
 	ImageConfig(ctx context.Context, id string) ([]string, map[string]string, error)
