@@ -149,11 +149,14 @@ func TestHelperSSH(t *testing.T) {
 	}
 	_ = http.Serve(l, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Api-Version", "1.47")
-		if strings.HasSuffix(r.URL.Path, "/containers/json") {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/containers/json"):
 			fmt.Fprint(w, `[{"Id":"abc","Names":["/web"]}]`)
-			return
+		case strings.HasSuffix(r.URL.Path, "/version"):
+			fmt.Fprint(w, `{"Version":"29.1.2","ApiVersion":"1.52"}`)
+		default:
+			fmt.Fprint(w, "OK")
 		}
-		fmt.Fprint(w, "OK")
 	}))
 	os.Exit(0)
 }

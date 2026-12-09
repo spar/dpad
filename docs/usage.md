@@ -1154,7 +1154,17 @@ outside `dp` leaves this dashboard bound to its existing daemon.
 
 Press `c` from a list tab to choose a saved Docker context. Use the usual navigation
 keys or `/` to filter by context name or endpoint, then `enter` to switch; `esc`
-cancels. The selection overrides `DOCKER_HOST` and `DOCKER_CONTEXT` for this `dp`
+cancels.
+
+When the picker opens it checks every context's daemon at once, with a
+five-second limit each. The STATUS column shows `checking…`, `● reachable` or
+`● unreachable`, and ENGINE shows Docker or Podman and its version for the ones that
+answer. With an unreachable context highlighted, the status line says why, such
+as a stopped Colima VM's missing socket. You can still switch to it. SSH contexts
+are checked without prompts (`BatchMode=yes`), so only the SSH agent or keys
+without a passphrase are tried; one that needs a passphrase shows as unreachable
+here and prompts as usual when you switch to it. Closing the picker stops any
+check still running. The selection overrides `DOCKER_HOST` and `DOCKER_CONTEXT` for this `dp`
 session without changing the Docker CLI's saved current context. The `default`
 choice uses the platform's default Docker socket.
 

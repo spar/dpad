@@ -3,7 +3,11 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -165,5 +169,95 @@ func TestContextSwitchFailureKeepsPreviousDaemon(t *testing.T) {
 	})
 	if err != nil || runs != 2 || c.closed != 1 {
 		t.Fatalf("failed switch lifecycle = %d, %d, %v", runs, c.closed, err)
+	}
+}
+
+func TestContextPickerShowsWhichContextsAnswer(t *testing.T) {
+	probed := make(chan string, 3)
+	orig := probeContext
+	probeContext = func(ctx context.Context, name string) (docker.Engine, error) {
+		probed <- name
+		if _, ok := ctx.Deadline(); !ok {
+			t.Error("probe has no timeout")
+		}
+		switch name {
+		case "default":
+			return docker.Engine{Name: "Docker", Version: "29.1.2"}, nil
+		case "podman":
+			return docker.Engine{Name: "Podman", Version: "5.8.9"}, nil
+		}
+		<-ctx.Done()
+		return docker.Engine{}, ctx.Err()
+	}
+	t.Cleanup(func() { probeContext = orig })
+
+	a := newTestApp()
+	press(a, "c")
+	p := a.contextPicker
+	_, cmd := a.Update(contextsMsg{picker: p, items: []docker.Context{
+		{Name: "colima", Endpoint: "unix:///Users/me/.colima/default/docker.sock"},
+		{Name: "default", Endpoint: "unix:///var/run/docker.sock"},
+		{Name: "podman", Endpoint: "unix:///run/podman/podman.sock"},
+	}})
+	batch, ok := cmd().(tea.BatchMsg)
+	if !ok || len(batch) != 3 {
+		t.Fatalf("contexts were not probed in parallel: %T", cmd())
+	}
+	view := a.render()
+	if strings.Count(view, "checking…") != 3 {
+		t.Fatalf("unanswered contexts not shown as checking:\n%s", view)
+	}
+	results := make(chan tea.Msg, len(batch))
+	for _, c := range batch[1:] {
+		go func() { results <- c() }()
+	}
+	for range 2 {
+		a.Update(<-results)
+	}
+	view = a.render()
+	for _, want := range []string{"● reachable", "Docker 29.1.2", "Podman 5.8.9", "checking…"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("view lacks %q:\n%s", want, view)
+		}
+	}
+
+	// colima hangs until its deadline; closing the picker must stop it early.
+	go func() { results <- batch[0]() }()
+	if <-probed == "" {
+		t.Fatal("no probe ran")
+	}
+	press(a, "esc")
+	msg := (<-results).(contextProbeMsg)
+	if !errors.Is(msg.err, context.Canceled) {
+		t.Fatalf("closing the picker did not cancel the probe: %v", msg.err)
+	}
+	a.Update(msg)
+
+	press(a, "c")
+	p = a.contextPicker
+	a.Update(contextsMsg{picker: p, items: []docker.Context{{Name: "colima"}, {Name: "default"}}})
+	a.Update(contextProbeMsg{picker: p, name: "colima", err: context.DeadlineExceeded})
+	a.Update(msg) // late answer from the closed picker
+	view = a.render()
+	if !strings.Contains(view, "● unreachable") || !strings.Contains(view, "colima is unreachable: no answer within 5s") {
+		t.Fatalf("unreachable context not explained:\n%s", view)
+	}
+	press(a, "enter")
+	if a.nextContext != "colima" {
+		t.Fatal("could not switch to an unreachable context")
+	}
+}
+
+func TestProbeErrorKeepsTheCause(t *testing.T) {
+	missing := fmt.Errorf("failed to connect to the docker API at unix:///x.sock; check if the path is correct and if the daemon is running: %w",
+		&net.OpError{Op: "dial", Net: "unix", Err: os.NewSyscallError("connect", syscall.ENOENT)})
+	for err, want := range map[error]string{
+		missing:                  syscall.ENOENT.Error(),
+		context.DeadlineExceeded: "no answer within 5s",
+		errors.New("ssh tunnel to server: Permission denied (publickey)."): "ssh tunnel to server: Permission denied (publickey).",
+	} {
+		if got := probeError(err); got != want {
+			t.Errorf("probeError(%v) = %q, want %q", err, got, want)
+		}
 	}
 }
