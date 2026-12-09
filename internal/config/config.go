@@ -47,6 +47,13 @@ type Config struct {
 	// LogsDir is where the log viewer saves logs; a leading ~ is the home
 	// directory. Empty means the directory dp was started in.
 	LogsDir string `yaml:"logsDir"`
+	// Alerts is how the TUI signals a container turning unhealthy, running
+	// out of memory or crash looping: on (bell and status line), notify
+	// (also a desktop notification), or off. Empty means on.
+	Alerts string `yaml:"alerts"`
+	// AlertProjects limits alerts to these Compose projects. Empty means
+	// every container.
+	AlertProjects []string `yaml:"alertProjects"`
 }
 
 // ComposeProject holds per-project settings for Compose updates, keyed by
@@ -295,10 +302,32 @@ func SaveUpdateCheck(mode string) error { return save("updateCheck", mode) }
 // SaveIcons sets icons: in the config file.
 func SaveIcons(mode string) error { return save("icons", mode) }
 
-// save sets one top-level key in the config file, or removes it when value
-// is empty. It edits only that line, so the rest of the file, comments
-// included, stays as the user wrote it.
+// SaveAlerts sets alerts: in the config file, or removes it when mode is
+// empty.
+func SaveAlerts(mode string) error { return save("alerts", mode) }
+
+// SaveAlertProjects sets alertProjects: in the config file as a one-line
+// list, or removes it when names is empty.
+func SaveAlertProjects(names []string) error {
+	if len(names) == 0 {
+		return setKey("alertProjects", nil)
+	}
+	return setKey("alertProjects", names)
+}
+
+// save sets one top-level string key in the config file, or removes it when
+// value is empty.
 func save(key, value string) error {
+	if value == "" {
+		return setKey(key, nil)
+	}
+	return setKey(key, value)
+}
+
+// setKey sets one top-level key in the config file, or removes it when value
+// is nil. It edits only that key's lines, so the rest of the file, comments
+// included, stays as the user wrote it.
+func setKey(key string, value any) error {
 	path, err := Path()
 	if err != nil {
 		return err
@@ -307,17 +336,26 @@ func save(key, value string) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	encoded, err := yaml.Marshal(value)
+	var node yaml.Node
+	if err := node.Encode(value); err != nil {
+		return err
+	}
+	if node.Kind == yaml.SequenceNode {
+		node.Style = yaml.FlowStyle
+	}
+	encoded, err := yaml.Marshal(&node)
 	if err != nil {
 		return err
 	}
 	line := key + ": " + strings.TrimSuffix(string(encoded), "\n")
-	existing := regexp.MustCompile(`(?m)^` + key + `:.*$`)
+	// The key's line and any indented or "- " lines under it, such as a
+	// block list the user wrote.
+	existing := regexp.MustCompile(`(?m)^` + key + `:.*(?:\n(?:[ \t]|-).*)*`)
 	switch {
-	case value == "" && !existing.Match(data):
+	case value == nil && !existing.Match(data):
 		return nil
-	case value == "":
-		data = regexp.MustCompile(`(?m)^`+key+`:.*(\n|$)`).ReplaceAll(data, nil)
+	case value == nil:
+		data = regexp.MustCompile(existing.String()+`(\n|$)`).ReplaceAll(data, nil)
 	case existing.Match(data):
 		data = existing.ReplaceAllLiteral(data, []byte(line))
 	default:
@@ -328,8 +366,8 @@ func save(key, value string) error {
 	}
 	var check map[string]any
 	err = yaml.Unmarshal(data, &check)
-	if got, _ := check[key].(string); err != nil || got != value {
-		return fmt.Errorf("%s: could not set %s: %s; set it by hand", path, key, value)
+	if err != nil || fmt.Sprint(check[key]) != fmt.Sprint(value) {
+		return fmt.Errorf("%s: could not set %s: %v; set it by hand", path, key, value)
 	}
 	mode := fs.FileMode(0o644)
 	if fi, err := os.Stat(path); err == nil {

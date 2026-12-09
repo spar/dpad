@@ -419,18 +419,24 @@ func TestContainerViewRowUsesInspectTimes(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	running := container.Summary{ID: "abc", Names: []string{"/web"}, State: container.StateRunning, Status: "Up 4 days (healthy)",
 		Health: &container.HealthSummary{Status: container.Healthy}}
-	row := ContainerViewRow(running, now.Add(-(4*24+3)*time.Hour), time.Time{}, now)
+	row := ContainerViewRow(running, now.Add(-(4*24+3)*time.Hour), time.Time{}, 2, now)
 	if got := ansi.Strip(row[3]); got != "4d 3h" {
 		t.Errorf("uptime = %q, want 4d 3h", got)
+	}
+	if got := ansi.Strip(row[4]); got != "2" {
+		t.Errorf("restarts = %q, want 2", got)
 	}
 	if got := ansi.Strip(row[1]); got != "● web" {
 		t.Errorf("name = %q, want a health dot before it", got)
 	}
-	if got := ansi.Strip(ContainerViewRow(running, time.Time{}, time.Time{}, now)[3]); got != "4d" {
+	if row := ContainerViewRow(running, time.Time{}, time.Time{}, -1, now); ansi.Strip(row[3]) != "4d" || row[4] != "" {
+		t.Errorf("without inspect: uptime %q, restarts %q; want 4d and blank", ansi.Strip(row[3]), row[4])
+	}
+	if got := ansi.Strip(ContainerViewRow(running, time.Time{}, time.Time{}, -1, now)[3]); got != "4d" {
 		t.Errorf("uptime without inspect = %q, want 4d", got)
 	}
 	exited := container.Summary{ID: "abc", Names: []string{"/job"}, State: container.StateExited, Status: "Exited (1) 2 hours ago"}
-	row = ContainerViewRow(exited, now.Add(-3*time.Hour), now.Add(-2*time.Hour-5*time.Minute), now)
+	row = ContainerViewRow(exited, now.Add(-3*time.Hour), now.Add(-2*time.Hour-5*time.Minute), 0, now)
 	if got := ansi.Strip(row[3]); got != "2h 5m ago" {
 		t.Errorf("exited uptime = %q, want 2h 5m ago", got)
 	}

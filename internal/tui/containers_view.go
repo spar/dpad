@@ -50,16 +50,19 @@ type ContainersView struct {
 	// and MEM cells were drawn at, so only rows on screen are redrawn.
 	usageGen uint64
 	drawnGen map[string]uint64
-	// times holds each container's start and finish, read once with inspect
-	// and again after an event for it, since docker's status text only says
-	// "Up 4 days".
+	// times holds each container's start, finish and restart count, read
+	// once with inspect and again after an event for it, since docker's
+	// status text only says "Up 4 days".
 	times        map[string]containerTimes
 	timesLoading bool
 	updates      *imageUpdates
 	narrowGraphs bool
 }
 
-type containerTimes struct{ started, finished time.Time }
+type containerTimes struct {
+	started, finished time.Time
+	restarts          int
+}
 
 func NewContainersView(ctx context.Context, c dockerClient) *ContainersView {
 	v := &ContainersView{ctx: ctx, client: c, graph: render.GraphOff, list: list[container.Summary]{
@@ -86,8 +89,11 @@ func (v *ContainersView) containerRows(c container.Summary) []row {
 	}
 	cells, ok := v.cells[c.ID]
 	if !ok {
-		t := v.times[c.ID]
-		cells = render.ContainerViewRow(c, t.started, t.finished, time.Now())
+		t, ok := v.times[c.ID]
+		if !ok {
+			t.restarts = -1
+		}
+		cells = render.ContainerViewRow(c, t.started, t.finished, t.restarts, time.Now())
 		if m := v.updates.marker(c); m != "" {
 			cells[1] += m
 		}
@@ -171,7 +177,7 @@ func (v *ContainersView) loadTimes() tea.Cmd {
 					return
 				}
 				mu.Lock()
-				times[id] = containerTimes{started: dockerTime(in.State.StartedAt), finished: dockerTime(in.State.FinishedAt)}
+				times[id] = containerTimes{started: dockerTime(in.State.StartedAt), finished: dockerTime(in.State.FinishedAt), restarts: in.RestartCount}
 				mu.Unlock()
 			})
 		}

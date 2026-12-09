@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Watch Docker events live, filtered by project or service · dpad</title>
-<meta name="description" content="See container starts, stops, crashes, OOM kills and health changes as a live timeline in dpad, filtered by container, Compose project, service or event type.">
+<meta name="description" content="A live timeline of container starts, stops, crashes, OOM kills and health changes in dpad, with alerts when a container turns unhealthy or crash loops.">
 <link rel="canonical" href="https://dpad.sh/docs/events/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="dpad">
 <meta property="og:url" content="https://dpad.sh/docs/events/">
 <meta property="og:title" content="Watch Docker events live, filtered by project or service · dpad">
-<meta property="og:description" content="See container starts, stops, crashes, OOM kills and health changes as a live timeline in dpad, filtered by container, Compose project, service or event type.">
+<meta property="og:description" content="A live timeline of container starts, stops, crashes, OOM kills and health changes in dpad, with alerts when a container turns unhealthy or crash loops.">
 <meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=dc64744e87">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -46,8 +46,8 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-11-28",
-    "description": "See container starts, stops, crashes, OOM kills and health changes as a live timeline in dpad, filtered by container, Compose project, service or event type.",
+    "dateModified": "2026-12-08",
+    "description": "A live timeline of container starts, stops, crashes, OOM kills and health changes in dpad, with alerts when a container turns unhealthy or crash loops.",
     "headline": "Watch Docker events live",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
     "inLanguage": "en",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Events</nav>
   <h1>Watch Docker events live</h1>
-  <p class="updated">Updated 28 November 2026</p>
+  <p class="updated">Updated 8 December 2026</p>
 <p class="lead"><code>docker events</code> prints a raw stream that is gone once it scrolls past. The Events tab in dpad keeps a timeline you can filter and scroll, with Compose project and service names on every row.</p>
 
 <h2>Open the timeline</h2>
@@ -166,6 +166,17 @@
   <li><code>health</code>: health checks changing state.</li>
 </ul>
 <p>When you move through the list, the selected event stays put while new ones arrive above it.</p>
+
+<h2>Get alerted</h2>
+<p>While dp is open, it rings the terminal bell and puts a line in the status bar when a container:</p>
+<ul>
+  <li>turns unhealthy,</li>
+  <li>runs out of memory, or</li>
+  <li>crash loops: it exits 3 times within 5 minutes. Exits after <code>docker stop</code>, <code>docker restart</code> or <code>compose down</code> don't count.</li>
+</ul>
+<p>Each container alerts once per problem every 10 minutes, and the bell rings at most every 30 seconds, so a crash loop doesn't ring on every exit. The Containers tab also has a RESTARTS column with each container's restart count.</p>
+<p>In the settings screen (<kbd>o</kbd>), <b>Alerts</b> switches between <code>on</code>, <code>notify</code> (adds a desktop notification) and <code>off</code>, and <b>Alert projects</b> limits alerts to the Compose projects you mark. Desktop notifications work in iTerm2, kitty, WezTerm, Ghostty and foot; other terminals still get the bell.</p>
+<p>dp is not a monitoring service: nothing is watched while it is closed. For alerts around the clock, use a monitor such as Uptime Kuma.</p>
 
 <h2>Limits</h2>
 <p>This is a session timeline, not an audit log. It keeps the latest 1,000 events in memory and starts empty each time dp opens. If the connection to the daemon drops, a <code>stream gap</code> row marks where events may be missing, since Docker doesn't replay them. Destroyed containers keep their events, but their details are gone.</p>

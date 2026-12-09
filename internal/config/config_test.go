@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -202,5 +203,31 @@ func TestPlaceholders(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%q rendered %q, want %q", tc.command, got, tc.want)
 		}
+	}
+}
+
+func TestSaveAlertProjectsReplacesABlockList(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	t.Setenv("DPAD_CONFIG", path)
+	original := "theme: nord\nalertProjects:\n  - old\n  - older # gone\nmouse: false\n"
+	if err := os.WriteFile(path, []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveAlertProjects([]string{"bookshop", "my: app"}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	cfg, err := Parse(data)
+	if err != nil || !slices.Equal(cfg.AlertProjects, []string{"bookshop", "my: app"}) || cfg.Theme != "nord" || cfg.MouseEnabled() {
+		t.Fatalf("file %q parsed as %+v, %v", data, cfg, err)
+	}
+	if strings.Count(string(data), "\n") != 3 {
+		t.Errorf("file = %q, want the list on one line", data)
+	}
+	if err := SaveAlertProjects(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "theme: nord\nmouse: false\n" {
+		t.Errorf("file = %q, want alertProjects removed", got)
 	}
 }

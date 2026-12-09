@@ -46,6 +46,8 @@ func (a *App) openSettings() {
 		{name: "Host panel", key: "t", value: a.hostPanelValue, open: a.toggleHostPanel},
 		{name: "Proxy config", value: a.proxyConfigValue, open: a.toggleProxyConfig},
 		{name: "Update check", key: "N", value: a.updateCheckValue, open: a.toggleUpdateCheck},
+		{name: "Alerts", value: a.alertsValue, open: a.cycleAlerts},
+		{name: "Alert projects", value: a.alertProjectsValue, open: a.openAlertProjects},
 		{name: "Icons", value: a.iconsValue, open: func() tea.Cmd { a.cycleIcons(); return nil }},
 		{name: "Mouse", value: func() string {
 			if a.mouse {

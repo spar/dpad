@@ -81,11 +81,13 @@ type App struct {
 	portPicker      *portPicker
 	themePicker     *themePicker
 	editorPicker    *editorPicker
+	alertProjects   *alertProjectsPicker
 	settings        *settingsMenu
 	systemView      *systemView
 	mapView         *mapView
 	updates         *imageUpdates
 	drift           *composeDrift
+	alerts          *alerts
 	nextContext     string
 	actionsInFlight int
 	help            bool
@@ -151,7 +153,7 @@ func newApp(ctx context.Context, c dockerClient) *App {
 		NewVolumesView(ctx, c),
 		NewNetworksView(ctx, c),
 	}
-	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, drift: drift, filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
+	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, drift: drift, alerts: newAlerts(), filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
 	app.resize(120, 30)
 	return app
 }
@@ -349,7 +351,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return func() tea.Msg { return refreshMsg{} }
 	}
 
-	cmds := []tea.Cmd{a.updateImageUpdates(msg), a.updateDrift(msg)}
+	cmds := []tea.Cmd{a.updateImageUpdates(msg), a.updateDrift(msg), a.updateAlerts(msg)}
 	if a.shell != nil && !a.shell.launching {
 		var cmd tea.Cmd
 		a.shell.input, cmd = a.shell.input.Update(msg)
@@ -641,7 +643,12 @@ func (a *App) render() string {
 		if a.flashErr {
 			st = render.Error
 		}
-		status += "  " + st.Render(a.flash)
+		// An error or alert that wouldn't fit takes the whole line.
+		if a.flashErr && lipgloss.Width(status)+2+lipgloss.Width(a.flash) > a.width {
+			status = st.Render(a.flash)
+		} else {
+			status += "  " + st.Render(a.flash)
+		}
 	}
 
 	header, bodyHeight := a.connectionBar(), a.bodyHeight()
