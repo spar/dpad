@@ -54,7 +54,7 @@ func (d *composeDrift) drifted(c container.Summary) bool {
 	if d == nil {
 		return false
 	}
-	r, ok := d.results[c.Labels[composeProjectLabel]]
+	r, ok := d.results[hostQualified(c, c.Labels[composeProjectLabel])]
 	return ok && r.err == nil && compose.Drifted(c, r.hashes)
 }
 
@@ -96,10 +96,14 @@ func (a *App) checkDrift(items []container.Summary, force bool, only string) tea
 	if d == nil || !d.enabled {
 		return nil
 	}
+	// Projects are keyed by name, with the host in front when there are
+	// several, since two hosts may run projects of the same name.
 	byProject := map[string][]container.Summary{}
 	for _, c := range items {
-		if name := c.Labels[composeProjectLabel]; name != "" && (only == "" || name == only) {
-			byProject[name] = append(byProject[name], c)
+		if name := c.Labels[composeProjectLabel]; name != "" {
+			if key := hostQualified(c, name); only == "" || key == only {
+				byProject[key] = append(byProject[key], c)
+			}
 		}
 	}
 	for name := range d.results {
@@ -120,13 +124,18 @@ func (a *App) checkDrift(items []container.Summary, force bool, only string) tea
 	return tea.Batch(cmds...)
 }
 
-func (a *App) driftCheck(name, key string, cs []container.Summary) tea.Cmd {
-	d, ctx, client, cfg := a.drift, a.ctx, a.client, a.composeProjects
+func (a *App) driftCheck(project, key string, cs []container.Summary) tea.Cmd {
+	d, ctx, cfg := a.drift, a.ctx, a.composeProjects
+	name := cs[0].Labels[composeProjectLabel]
+	client, err := a.clientFor(cs[0].ID)
+	if err != nil {
+		return func() tea.Msg { return composeDriftMsg{project: project, key: key, err: err} }
+	}
 	return func() tea.Msg {
 		select {
 		case d.slots <- struct{}{}:
 		case <-ctx.Done():
-			return composeDriftMsg{project: name, key: key, err: ctx.Err()}
+			return composeDriftMsg{project: project, key: key, err: ctx.Err()}
 		}
 		defer func() { <-d.slots }()
 		p := compose.Discover(cs, name)[0]
@@ -135,7 +144,7 @@ func (a *App) driftCheck(name, key string, cs []container.Summary) tea.Cmd {
 		if err != nil {
 			debuglog.Info("compose drift not checked", "project", name, "err", err)
 		}
-		return composeDriftMsg{project: name, key: key, hashes: hashes, err: err}
+		return composeDriftMsg{project: project, key: key, hashes: hashes, err: err}
 	}
 }
 
@@ -176,12 +185,16 @@ func (a *App) enableDrift() tea.Cmd {
 	return a.checkDrift(a.containers().items, false, "")
 }
 
-// driftedServices lists the out-of-date services of each project.
-func (a *App) driftedServices() map[string][]string {
+// driftedServices lists the out-of-date services of each project of host,
+// which is empty unless there are several.
+func (a *App) driftedServices(host string) map[string][]string {
 	out := map[string][]string{}
 	for _, t := range a.tabs {
 		if v, ok := t.(*ProjectsView); ok {
 			for _, p := range v.items {
+				if p.host != host {
+					continue
+				}
 				if services := a.drift.services(p.containers); len(services) > 0 {
 					out[p.name] = services
 				}

@@ -62,6 +62,8 @@ type ContainersView struct {
 	// pods is the last pod list, for when listing pods fails. Only load
 	// uses it, and loads don't overlap.
 	pods []docker.Pod
+	// hosts is set in a multi-host session, which adds a HOST column.
+	hosts *multiClient
 }
 
 type containerTimes struct {
@@ -76,7 +78,7 @@ func NewContainersView(ctx context.Context, c dockerClient) *ContainersView {
 		sortCol: map[sortx.Key]int{sortx.Name: 1, sortx.Status: 2},
 		key:     sortx.Status,
 		match: func(c container.Summary, f string) bool {
-			return matches(f, docker.ContainerName(c.Names), c.Image, c.ID, string(c.State))
+			return matches(f, docker.ContainerName(c.Names), c.Image, c.ID, string(c.State), hostName(c))
 		},
 		sort:    sortx.Containers,
 		loading: "loading…",
@@ -109,17 +111,24 @@ func (v *ContainersView) containerRows(c container.Summary) []row {
 		cells = slices.Insert(slices.Clip(cells), 2, cpu, mem)
 		v.drawnGen[c.ID] = v.usageGen
 	}
+	if v.hosts != nil {
+		cells = slices.Insert(slices.Clip(cells), 1, v.hosts.hostCell(hostName(c)))
+	}
 	return []row{{key: c.ID, cells: cells, id: c.ID, name: docker.ContainerName(c.Names)}}
 }
 
 // refreshUsage redraws a row's CPU and MEM cells if stats changed since
 // they were drawn. Usage doesn't change the sort order, so the rows stay.
 func (v *ContainersView) refreshUsage(r row) []string {
-	if !v.showUsage() || v.drawnGen[r.id] == v.usageGen || len(r.cells) < 4 {
+	at := 2
+	if v.hosts != nil {
+		at++
+	}
+	if !v.showUsage() || v.drawnGen[r.id] == v.usageGen || len(r.cells) < at+2 {
 		return nil
 	}
 	cells := slices.Clone(r.cells)
-	cells[2], cells[3] = v.usageCells(r.id, time.Now())
+	cells[at], cells[at+1] = v.usageCells(r.id, time.Now())
 	v.drawnGen[r.id] = v.usageGen
 	return cells
 }
@@ -204,11 +213,24 @@ func dockerTime(s string) time.Time {
 // setGraph switches the CPU graph style; watchUsage starts the stream it needs.
 func (v *ContainersView) setGraph(style string) {
 	v.graph = style
-	v.columns, v.sortCol[sortx.Status] = render.ContainerViewColumns, 2
+	v.setColumns()
+}
+
+func (v *ContainersView) setColumns() {
+	v.columns, v.sortCol = render.ContainerViewColumns, map[sortx.Key]int{sortx.Name: 1, sortx.Status: 2}
 	if v.showUsage() {
 		v.columns, v.sortCol[sortx.Status] = render.ContainerViewUsageColumns, 4
 	}
+	if v.hosts != nil {
+		v.columns, v.sortCol = v.hosts.withHostColumn(v.columns, 1), shiftSortCols(v.sortCol, 1)
+	}
 	v.rowCache = nil
+}
+
+// showHosts adds the HOST column of a multi-host session.
+func (v *ContainersView) showHosts(m *multiClient) {
+	v.hosts = m
+	v.setColumns()
 }
 
 func (v *ContainersView) watchUsage() tea.Cmd {
@@ -329,7 +351,7 @@ func (v *ContainersView) Status() string {
 		var cpu float64
 		var mem uint64
 		for id, s := range v.usage.data {
-			if v.usage.health[id].err == nil {
+			if v.usage.health[id].err == nil && v.usage.hostShown(id) {
 				cpu += s.CPUPercent
 				mem += s.MemUsage
 			}

@@ -86,6 +86,9 @@ func (a *App) cycleCPUGraph() tea.Cmd {
 }
 
 func (a *App) contextName() string {
+	if a.hosts != nil {
+		return a.hosts.String()
+	}
 	name, _, _ := strings.Cut(a.daemon.label, " @ ")
 	if name == "" {
 		return "docker"

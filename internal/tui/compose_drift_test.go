@@ -103,10 +103,10 @@ func TestDriftNamesServicesInTheUpdatePreview(t *testing.T) {
 	run(a, func() tea.Msg { return containersMsg{items: items} })
 	_, cmd := a.Update(key("4"))
 	run(a, cmd)
-	if got := a.driftedServices(); len(got["shop"]) != 1 || got["shop"][0] != "web" {
+	if got := a.driftedServices(""); len(got["shop"]) != 1 || got["shop"][0] != "web" {
 		t.Fatalf("driftedServices = %v", got)
 	}
-	v := &composeUpdateView{drift: a.driftedServices()}
+	v := &composeUpdateView{drift: a.driftedServices("")}
 	if got := ansi.Strip(v.result(composeUpdateRow{project: compose.Project{Name: "shop"}, state: "ready"})); got != "ready · file changed: web" {
 		t.Errorf("result = %q", got)
 	}

@@ -69,7 +69,7 @@ func TestProjectCommandsApplyOnlyToProjectRows(t *testing.T) {
 		t.Fatalf("project command ran on a container row, flash %q", a.flash)
 	}
 	press(a, "4")
-	if target, vars, ok := a.customCommandTarget(config.ScopeProject); !ok || target != "project shop" || vars.Project != "shop" {
+	if target, vars, _, ok := a.customCommandTarget(config.ScopeProject); !ok || target != "project shop" || vars.Project != "shop" {
 		t.Fatalf("target %q vars %+v", target, vars)
 	}
 	if _, help := a.helpRows(); !slices.ContainsFunc(help, func(h action) bool { return strings.Contains(h.help, "compose ps (custom)") }) {

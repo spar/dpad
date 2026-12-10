@@ -31,17 +31,22 @@ type portPicker struct {
 }
 
 // openPort opens the container's only published TCP port, or a picker for several.
-func (a *App) openPort(name string, ports []docker.WebPort) tea.Cmd {
+func (a *App) openPort(id, name string, ports []docker.WebPort) tea.Cmd {
+	c, err := a.clientFor(id)
+	if err != nil {
+		a.hostFlash(err)
+		return nil
+	}
 	switch len(ports) {
 	case 0:
 		a.flash, a.flashErr = name+" has no published TCP ports", true
 		return nil
 	case 1:
-		if _, open := a.client.Tunnel(ports[0]); !open {
-			return a.startPortURL(ports[0], false, false)
+		if _, open := c.Tunnel(ports[0]); !open {
+			return a.startPortURL(c, ports[0], false, false)
 		}
 	}
-	p := &portPicker{subject: name, remote: a.client.RemoteHost(), client: a.client}
+	p := &portPicker{subject: name, remote: c.RemoteHost(), client: c}
 	p.list = list[docker.WebPort]{
 		columns: []render.Column{{Header: "PORT"}, {Header: "CONTAINER"}, {Header: "BOUND TO"}},
 		keys:    []sortx.Key{sortx.Name}, key: sortx.Name,
@@ -73,11 +78,11 @@ func (p *portPicker) boundTo(wp docker.WebPort) string {
 }
 
 // startPortURL works out the URL off the UI loop, since a tunnel waits for ssh.
-func (a *App) startPortURL(wp docker.WebPort, tunnel, copy bool) tea.Cmd {
-	if host := a.client.RemoteHost(); host != "" && (tunnel || wp.Loopback()) {
+func (a *App) startPortURL(c dockerClient, wp docker.WebPort, tunnel, copy bool) tea.Cmd {
+	if host := c.RemoteHost(); host != "" && (tunnel || wp.Loopback()) {
 		a.flash, a.flashErr = "forwarding port "+strconv.Itoa(int(wp.Public))+" from "+host+" over ssh…", false
 	}
-	ctx, c := a.ctx, a.client
+	ctx := a.ctx
 	a.actionsInFlight++
 	return func() tea.Msg {
 		u, err := c.PortURL(ctx, wp, tunnel)
@@ -161,7 +166,7 @@ func (p *portPicker) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 		a.portPicker = nil
-		return a.startPortURL(wp, key == "t", key == "y")
+		return a.startPortURL(p.client, wp, key == "t", key == "y")
 	}
 	return p.HandleKey(key)
 }
@@ -174,7 +179,7 @@ func (a *App) openPortForTab() tea.Cmd {
 	}
 	for _, c := range a.containers().items {
 		if c.ID == id {
-			return a.openPort(name, docker.WebPorts(c.Ports))
+			return a.openPort(id, name, docker.WebPorts(c.Ports))
 		}
 	}
 	return nil

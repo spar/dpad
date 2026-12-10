@@ -73,37 +73,38 @@ func (a *App) configure(cfg config.Config, err error) {
 
 // customCommandTarget resolves what a command of scope would act on in the
 // active tab: a container row, or a project row in Projects.
-func (a *App) customCommandTarget(scope string) (string, config.Vars, bool) {
+// routeID is a container on the daemon the command must reach.
+func (a *App) customCommandTarget(scope string) (target string, vars config.Vars, routeID string, ok bool) {
 	if scope == config.ScopeProject {
 		projects, ok := a.tabs[a.active].(*ProjectsView)
 		if !ok {
-			return "", config.Vars{}, false
+			return "", config.Vars{}, "", false
 		}
 		p := projects.selectedProject()
 		if p == nil || p.pod != nil {
-			return "", config.Vars{}, false
+			return "", config.Vars{}, "", false
 		}
-		vars := config.Vars{Project: p.name}
+		vars = config.Vars{Project: p.name}
 		for _, c := range p.containers {
 			if dir := c.Labels[docker.ComposeWorkingDirLabel]; dir != "" {
 				vars.WorkingDir = dir
 				break
 			}
 		}
-		return "project " + p.name, vars, true
+		return "project " + p.name, vars, p.containers[0].ID, true
 	}
 	id, name, ok := a.tabs[a.active].Selected()
 	if !ok {
-		return "", config.Vars{}, false
+		return "", config.Vars{}, "", false
 	}
-	vars := config.Vars{ID: id, Name: name}
+	vars = config.Vars{ID: id, Name: name}
 	if c, ok := a.knownContainer(id); ok {
 		vars.Image = c.Image
 		vars.Project = c.Labels[composeProjectLabel]
 		vars.Service = c.Labels[composeServiceLabel]
 		vars.WorkingDir = c.Labels[docker.ComposeWorkingDirLabel]
 	}
-	return name, vars, true
+	return name, vars, id, true
 }
 
 func (a *App) knownContainer(id string) (container.Summary, bool) {
@@ -127,12 +128,17 @@ func (a *App) runCustomCommand(key string) (tea.Cmd, bool) {
 			continue
 		}
 		matched = true
-		target, vars, ok := a.customCommandTarget(c.Scope)
+		target, vars, routeID, ok := a.customCommandTarget(c.Scope)
 		if !ok {
 			continue
 		}
+		client, err := a.clientFor(routeID)
+		if err != nil {
+			a.hostFlash(err)
+			return nil, true
+		}
 		line := c.Render(vars)
-		start := func() tea.Cmd { return a.startCustomCommand(c, target, line) }
+		start := func() tea.Cmd { return a.startCustomCommand(c, client.CLIEnvironment(), target, line) }
 		if c.Confirm {
 			a.confirm = &pending{question: fmt.Sprintf("Run %s on %s?", c.Name, target), start: start}
 			return nil, true
@@ -145,10 +151,10 @@ func (a *App) runCustomCommand(key string) (tea.Cmd, bool) {
 	return nil, matched
 }
 
-func (a *App) startCustomCommand(c config.CustomCommand, target, line string) tea.Cmd {
+func (a *App) startCustomCommand(c config.CustomCommand, env []string, target, line string) tea.Cmd {
 	args := config.Shell(line)
 	cmd := exec.CommandContext(a.ctx, args[0], args[1:]...)
-	cmd.Env = a.client.CLIEnvironment()
+	cmd.Env = env
 	if c.Attach {
 		return tea.Exec(&shellProcess{cmd: cmd}, func(err error) tea.Msg {
 			return commandDoneMsg{name: c.Name, target: target, err: err}

@@ -51,6 +51,10 @@ type StatsView struct {
 	projectRates  map[string]docker.Rates
 	expanded      map[string]bool
 	groupMembers  int
+	// hosts is set in a multi-host session, which adds a HOST column;
+	// hostFilter is the host H shows, or empty for all.
+	hosts      *multiClient
+	hostFilter string
 }
 
 func NewStatsView(ctx context.Context, c dockerClient, key sortx.Key, reverse bool) *StatsView {
@@ -84,6 +88,9 @@ func (v *StatsView) SetTotals(totals bool) {
 	if v.grouped {
 		v.columns[0].Header = "PROJECT / CONTAINER"
 		v.columns[0].Max = 35
+	}
+	if v.hosts != nil {
+		v.columns = v.hosts.withHostColumn(v.columns, 1)
 	}
 	v.rowCache = nil
 }

@@ -88,10 +88,12 @@ func (v *mapView) load() tea.Cmd {
 		i := info.Info
 		host = topology.Host{Name: i.Name, OS: i.OperatingSystem, Docker: i.ServerVersion, CPUs: i.NCPU, Memory: i.MemTotal}
 	}
+	// With several hosts the Map draws the one H picked.
+	c := a.focusedClient()
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(a.ctx, mapLoadTimeout)
 		defer cancel()
-		m, err := topology.Gather(ctx, a.client, host, topology.Options{ReadProxyConfig: readProxy})
+		m, err := topology.Gather(ctx, c, host, topology.Options{ReadProxyConfig: readProxy})
 		return mapLoadedMsg{gen: gen, m: m, err: err}
 	}
 }

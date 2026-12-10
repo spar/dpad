@@ -107,6 +107,21 @@ func NewForContext(ctx context.Context, name string) (*Client, error) {
 	return newForContext(ctx, name, false)
 }
 
+// NewForHost connects to a daemon endpoint such as ssh://me@server or
+// tcp://10.0.0.5:2376, as -H does. batch turns off ssh prompts, for when the
+// TUI owns the terminal.
+func NewForHost(ctx context.Context, host string, batch bool) (*Client, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return newClient(ctx, "", host, []client.Opt{client.WithTLSClientConfigFromEnv(), client.WithAPIVersionFromEnv()}, batch)
+}
+
+// NewForContextBatch is NewForContext without ssh prompts.
+func NewForContextBatch(ctx context.Context, name string) (*Client, error) {
+	return newForContext(ctx, name, true)
+}
+
 // batch turns off ssh prompts.
 func newForContext(ctx context.Context, name string, batch bool) (*Client, error) {
 	if err := ctx.Err(); err != nil {

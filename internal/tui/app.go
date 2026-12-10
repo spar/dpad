@@ -90,6 +90,9 @@ type App struct {
 	alerts          *alerts
 	palette         *palette
 	nextContext     string
+	nextContexts    []string // several contexts marked in c
+	hosts           *multiClient
+	hostsBarCache   hostsBarCache
 	actionsInFlight int
 	help            bool
 	flash           string
@@ -156,6 +159,9 @@ func newApp(ctx context.Context, c dockerClient) *App {
 		NewNetworksView(ctx, c),
 	}
 	app := &App{ctx: ctx, client: c, tabs: tabs, updates: updates, drift: drift, alerts: newAlerts(), filter: fi, daemon: daemonConnection{label: c.ConnectionLabel()}, mouse: true}
+	if m, ok := c.(*multiClient); ok {
+		app.showHosts(m)
+	}
 	app.resize(120, 30)
 	return app
 }
@@ -193,13 +199,18 @@ func runSessions(ctx context.Context, c dockerClient, run func(*App) error, conn
 		app.active, app.flash, app.flashErr = active, flash, flash != ""
 		err := run(app)
 		cancel()
-		if err != nil || app.nextContext == "" {
+		if err != nil || app.nextContext == "" && len(app.nextContexts) == 0 {
 			return err
 		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		active = app.active
+		if len(app.nextContexts) > 0 {
+			_ = c.Close()
+			c, flash = newMultiClient(ctx, HostsFromContexts(app.nextContexts)), ""
+			continue
+		}
 		next, err := connect(ctx, app.nextContext)
 		if err != nil {
 			flash = fmt.Sprintf("cannot switch to %s: %s", app.nextContext, connectionError(err))
@@ -475,6 +486,8 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return a.startImageUpdateCheck()
 	case "c":
 		return a.chooseContext()
+	case "H":
+		return a.cycleHost()
 	case "C":
 		return a.chooseTheme()
 	case "o":
@@ -522,7 +535,12 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
 			if p := projects.selectedProject(); p != nil {
 				var cmd tea.Cmd
-				a.logs, cmd = newProjectLogsView(a.ctx, a.client, *p, a.width, a.bodyHeight())
+				c, err := a.projectClient(p)
+				if err != nil {
+					a.hostFlash(err)
+					return nil
+				}
+				a.logs, cmd = newProjectLogsView(a.ctx, c, *p, a.width, a.bodyHeight())
 				return cmd
 			}
 		}
@@ -557,7 +575,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
 			if p := projects.selectedProject(); p != nil && !a.podFlash(p) {
-				return a.openComposeEdit(p.name)
+				return a.openComposeEdit(p)
 			}
 		}
 	case "S":
@@ -591,8 +609,13 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 				if a.podFlash(p) {
 					return nil
 				}
+				c, err := a.projectClient(p)
+				if err != nil {
+					a.hostFlash(err)
+					return nil
+				}
 				var cmd tea.Cmd
-				a.composeDown, cmd = newComposeDown(a.ctx, a.client, p.name, a.width, a.bodyHeight())
+				a.composeDown, cmd = newComposeDown(a.ctx, c, p.name, a.width, a.bodyHeight())
 				return cmd
 			}
 		}
@@ -657,6 +680,7 @@ func (a *App) render() string {
 			status += " · filter: " + render.Bold.Render(f)
 		}
 	}
+	status += a.singleHostNote()
 	if a.flash != "" {
 		st := render.Bold
 		if a.flashErr {
@@ -672,7 +696,11 @@ func (a *App) render() string {
 
 	header, bodyHeight := a.connectionBar(), a.bodyHeight()
 	if a.panelShown() {
-		header, bodyHeight = strings.Join(a.hostPanel(), "\n"), a.bodyHeight()+1-panelRows
+		panel := a.hostPanel()
+		if a.hosts != nil {
+			panel[0] = header
+		}
+		header, bodyHeight = strings.Join(panel, "\n"), a.bodyHeight()+1-panelRows
 	}
 	// Pad the body so the status and footer stay pinned to the bottom.
 	if n := bodyHeight - lipgloss.Height(body); n > 0 {
@@ -971,6 +999,7 @@ func (a *App) helpRows() (string, []action) {
 		keyAction("X", "prune: preview, then remove stopped containers or unused images, volumes, networks, build cache, or all but volumes (system prune -a)"),
 		keyAction("y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"),
 		keyAction("C", "choose a color theme, previewed as you move"),
+		keyAction("H", "with several hosts: show all of them, then each one by itself; Images, Volumes, Networks, System, Map and prune show the picked host"),
 		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"),
 		keyAction("I", "system: the daemon's host, engine versions, usage and docker system df"),
 		keyAction("M", "map: which domains reach which containers through reverse proxies, and the networks that join them"),

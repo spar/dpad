@@ -115,6 +115,26 @@ composeProjects:
 	}
 }
 
+func TestParseHosts(t *testing.T) {
+	cfg, err := Parse([]byte(`
+hosts:
+  - context: colima
+  - name: vps
+    host: ssh://root@203.0.113.7
+  - name: both
+    context: x
+    host: ssh://x
+  - name: neither
+`))
+	want := []Host{{Context: "colima"}, {Name: "vps", Host: "ssh://root@203.0.113.7"}}
+	if len(cfg.Hosts) != 2 || cfg.Hosts[0] != want[0] || cfg.Hosts[1] != want[1] {
+		t.Errorf("hosts = %+v, want %+v", cfg.Hosts, want)
+	}
+	if err == nil || !strings.Contains(err.Error(), "hosts entry 3: set one of context or host") || !strings.Contains(err.Error(), "hosts entry 4") {
+		t.Errorf("err = %v", err)
+	}
+}
+
 func TestSaveTheme(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "dpad", "config.yaml")
 	t.Setenv("DPAD_CONFIG", path)

@@ -16,6 +16,9 @@ import (
 type ContainerEvent struct {
 	At                                                          time.Time
 	ID, Name, Action, Image, Project, Service, ExitCode, Signal string
+	// Host names the daemon the event came from when the TUI watches
+	// several; empty otherwise.
+	Host string
 }
 
 type EventUpdate struct {

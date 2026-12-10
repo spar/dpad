@@ -890,28 +890,46 @@ func (a *App) openComposeUpdate(all bool) tea.Cmd {
 	if !v.loaded || v.err != nil {
 		return nil
 	}
-	selected := ""
-	if !all {
-		p := v.cursorProject()
-		if p != nil && a.podFlash(p) {
+	if all {
+		if a.hosts == nil {
+			return a.startComposeUpdate(a.client, "", "")
+		}
+		// One host at a time: each runs its own Compose commands.
+		if a.hosts.focusIndex() < 0 {
+			a.flash, a.flashErr = "U updates one host's projects at a time: press H to pick a host", true
 			return nil
 		}
-		if p != nil {
-			selected = p.name
-		}
-		if selected == "" {
-			a.flash, a.flashErr = "select a project to update, or press U to update all projects", true
+		c, err := a.hosts.focusedClient()
+		if err != nil {
+			a.hostFlash(err)
 			return nil
 		}
+		return a.startComposeUpdate(c, a.hosts.focused().Name, "")
 	}
-	return a.startComposeUpdate(selected)
+	p := v.cursorProject()
+	if p != nil && a.podFlash(p) {
+		return nil
+	}
+	if p == nil {
+		a.flash, a.flashErr = "select a project to update, or press U to update all projects", true
+		return nil
+	}
+	c, err := a.projectClient(p)
+	if err != nil {
+		a.hostFlash(err)
+		return nil
+	}
+	return a.startComposeUpdate(c, p.host, p.name)
 }
 
-func (a *App) startComposeUpdate(selected string) tea.Cmd {
+// startComposeUpdate updates the selected project, or every project when
+// selected is empty, of the daemon c reaches; host names it in a
+// multi-host session.
+func (a *App) startComposeUpdate(c dockerClient, host, selected string) tea.Cmd {
 	var cmd tea.Cmd
-	a.composeUpdate, cmd = newComposeUpdate(a.ctx, a.client, selected, a.width, a.bodyHeight())
+	a.composeUpdate, cmd = newComposeUpdate(a.ctx, c, selected, a.width, a.bodyHeight())
 	a.composeUpdate.projectConfig = a.composeProjects
-	a.composeUpdate.drift = a.driftedServices()
+	a.composeUpdate.drift = a.driftedServices(host)
 	return cmd
 }
 

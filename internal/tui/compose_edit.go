@@ -29,6 +29,7 @@ type composeEditView struct {
 	env      []string
 	editor   string
 	name     string
+	host     string // in a multi-host session
 	stage    string
 	note     string
 	project  compose.Project
@@ -90,9 +91,15 @@ type composeEditSavedMsg struct {
 	err    error
 }
 
-func (a *App) openComposeEdit(name string) tea.Cmd {
+func (a *App) openComposeEdit(p *composeProject) tea.Cmd {
+	c, err := a.projectClient(p)
+	if err != nil {
+		a.hostFlash(err)
+		return nil
+	}
+	name := p.name
 	ctx, cancel := context.WithCancel(a.ctx)
-	v := &composeEditView{ctx: ctx, cancel: cancel, client: a.client, env: a.client.CLIEnvironment(), editor: a.editor, name: name, stage: editReading, vp: viewport.New()}
+	v := &composeEditView{ctx: ctx, cancel: cancel, client: c, env: c.CLIEnvironment(), editor: a.editor, name: name, host: p.host, stage: editReading, vp: viewport.New()}
 	v.vp.SoftWrap = true
 	v.SetSize(a.width, a.bodyHeight())
 	a.composeEdit = v
@@ -487,7 +494,7 @@ func (a *App) composeEditSaved(msg composeEditSavedMsg) tea.Cmd {
 	v.Close()
 	a.composeEdit = nil
 	a.flash = "saved " + v.file
-	drift := a.checkDrift(a.containers().items, true, v.name)
+	drift := a.checkDrift(a.containers().items, true, qualifiedName(v.host, v.name))
 	if !msg.update {
 		return drift
 	}
@@ -495,5 +502,5 @@ func (a *App) composeEditSaved(msg composeEditSavedMsg) tea.Cmd {
 		a.flash, a.flashErr = "saved "+v.file+"; wait for container actions to finish, then press u to update", true
 		return drift
 	}
-	return a.startComposeUpdate(v.name)
+	return a.startComposeUpdate(v.client, v.host, v.name)
 }

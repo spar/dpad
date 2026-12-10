@@ -12,15 +12,24 @@ import (
 )
 
 type statsMembership struct {
-	project, service, name, image string
-	running                       bool
+	project, service, name, image, host string
+	running                             bool
 }
+
+// key is the key of the project row the container is grouped under.
+func (m statsMembership) key() string {
+	if m.host != "" {
+		return statsProjectKey(m.host + "/" + m.project)
+	}
+	return statsProjectKey(m.project)
+}
+
 type statsProject struct {
-	name      string
-	members   []docker.Stats
-	summary   docker.Stats
-	rates     docker.Rates
-	available int
+	name, host string
+	members    []docker.Stats
+	summary    docker.Stats
+	rates      docker.Rates
+	available  int
 }
 
 func statsProjectKey(name string) string { return "stats-project:" + name }
@@ -43,7 +52,7 @@ func (v *StatsView) SetGrouped(grouped bool) {
 	if id != "" {
 		v.cur.key = id
 		if grouped {
-			key := statsProjectKey(v.membership[id].project)
+			key := v.membership[id].key()
 			if v.projects[key] != nil && !v.expanded[key] {
 				v.cur.key = key
 			}
@@ -61,7 +70,7 @@ func (v *StatsView) updateMembership(msg containersMsg) {
 		// A restarting container has no stats stream between attempts, so
 		// waiting for its sample would blank a crash-looping project for good.
 		active := c.State == container.StateRunning || c.State == container.StatePaused
-		membership[c.ID] = statsMembership{project: c.Labels[composeProjectLabel], service: c.Labels[composeServiceLabel], name: docker.ContainerName(c.Names), image: c.Image, running: active}
+		membership[c.ID] = statsMembership{project: c.Labels[composeProjectLabel], service: c.Labels[composeServiceLabel], name: docker.ContainerName(c.Names), image: c.Image, host: hostName(c), running: active}
 	}
 	v.membership = membership
 	if v.requested {
@@ -79,7 +88,9 @@ func (v *StatsView) rebuildItems() {
 	items := v.items[:0]
 	if !v.grouped {
 		for _, s := range v.data {
-			items = append(items, s)
+			if v.hostShown(s.ID) {
+				items = append(items, s)
+			}
 		}
 	} else {
 		if v.projects == nil {
@@ -92,16 +103,19 @@ func (v *StatsView) rebuildItems() {
 		v.groupMembers = 0
 		add := func(s docker.Stats) {
 			m := v.membership[s.ID]
+			if !v.hostShown(s.ID) {
+				return
+			}
 			v.groupMembers++
 			if m.project == "" {
 				items = append(items, s)
 				v.projectRates[s.ID] = v.rates[s.ID]
 				return
 			}
-			key := statsProjectKey(m.project)
+			key := m.key()
 			p := v.projects[key]
 			if p == nil {
-				p = &statsProject{name: m.project, summary: docker.Stats{ID: key, Name: m.project}, rates: docker.Rates{NetValid: true, BlockValid: true}}
+				p = &statsProject{name: m.project, host: m.host, summary: docker.Stats{ID: key, Name: m.project}, rates: docker.Rates{NetValid: true, BlockValid: true}}
 				v.projects[key] = p
 			}
 			p.members = append(p.members, s)
@@ -145,7 +159,7 @@ func (v *StatsView) rebuildItems() {
 			}
 		}
 		m := v.membership[v.cur.key]
-		key := statsProjectKey(m.project)
+		key := m.key()
 		_, sampled := v.data[v.cur.key]
 		if v.projects[key] != nil && (!v.expanded[key] || (!sampled && !m.running)) {
 			v.cur.key = key
@@ -187,7 +201,7 @@ func (v *StatsView) sortSamples(items []docker.Stats, projects bool) {
 func (v *StatsView) statsMatches(s docker.Stats, filter string) bool {
 	if v.grouped {
 		if p := v.projects[s.ID]; p != nil {
-			if matches(filter, p.name) {
+			if matches(filter, p.name, p.host) {
 				return true
 			}
 			for _, c := range p.members {
@@ -200,7 +214,7 @@ func (v *StatsView) statsMatches(s docker.Stats, filter string) bool {
 		}
 	}
 	m := v.membership[s.ID]
-	return matches(filter, s.Name, s.ID, m.project, m.service)
+	return matches(filter, s.Name, s.ID, m.project, m.service, m.host)
 }
 
 func (v *StatsView) statsCells(s docker.Stats) []string {
@@ -213,7 +227,40 @@ func (v *StatsView) statsCells(s docker.Stats) []string {
 	return render.StatsRateRow(s, v.rates[s.ID])
 }
 
+// hostShown reports whether the H filter shows the container's samples.
+func (v *StatsView) hostShown(id string) bool {
+	return v.hostFilter == "" || v.membership[id].host == v.hostFilter
+}
+
+// showHosts adds the HOST column of a multi-host session.
+func (v *StatsView) showHosts(m *multiClient) {
+	v.hosts = m
+	v.sortCol = shiftSortCols(v.sortCol, 1)
+	v.SetTotals(v.totals)
+}
+
+func (v *StatsView) setHostFilter(host string) {
+	v.hostFilter = host
+	v.rebuildItems()
+}
+
 func (v *StatsView) statsRows(s docker.Stats) []row {
+	rows := v.sampleRows(s)
+	if v.hosts != nil {
+		for i := range rows {
+			host := ""
+			if p := v.projects[rows[i].key]; v.grouped && p != nil {
+				host = p.host
+			} else if i == 0 {
+				host = v.membership[rows[i].key].host
+			}
+			rows[i].cells = slices.Insert(rows[i].cells, 1, v.hosts.hostCell(host))
+		}
+	}
+	return rows
+}
+
+func (v *StatsView) sampleRows(s docker.Stats) []row {
 	if !v.grouped || v.projects[s.ID] == nil {
 		cells := v.statsCells(s)
 		cells[0] = render.ImageIcon(v.membership[s.ID].image) + cells[0]
@@ -276,7 +323,7 @@ func (v *StatsView) toggleStatsProject(includeChild bool) bool {
 	}
 	key := keys[v.cur.index(keys)]
 	if v.projects[key] == nil && includeChild {
-		key = statsProjectKey(v.membership[key].project)
+		key = v.membership[key].key()
 	}
 	if v.projects[key] == nil {
 		return false
