@@ -1180,6 +1180,39 @@ open details without resetting filters or selection. In list tabs, `ctrl+r` refr
 requests an immediate connection check. Changing the Docker CLI's current context
 outside `dp` leaves this dashboard bound to its existing daemon.
 
+### When no daemon answers
+
+If the local daemon `dp` starts with doesn't answer (a Unix socket or Windows
+named pipe), `dp` looks for other container engines on the machine and says how
+to use them. It only checks files, saved contexts and Podman's own machine list;
+it never connects to anything it finds.
+
+- Colima profiles in `$COLIMA_HOME`, `~/.colima` or `~/.config/colima`
+  (`<profile>/docker.sock`), skipping profiles set to the containerd or incus
+  runtime. A profile without a socket is shown as not running, with
+  `colima start [profile]`.
+- Rancher Desktop (`~/.rd/docker.sock`, else `rdctl start`), OrbStack on macOS
+  (`~/.orbstack/run/docker.sock`, else `orb start`) and Docker Desktop
+  (`~/.docker/run/docker.sock` on macOS, `~/.docker/desktop/docker.sock` on
+  Linux; its `desktop-linux` context with no socket means
+  `docker desktop start`).
+- On Linux: Docker Engine (`systemctl start docker` when `dockerd` is installed
+  but its socket is missing), rootless Docker (`$XDG_RUNTIME_DIR/docker.sock`)
+  and Podman (`systemctl --user enable --now podman.socket` when `podman` is
+  installed without an API socket).
+- On macOS and Windows: Podman machines from `podman machine list`, with
+  `podman machine start` for a stopped one and the API socket of a running one.
+- Every other saved Docker context, by name and endpoint.
+
+`dp ps`, `dp images`, `dp stats`, `dp logs` and `dp graph` print the list under
+the error, with `docker context use <name>` or `export DOCKER_HOST=...` to reach
+each engine. In the TUI the list fills the body until the daemon first answers,
+with `c` to pick a context or `dp -H <endpoint>` to start on a socket that has
+none; it looks again every 15 seconds while `dp` keeps retrying. A daemon that
+answered once and then drops shows its last lists and `reconnecting` instead.
+Remote endpoints (`ssh://`, `tcp://`) get no list, because their failure says
+nothing about this machine.
+
 ### Switching contexts
 
 Press `c` from a list tab to choose a saved Docker context. Use the usual navigation

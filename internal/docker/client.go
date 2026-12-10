@@ -179,6 +179,9 @@ func connectionLabel(name, host string) string {
 
 func (c *Client) ConnectionLabel() string { return c.label }
 
+// Endpoint is the daemon address, ssh:// as given.
+func (c *Client) Endpoint() string { return c.daemon }
+
 // CLIEnvironment binds Docker subprocesses to this client's daemon and startup
 // settings, even if the saved current context changes while the TUI is open.
 func (c *Client) CLIEnvironment() []string { return slices.Clone(c.cliEnv) }

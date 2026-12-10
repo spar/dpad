@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-09",
+    "dateModified": "2026-12-10",
     "description": "dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.",
     "headline": "Docker contexts",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Docker contexts</nav>
   <h1>Docker contexts</h1>
-  <p class="updated">Updated 9 December 2026</p>
+  <p class="updated">Updated 10 December 2026</p>
 <p class="lead">dp talks to the same daemon as <code>docker</code>. If <code>docker ps</code> shows your containers, <code>dp</code> does too, whether they run in Docker Desktop, colima, another local runtime or on a server.</p>
 
 <h2>Which daemon dp uses</h2>
@@ -174,6 +174,18 @@
 
 <h2>Connection status</h2>
 <p>Under the tabs, dp shows which context or endpoint it is bound to and whether it is connected. It checks the daemon every two seconds; when the daemon comes back after an outage, lists and open details refresh without losing your filters or selection. <kbd>ctrl+r</kbd> refreshes and checks right away. Changing the Docker CLI's current context in another terminal doesn't move a running dp.</p>
+
+<h2>When no daemon answers</h2>
+<p>If the daemon on this machine doesn't answer, dp looks for other engines you have installed and tells you how to use them: Colima profiles, Rancher Desktop, OrbStack, Docker Desktop, Docker Engine and Podman on Linux, Podman machines on macOS and Windows, and your other saved contexts. It only looks at files, contexts and Podman's machine list. It never connects to anything it finds.</p>
+<pre><span class="p">$</span> dp ps
+dp: failed to connect to the docker API at unix:///var/run/docker.sock; ...
+
+Container engines dp found on this machine:
+  Colima: socket at ~/.colima/default/docker.sock
+      docker context use colima
+  Podman machine podman-machine-default: stopped
+      podman machine start</pre>
+<p>The TUI shows the same list until the daemon first answers. Press <kbd>c</kbd> to switch to an engine's context, or quit and start dp with <code>-H</code> on a socket that has no context. dp looks again every 15 seconds, so an engine you start shows up. Remote endpoints get no list, since their failure says nothing about this machine.</p>
 
 <p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#daemon-connection">Daemon connection</a>.</p>
 
