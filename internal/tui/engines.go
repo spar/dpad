@@ -41,8 +41,9 @@ func (a *App) applyEngines(msg enginesFoundMsg) {
 
 // unreachable is true until the daemon dp started with first answers. Once
 // it has, a drop shows the last lists and "reconnecting" instead.
+// With several hosts, the host strip says which ones don't answer instead.
 func (a *App) unreachable() bool {
-	return !a.daemon.everConnected && a.daemon.err != nil && docker.IsConnectionFailed(a.daemon.err)
+	return a.hosts == nil && !a.daemon.everConnected && a.daemon.err != nil && docker.IsConnectionFailed(a.daemon.err)
 }
 
 func (a *App) unreachableView() string {

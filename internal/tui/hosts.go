@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -852,6 +853,13 @@ func (m *multiClient) CLIEnvironment() []string {
 		return c.CLIEnvironment()
 	}
 	return nil
+}
+
+func (m *multiClient) Endpoint() string {
+	if c, err := m.focusedClient(); err == nil {
+		return c.Endpoint()
+	}
+	return cmp.Or(m.focused().Endpoint, m.focused().Context)
 }
 
 func (m *multiClient) RemoteHost() string {
