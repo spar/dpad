@@ -135,6 +135,9 @@ Any command or flag dp doesn't handle itself is passed through to docker
 	root.PersistentFlags().StringVarP(&host, "host", "H", "", "daemon socket to connect to, e.g. unix:///run/podman/podman.sock (also $DOCKER_HOST)")
 	root.PersistentFlags().StringVar(&debugLog, "debug-log", "", "append a diagnostic log to this file, for bug reports (also $DPAD_DEBUG_LOG); nothing is sent anywhere")
 	root.AddCommand(newPsCmd(), newImagesCmd(), newStatsCmd(), newLogsCmd(), newThemesCmd(), newGraphCmd())
+	// Cobra adds `completion` only when the root executes, which is too late
+	// for shouldPassthrough: docker would answer with its own script.
+	root.InitDefaultCompletionCmd()
 
 	// Flags we don't implement (e.g. `ps --format`) mean the user wants docker's behavior.
 	root.SetFlagErrorFunc(func(*cobra.Command, error) error { return errPassthrough })
@@ -159,6 +162,11 @@ func shouldPassthrough(root *cobra.Command, args []string) bool {
 			return false
 		}
 		return true
+	}
+	switch args[0] {
+	case cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
+		// The completion scripts call these hidden commands for every Tab.
+		return false
 	}
 	cmd, _, err := root.Find(args)
 	return err != nil || cmd == root

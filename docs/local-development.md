@@ -171,7 +171,11 @@ dp --version
 **Other ways to install:**
 - System-wide (no PATH changes needed): `sudo make install PREFIX=/usr/local`
 - With `go install github.com/spar/dpad@latest` (or `go install .` in a clone): this puts `dpad` in `$(go env GOPATH)/bin`. Add `alias dp=dpad` to your shell rc file.
-- **Shell completion:** for example, `dp completion zsh > "${fpath[1]}/_dp"`. See `dp completion --help`.
+- **Shell completion:** `dp completion <shell>` prints a script for bash, zsh, fish or powershell. Open a new shell after installing it. See `dp completion <shell> --help` for more.
+  - zsh: `dp completion zsh > "${fpath[1]}/_dp"`
+  - bash (needs the bash-completion package): `mkdir -p ~/.local/share/bash-completion/completions && dp completion bash > ~/.local/share/bash-completion/completions/dp`
+  - fish: `dp completion fish > ~/.config/fish/completions/dp.fish`
+  - PowerShell: add `dp completion powershell | Out-String | Invoke-Expression` to your `$PROFILE`
 
 To remove it, run `make uninstall` (use the same `PREFIX` you installed with).
 
