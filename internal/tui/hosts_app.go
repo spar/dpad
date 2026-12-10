@@ -175,7 +175,14 @@ func (a *App) drawHostsBar(focus int, states []hostState) string {
 		case !h.up:
 			dot = render.Error.Render("○")
 			if h.err != nil {
-				problems = append(problems, h.name+": "+oneLine(probeError(h.err)))
+				msg := probeError(h.err)
+				// "ssh tunnel to vps: ssh: connect to host vps…" names the host twice.
+				if rest, ok := strings.CutPrefix(msg, "ssh tunnel to "); ok {
+					if _, cause, found := strings.Cut(rest, ": "); found {
+						msg = cause
+					}
+				}
+				problems = append(problems, h.name+": "+oneLine(msg))
 			}
 		}
 		name := a.hosts.hostCell(h.name)
