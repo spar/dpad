@@ -54,6 +54,17 @@ type Config struct {
 	// AlertProjects limits alerts to these Compose projects. Empty means
 	// every container.
 	AlertProjects []string `yaml:"alertProjects"`
+	// Hosts are the daemons the TUI watches at once when dp is started
+	// without -H, DOCKER_HOST or DOCKER_CONTEXT.
+	Hosts []Host `yaml:"hosts"`
+}
+
+// Host is one daemon in hosts: a saved Docker context or an endpoint such
+// as ssh://me@server, with the name the HOST column shows.
+type Host struct {
+	Name    string `yaml:"name"`
+	Context string `yaml:"context"`
+	Host    string `yaml:"host"`
 }
 
 // ComposeProject holds per-project settings for Compose updates, keyed by
@@ -90,7 +101,7 @@ const (
 var ReservedKeys = []string{
 	"q", "ctrl+c", "tab", "shift+tab", "left", "right", "up", "down", "h", "j", "k", "l",
 	"/", "esc", "?", ":", "ctrl+p", "ctrl+r", "enter", "space", "pgup", "pgdown", "ctrl+u", "ctrl+d", "ctrl+a", "home", "end", "g", "G",
-	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "N", "c", "C", "o", "I", "M", "y", "T", "F", "w", "L",
+	"d", "e", "S", "x", "X", "R", "P", "K", "D", "u", "U", "N", "c", "C", "o", "I", "M", "y", "T", "F", "w", "L", "H",
 	"s", "r", "t", "v", "m", "n", "i", "p", "a",
 	"1", "2", "3", "4", "5", "6", "7", "8", "9",
 }
@@ -186,6 +197,15 @@ func Parse(data []byte) (Config, error) {
 		valid = append(valid, c)
 	}
 	cfg.CustomCommands = valid
+	hosts := cfg.Hosts[:0]
+	for i, h := range cfg.Hosts {
+		if (h.Context == "") == (h.Host == "") {
+			problems = append(problems, fmt.Errorf("hosts entry %d: set one of context or host", i+1))
+			continue
+		}
+		hosts = append(hosts, h)
+	}
+	cfg.Hosts = hosts
 	return cfg, errors.Join(problems...)
 }
 

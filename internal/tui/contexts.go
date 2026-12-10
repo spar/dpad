@@ -67,6 +67,8 @@ func (a *App) openContextPicker() tea.Cmd {
 			name := c.Name
 			if c.Name+" @ "+c.Endpoint == a.daemon.label {
 				name += " (current)"
+			} else if a.hosts != nil && slices.ContainsFunc(a.hosts.hosts, func(h *remoteHost) bool { return h.Context == c.Name }) {
+				name += " (watching)"
 			}
 			status, engine := render.Dim.Render("checking…"), ""
 			if probe, ok := p.probes[c.Name]; ok {
@@ -110,7 +112,10 @@ func (p *contextPicker) Status() string {
 			return fmt.Sprintf("%s is unreachable: %s · you can still switch to it", name, probeError(probe.err))
 		}
 	}
-	return "Choose a Docker context for this session · switching clears resource data"
+	if n := p.markCount(); n > 0 {
+		return fmt.Sprintf("%d marked · enter watches them all at once, with a HOST column and H to pick one", n)
+	}
+	return "Choose a Docker context for this session · space marks several to watch at once · switching clears resource data"
 }
 
 func probeError(err error) string {
@@ -129,7 +134,10 @@ func (p *contextPicker) Footer() string {
 	if p.filtering {
 		return p.search.View() + " " + render.Dim.Render("enter keep filter · esc cancel filter")
 	}
-	return hints("↑↓/j/k", "move", "/", "filter", "enter", "switch context", "esc", "cancel")
+	if p.markCount() > 0 {
+		return hints("↑↓/j/k", "move", "space", "mark", "enter", "watch marked", "esc", "cancel")
+	}
+	return hints("↑↓/j/k", "move", "/", "filter", "space", "mark several", "enter", "switch context", "esc", "cancel")
 }
 
 func (p *contextPicker) Update(msg tea.Msg) tea.Cmd {
@@ -168,9 +176,20 @@ func (p *contextPicker) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 	case "/":
 		p.filtering = true
 		return p.search.Focus()
+	case "space":
+		p.toggleMark()
 	case "enter":
 		if !p.loaded || p.err != nil {
 			return nil
+		}
+		if rows := p.markedRows(); len(rows) > 0 {
+			for _, r := range rows {
+				a.nextContexts = append(a.nextContexts, r.key)
+			}
+			if len(a.nextContexts) == 1 {
+				a.nextContext, a.nextContexts = a.nextContexts[0], nil
+			}
+			return tea.Quit
 		}
 		_, keys := p.visible()
 		if len(keys) > 0 {

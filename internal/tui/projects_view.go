@@ -27,6 +27,7 @@ const (
 // composeProject is a Compose project, or a Podman pod when pod is set.
 type composeProject struct {
 	name               string
+	host               string // in a multi-host session
 	containers         []container.Summary
 	running, unhealthy int
 	pod                *docker.Pod
@@ -34,14 +35,27 @@ type composeProject struct {
 	files, envFiles    []string
 	created            int64    // the oldest container's creation time
 	missing            []string // Compose files gone from this machine
+	// sshHost names the SSH host the daemon runs on, where the Compose
+	// paths are; local is set when the daemon shares this machine's files.
+	sshHost string
+	local   bool
 }
 
 // key identifies the project's header row; a pod may share a project's name.
 func (p composeProject) key() string {
+	name := p.qualified()
 	if p.pod != nil {
-		return "pod:" + p.name
+		return "pod:" + name
 	}
-	return "project:" + p.name
+	return "project:" + name
+}
+
+// qualified is the name with its host in front in a multi-host session.
+func (p composeProject) qualified() string {
+	if p.host != "" {
+		return p.host + "/" + p.name
+	}
+	return p.name
 }
 
 // members counts the containers, leaving out a pod's infra container.
@@ -78,10 +92,12 @@ type ProjectsView struct {
 	home       string
 	updates    *imageUpdates
 	drift      *composeDrift
+	// hosts is set in a multi-host session, which adds a HOST column.
+	hosts *multiClient
 }
 
 type projectContainerSnapshot struct {
-	id, name, project, service, image, status string
+	id, name, project, service, image, status, host string
 	// pod is set for a pod's container, so a change to the pod redraws it.
 	pod    *docker.Pod
 	state  container.ContainerState
@@ -96,7 +112,7 @@ func NewProjectsView() *ProjectsView {
 		sortCol: map[sortx.Key]int{sortx.Name: 0, sortx.Status: 2},
 		key:     sortx.Name,
 		match: func(p composeProject, filter string) bool {
-			if matches(filter, p.name) {
+			if matches(filter, p.name, p.host) {
 				return true
 			}
 			for _, c := range p.containers {
@@ -126,7 +142,28 @@ func NewProjectsView() *ProjectsView {
 	return v
 }
 
+// showHosts adds the HOST column of a multi-host session.
+func (v *ProjectsView) showHosts(m *multiClient) {
+	v.hosts = m
+	v.columns = v.hosts.withHostColumn(v.columns, 1)
+	v.sortCol = shiftSortCols(v.sortCol, 1)
+}
+
 func (v *ProjectsView) projectRows(p composeProject) []row {
+	rows := v.groupRows(p)
+	if v.hosts != nil {
+		for i := range rows {
+			host := ""
+			if i == 0 {
+				host = v.hosts.hostCell(p.host)
+			}
+			rows[i].cells = slices.Insert(rows[i].cells, 1, host)
+		}
+	}
+	return rows
+}
+
+func (v *ProjectsView) groupRows(p composeProject) []row {
 	marker := "▾ "
 	if v.collapsed[p.key()] {
 		marker = "▸ "
@@ -244,7 +281,7 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 			if c.Health != nil {
 				health = c.Health.Status
 			}
-			snapshot = append(snapshot, projectContainerSnapshot{c.ID, docker.ContainerName(c.Names), project, c.Labels[composeServiceLabel], c.Image, c.Status, pod, c.State, health})
+			snapshot = append(snapshot, projectContainerSnapshot{c.ID, docker.ContainerName(c.Names), project, c.Labels[composeServiceLabel], c.Image, c.Status, hostName(c), pod, c.State, health})
 		}
 		if v.loaded && slices.EqualFunc(snapshot, v.snapshot, sameProjectContainer) {
 			v.err = nil
@@ -259,15 +296,17 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 			}
 			name := c.Labels[composeProjectLabel]
 			p := projects[key]
+			sshHost, local := v.where(hostName(c))
 			if pod := podOf[c.ID]; pod != nil && p == nil {
-				p = &composeProject{name: pod.Name, pod: pod, created: pod.Created.Unix()}
+				p = &composeProject{name: pod.Name, host: hostName(c), pod: pod, created: pod.Created.Unix(), sshHost: sshHost, local: local}
 				projects[key] = p
 			}
 			if p == nil {
-				p = &composeProject{name: name, dir: c.Labels[docker.ComposeWorkingDirLabel], created: c.Created,
-					files: splitLabel(c.Labels[docker.ComposeConfigLabel]), envFiles: splitLabel(c.Labels[composeProjectLabel+".environment_file"])}
+				p = &composeProject{name: name, host: hostName(c), dir: c.Labels[docker.ComposeWorkingDirLabel], created: c.Created,
+					files: splitLabel(c.Labels[docker.ComposeConfigLabel]), envFiles: splitLabel(c.Labels[composeProjectLabel+".environment_file"]),
+					sshHost: sshHost, local: local}
 				for _, f := range p.files {
-					if v.localFiles {
+					if local {
 						if _, err := os.Stat(f); err != nil {
 							p.missing = append(p.missing, f)
 						}
@@ -347,12 +386,25 @@ func podsByContainer(items []container.Summary, pods []docker.Pod) map[string]*d
 // "" for one in neither.
 func groupKey(c container.Summary, podOf map[string]*docker.Pod) string {
 	if name := c.Labels[composeProjectLabel]; name != "" {
-		return "project:" + name
+		return "project:" + hostQualified(c, name)
 	}
 	if pod := podOf[c.ID]; pod != nil {
-		return "pod:" + pod.Name
+		return "pod:" + hostQualified(c, pod.Name)
 	}
 	return ""
+}
+
+// where says where a host's Compose files are: on an SSH host, or on this
+// machine when local is set.
+func (v *ProjectsView) where(host string) (sshHost string, local bool) {
+	if v.hosts == nil || host == "" {
+		return v.sshHost, v.localFiles
+	}
+	h := v.hosts.byName(host)
+	if h == nil || h.client() == nil {
+		return "", false
+	}
+	return daemonHost(h.client().CLIEnvironment())
 }
 
 func (v *ProjectsView) selectedProject() *composeProject {
@@ -410,7 +462,7 @@ func (v *ProjectsView) View() string {
 }
 
 func (v *ProjectsView) infoStrip(p composeProject) string {
-	title := render.Header.Render(" " + p.name + " ")
+	title := render.Header.Render(" " + p.qualified() + " ")
 	rule := render.Dim.Render("──") + title + render.Dim.Render(strings.Repeat("─", max(v.width-2-lipgloss.Width(title), 0)))
 	label := func(s string) string { return render.Bold.Render(fmt.Sprintf(" %-5s ", s)) }
 	if p.pod != nil {
@@ -425,7 +477,7 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 
 	file := label("file") + render.Dim.Render("unknown: the containers have no Compose file labels")
 	for i, f := range p.files {
-		name, style := v.showPath(f), render.Dim
+		name, style := v.showPath(p, f), render.Dim
 		if i == 0 {
 			file, style = label("file"), lipgloss.NewStyle()
 		} else {
@@ -441,7 +493,7 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 		file += render.Warn.Render("  ✗ not found")
 	}
 	drifted := v.drift.services(p.containers)
-	if len(drifted) > 0 && v.sshHost != "" {
+	if len(drifted) > 0 && p.sshHost != "" {
 		file += render.Warn.Render("  ≠ file changed: " + strings.Join(drifted, ", "))
 	}
 
@@ -456,11 +508,11 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 	if p.created > 0 {
 		facts = append(facts, "created "+render.Ago(p.created))
 	}
-	where := label("dir") + v.showPath(p.dir)
-	if v.sshHost != "" {
-		where = label("host") + render.Accent.Render(v.sshHost) + render.Dim.Render(" (paths are on this host)")
+	where := label("dir") + v.showPath(p, p.dir)
+	if p.sshHost != "" {
+		where = label("host") + render.Accent.Render(p.sshHost) + render.Dim.Render(" (paths are on this host)")
 	}
-	if len(drifted) > 0 && v.sshHost == "" {
+	if len(drifted) > 0 && p.sshHost == "" {
 		// The directory is usually the file's, so the line can say this instead.
 		where = label("drift") + render.Warn.Render("≠ "+strings.Join(drifted, ", ")) + render.Dim.Render(" changed in the file; u recreates")
 	}
@@ -475,8 +527,8 @@ func (v *ProjectsView) infoStrip(p composeProject) string {
 }
 
 // showPath shortens the home folder to ~ for paths on this machine.
-func (v *ProjectsView) showPath(p string) string {
-	if v.localFiles && v.home != "" && (p == v.home || strings.HasPrefix(p, v.home+string(filepath.Separator))) {
+func (v *ProjectsView) showPath(project composeProject, p string) string {
+	if project.local && v.home != "" && (p == v.home || strings.HasPrefix(p, v.home+string(filepath.Separator))) {
 		return "~" + strings.TrimPrefix(p, v.home)
 	}
 	return p

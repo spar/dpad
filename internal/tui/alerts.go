@@ -76,6 +76,7 @@ func (al *alerts) observe(e docker.ContainerEvent) (alert, bool) {
 	if name == "" {
 		name = render.ShortID(e.ID)
 	}
+	name = qualifiedName(e.Host, name)
 	var kind, msg string
 	switch {
 	case e.Action == "destroy":

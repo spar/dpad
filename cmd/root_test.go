@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/spar/dpad/internal/config"
 )
 
 func TestDockerArgs(t *testing.T) {
@@ -223,5 +225,30 @@ func TestRunFallsBackToPodman(t *testing.T) {
 	b, _ := os.ReadFile(out)
 	if got := strings.TrimSpace(string(b)); got != "unix:///run/podman/podman.sock network ls" {
 		t.Errorf("ran %q", got)
+	}
+}
+
+func TestTUIHosts(t *testing.T) {
+	t.Setenv("DOCKER_HOST", "")
+	t.Setenv("DOCKER_CONTEXT", "")
+	saved, savedCfg := hosts, cfg
+	t.Cleanup(func() { hosts, cfg = saved, savedCfg })
+	cfg.Hosts = []config.Host{{Name: "vps", Host: "ssh://root@vps"}}
+
+	hosts = []string{"unix:///var/run/docker.sock", "ssh://me@nas"}
+	if got := tuiHosts(); len(got) != 2 || got[0].Name != "local" || got[1].Name != "nas" {
+		t.Errorf("two -H: %+v", got)
+	}
+	hosts = []string{"ssh://me@nas"}
+	if got := tuiHosts(); got != nil {
+		t.Errorf("one -H watches one host, got %+v", got)
+	}
+	hosts = nil
+	if got := tuiHosts(); len(got) != 1 || got[0].Name != "vps" {
+		t.Errorf("hosts: setting: %+v", got)
+	}
+	t.Setenv("DOCKER_CONTEXT", "colima")
+	if got := tuiHosts(); got != nil {
+		t.Errorf("DOCKER_CONTEXT names one daemon, got %+v", got)
 	}
 }

@@ -277,7 +277,7 @@ func (v *DetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		return a.openFiles(v.id, v.name)
 	case key == "w":
 		if v.info != nil && v.info.NetworkSettings != nil {
-			return a.openPort(v.name, docker.InspectPorts(v.info.NetworkSettings.Ports))
+			return a.openPort(v.id, v.name, docker.InspectPorts(v.info.NetworkSettings.Ports))
 		}
 		return nil
 	case key == "y":

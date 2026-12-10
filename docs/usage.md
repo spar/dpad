@@ -19,7 +19,7 @@ overview, installation and screenshots, see the [README](../README.md).
 - [Narrow terminals](#narrow-terminals)
 - [Responsiveness](#responsiveness)
 - [Colors](#colors): themes, `NO_COLOR`
-- [Daemon connection](#daemon-connection): contexts, remote daemons over SSH, connection status, switching contexts
+- [Daemon connection](#daemon-connection): contexts, remote daemons over SSH, connection status, switching contexts, several hosts at once
 - [Debug log](#debug-log): an opt-in local log for bug reports
 
 
@@ -63,7 +63,8 @@ overview, installation and screenshots, see the [README](../README.md).
 | `N` | [check registries for newer images](#newer-images) now, without pulling |
 | `X` | preview a prune of stopped containers or unused images, volumes, networks or build cache, or a `docker system prune -a` (asks y) |
 | `ctrl+r` | refresh |
-| `c` (list tabs) | choose a Docker context for this session |
+| `c` (list tabs) | choose a Docker context for this session; `space` marks several to [watch at once](#several-hosts-at-once) |
+| `H` | with [several hosts](#several-hosts-at-once): show all of them, then each one by itself |
 | `C` | choose a color theme; the screen previews each one (`enter` keeps it and saves it to `config.yaml`, `esc` cancels) |
 | `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config, update check or icon mode |
 | `t` (Containers) | show or hide the [host panel](#host-panel-and-system-screen) |
@@ -1023,6 +1024,10 @@ customCommands:
 # logsDir: ~/dp-logs  # where ctrl+s in logs saves; see "Logs"
 # alerts: notify  # on, notify or off; see "Alerts"
 # alertProjects: [bookshop, monitoring]  # only these projects alert; see "Alerts"
+# hosts:          # watch several daemons at once; see "Several hosts at once"
+#   - context: colima
+#   - name: nas
+#     host: ssh://me@nas
 ```
 
 | Field | Meaning |
@@ -1206,6 +1211,54 @@ opening the picker. SSH authentication prompts appear between dashboard sessions
 If opening the selected context fails, the previous daemon reopens with fresh
 views and an error message. An unreachable daemon shows the existing disconnected
 state and retry behavior after selection.
+
+### Several hosts at once
+
+The TUI can watch several daemons in one list, such as a laptop, a home server
+and a VPS. Start it one of three ways:
+
+```sh
+dp -H unix:///var/run/docker.sock -H ssh://me@nas -H ssh://root@vps
+```
+
+- `-H` more than once. Each host is named after its host name (`nas`, `vps`), or
+  `local` for a socket on this machine.
+- `hosts:` in `config.yaml`, used when `dp` starts without `-H`, `DOCKER_HOST`
+  or `DOCKER_CONTEXT`. Each entry is a saved `context:` or an endpoint in
+  `host:`, with an optional `name:` for the HOST column:
+
+  ```yaml
+  hosts:
+    - context: colima
+    - name: nas
+      host: ssh://me@nas
+    - name: vps
+      host: ssh://root@203.0.113.7
+  ```
+
+- In the context picker (`c`), `space` marks contexts and `enter` watches the
+  marked ones. Contexts being watched say so in the list.
+
+Containers, Stats, Projects and Events merge every host's containers and add a
+HOST column. Stopping, logs, a shell, files, ports and Compose edits, updates
+and `down` go to the daemon the container or project runs on. Two hosts' projects
+of the same name stay apart, and `/` filters match host names too.
+
+`H` shows all hosts, then each host by itself, then all again. Images, Volumes,
+Networks, the System screen (`I`), the Map (`M`) and prune (`X`) show one host:
+the one `H` picked, or the first one connected while `H` shows all. The status
+line names it. The host panel on Containers appears once `H` picks a host.
+`U` (update all projects) also needs a host picked with `H`.
+
+The line under the tabs lists every host: `●` connected, `○` connecting or
+down, with the reason for each one that is down. Every host has its own
+connection, stats streams and event subscription. A host that stops answering
+drops out of the lists and the others carry on; its containers come back when
+it answers again. Each host is checked every two seconds, like a single daemon.
+
+SSH hosts connect without prompts (`BatchMode=yes`), so they need your SSH
+agent or a key without a passphrase, as in the context picker. `dp ps`, `dp
+stats` and the other CLI commands use the last `-H`.
 
 ## Debug log
 

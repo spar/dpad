@@ -24,11 +24,12 @@ type systemState struct {
 	infoErr error
 	infoGen uint64
 
-	watching bool
-	hostErr  error // why host usage isn't shown; ErrNoHostStats is final
-	hostGen  uint64
-	samples  [2]docker.HostSample // previous and latest
-	count    int
+	watching   bool
+	hostCancel context.CancelFunc // stops the watch; H picking another host does
+	hostErr    error              // why host usage isn't shown; ErrNoHostStats is final
+	hostGen    uint64
+	samples    [2]docker.HostSample // previous and latest
+	count      int
 
 	hidden bool // the hostPanel: off setting
 }
@@ -160,8 +161,10 @@ func (a *App) watchHost() tea.Cmd {
 	s.watching = true
 	s.hostGen++
 	gen, name, root := s.hostGen, s.info.Info.Name, s.info.Info.DockerRootDir
+	ctx, cancel := context.WithCancel(a.ctx)
+	s.hostCancel = cancel
 	return func() tea.Msg {
-		ch, err := a.client.WatchHost(a.ctx, name, root)
+		ch, err := a.client.WatchHost(ctx, name, root)
 		return hostStartedMsg{gen: gen, ch: ch, err: err}
 	}
 }
@@ -214,7 +217,7 @@ func (v *ContainersView) usageTotals() containersTotal {
 	}
 	u.ok = true
 	for id, s := range v.usage.data {
-		if v.usage.health[id].err == nil {
+		if v.usage.health[id].err == nil && v.usage.hostShown(id) {
 			u.cpu += s.CPUPercent
 			u.mem += s.MemNoCache
 			r := v.usage.rates[id]
@@ -245,6 +248,10 @@ const (
 // before /info has arrived.
 func (a *App) panelWanted() bool {
 	if a.system.hidden || a.width < panelWidth || a.height < 20 || a.help || a.screen() != nil || !a.daemon.connected {
+		return false
+	}
+	// With several hosts the panel shows the one H picked, not all of them.
+	if a.hosts != nil && a.hosts.focusIndex() < 0 {
 		return false
 	}
 	_, ok := a.tabs[a.active].(*ContainersView)

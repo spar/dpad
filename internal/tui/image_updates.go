@@ -96,11 +96,23 @@ func (a *App) checkImageUpdates(cs []container.Summary, manual bool) tea.Cmd {
 		return nil
 	}
 	u.running = true
-	ctx, client := a.ctx, a.client
+	ctx := a.ctx
+	clients := make(map[string]dockerClient, len(cs))
+	for _, c := range cs {
+		// The daemon running the container asks the registry: it has the
+		// image, and its login.
+		if client, err := a.clientFor(c.ID); err == nil {
+			clients[c.ID] = client
+		}
+	}
 	return func() tea.Msg {
 		refs := map[string]string{}
-		keys := map[imageKey]bool{}
+		keys := map[imageKey]dockerClient{}
 		for _, c := range cs {
+			client := clients[c.ID]
+			if client == nil {
+				continue
+			}
 			ref := c.Image
 			if strings.HasPrefix(ref, "sha256:") || ref == c.ImageID {
 				// The tag has moved on (a newer image was pulled), so the
@@ -110,7 +122,9 @@ func (a *App) checkImageUpdates(cs []container.Summary, manual bool) tea.Cmd {
 				}
 				refs[c.ID] = ref
 			}
-			keys[imageKey{ref, c.ImageID}] = true
+			if keys[imageKey{ref, c.ImageID}] == nil {
+				keys[imageKey{ref, c.ImageID}] = client
+			}
 		}
 		results := make(map[imageKey]docker.ImageUpdate, len(keys))
 		var mu sync.Mutex
@@ -119,7 +133,7 @@ func (a *App) checkImageUpdates(cs []container.Summary, manual bool) tea.Cmd {
 		for range min(imageUpdateWorkers, len(keys)) {
 			wg.Go(func() {
 				for k := range work {
-					r := client.CheckImageUpdate(ctx, k.ref, k.id)
+					r := keys[k].CheckImageUpdate(ctx, k.ref, k.id)
 					mu.Lock()
 					results[k] = r
 					mu.Unlock()

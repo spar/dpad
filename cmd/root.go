@@ -51,9 +51,10 @@ var (
 	// debugLog names the opt-in diagnostic log file; logFile is it, open.
 	debugLog string
 	logFile  io.Closer
-	// host is docker's -H/--host; it becomes DOCKER_HOST so passthrough
-	// commands and Compose reach the same daemon.
-	host string
+	// hosts holds each docker -H/--host; the last becomes DOCKER_HOST so
+	// passthrough commands and Compose reach the same daemon. The TUI
+	// watches all of them when there are several.
+	hosts []string
 )
 
 var (
@@ -109,7 +110,9 @@ Any command or flag dp doesn't handle itself is passed through to docker
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
-			setHost(host)
+			if len(hosts) > 0 {
+				setHost(hosts[len(hosts)-1])
+			}
 			render.SetupColor(noColor)
 			openDebugLog(cmd)
 			cfg, cfgErr = config.Load()
@@ -125,6 +128,15 @@ Any command or flag dp doesn't handle itself is passed through to docker
 			}
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if specs := tuiHosts(); len(specs) > 0 {
+				ctx := cmd.Context()
+				if ctx == nil {
+					ctx = context.Background()
+				}
+				ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+				defer stop()
+				return tui.RunHosts(ctx, specs, cfg, cfgErr, themeErr)
+			}
 			return withClient(cmd.Context(), func(ctx context.Context, c *docker.Client) error {
 				return tui.Run(ctx, c, cfg, cfgErr, themeErr)
 			})
@@ -132,7 +144,7 @@ Any command or flag dp doesn't handle itself is passed through to docker
 	}
 	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "disable colored output (also honors NO_COLOR)")
 	root.PersistentFlags().StringVar(&themeName, "theme", "", "color theme, by name or path to a .yaml file (also $DPAD_THEME; dp themes lists them)")
-	root.PersistentFlags().StringVarP(&host, "host", "H", "", "daemon socket to connect to, e.g. unix:///run/podman/podman.sock (also $DOCKER_HOST)")
+	root.PersistentFlags().StringArrayVarP(&hosts, "host", "H", nil, "daemon socket to connect to, e.g. unix:///run/podman/podman.sock (also $DOCKER_HOST); repeat it to watch several hosts in the TUI")
 	root.PersistentFlags().StringVar(&debugLog, "debug-log", "", "append a diagnostic log to this file, for bug reports (also $DPAD_DEBUG_LOG); nothing is sent anywhere")
 	root.AddCommand(newPsCmd(), newImagesCmd(), newStatsCmd(), newLogsCmd(), newThemesCmd(), newGraphCmd())
 	// Cobra adds `completion` only when the root executes, which is too late
@@ -228,6 +240,19 @@ func hostArg(args []string, anywhere bool) string {
 		i += max(n, 1)
 	}
 	return value
+}
+
+// tuiHosts are the daemons the TUI watches at once: every -H when there are
+// several, else the hosts: setting unless -H, DOCKER_HOST or DOCKER_CONTEXT
+// names one daemon.
+func tuiHosts() []tui.HostSpec {
+	if len(hosts) > 1 {
+		return tui.HostsFromEndpoints(hosts)
+	}
+	if len(hosts) == 0 && os.Getenv("DOCKER_HOST") == "" && os.Getenv("DOCKER_CONTEXT") == "" {
+		return tui.HostsFromConfig(cfg.Hosts)
+	}
+	return nil
 }
 
 func setHost(value string) {

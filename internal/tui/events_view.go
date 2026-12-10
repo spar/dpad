@@ -41,6 +41,10 @@ type EventsView struct {
 	interrupted bool
 	streamErr   error
 	started     bool
+	// hosts is set in a multi-host session, which adds a HOST column;
+	// hostFilter is the host H shows, or empty for all.
+	hosts      *multiClient
+	hostFilter string
 }
 
 func NewEventsView(ctx context.Context, c dockerClient) *EventsView {
@@ -53,7 +57,7 @@ func NewEventsView(ctx context.Context, c dockerClient) *EventsView {
 			if r.notice != "" {
 				gap = "stream gap"
 			}
-			return matches(f, e.ID, e.Name, e.Project, e.Service, e.Action, e.Image, e.ExitCode, e.Signal, r.notice, gap)
+			return matches(f, e.ID, e.Name, e.Project, e.Service, e.Action, e.Image, e.ExitCode, e.Signal, r.notice, gap, e.Host)
 		},
 		sort: func(items []eventRow, _ sortx.Key, reverse bool) {
 			if reverse {
@@ -96,6 +100,9 @@ func NewEventsView(ctx context.Context, c dockerClient) *EventsView {
 			if v.width < 110 {
 				cells = []string{e.At.Local().Format("15:04:05.000"), name, action, detail}
 			}
+			if v.hosts != nil {
+				cells = slices.Insert(cells, 1, v.hosts.hostCell(e.Host))
+			}
 			return []row{{key: strconv.FormatUint(r.seq, 10), id: e.ID, name: name, cells: cells}}
 		},
 		empty: "waiting for container events… (recording from this session)", loading: "subscribing to container events…",
@@ -119,6 +126,9 @@ func (v *EventsView) SetSize(width, height int) {
 		v.columns = []render.Column{{Header: "TIME", Max: 12}, {Header: "CONTAINER", Max: 20}, {Header: "EVENT", Max: 26}, {Header: "DETAILS", Max: 64}}
 	} else {
 		v.columns = []render.Column{{Header: "TIME", Max: 23}, {Header: "CONTAINER", Max: 28}, {Header: "PROJECT / SERVICE", Max: 32}, {Header: "EVENT", Max: 30}, {Header: "DETAILS", Max: 64}}
+	}
+	if v.hosts != nil {
+		v.columns = v.hosts.withHostColumn(v.columns, 1)
 	}
 	v.rowCache = nil
 }
@@ -201,7 +211,7 @@ func (v *EventsView) Update(msg tea.Msg) tea.Cmd {
 			if u.Err != nil {
 				v.streamErr = u.Err
 				if !v.interrupted {
-					v.append(eventRow{event: docker.ContainerEvent{At: time.Now()}, notice: "subscription interrupted; events may be missing"})
+					v.append(eventRow{event: docker.ContainerEvent{At: time.Now(), Host: u.Event.Host}, notice: "subscription interrupted; events may be missing"})
 					v.interrupted = true
 					changed = true
 				}
@@ -215,16 +225,28 @@ func (v *EventsView) Update(msg tea.Msg) tea.Cmd {
 			}
 		}
 		if changed {
-			items := v.items[:0]
-			for i := range v.count {
-				items = append(items, v.ring[(v.next-1-i+eventCapacity)%eventCapacity])
-			}
-			v.setItems(items, nil)
+			v.rebuild()
 		}
 		return waitEvents(v.ctx, v.ch)
 	}
 	return nil
 }
+func (v *EventsView) rebuild() {
+	items := v.items[:0]
+	for i := range v.count {
+		r := v.ring[(v.next-1-i+eventCapacity)%eventCapacity]
+		if v.hostFilter == "" || r.event.Host == v.hostFilter {
+			items = append(items, r)
+		}
+	}
+	v.setItems(items, nil)
+}
+
+func (v *EventsView) setHostFilter(host string) {
+	v.hostFilter = host
+	v.rebuild()
+}
+
 func (v *EventsView) HandleKey(key string) tea.Cmd {
 	if key == "g" {
 		v.cur.key = ""

@@ -59,8 +59,14 @@ func (a *App) updateShell(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		p.input.SetValue(executable)
 		p.launching = true
+		c, err := a.clientFor(p.id)
+		if err != nil {
+			a.shell = nil
+			a.hostFlash(err)
+			return nil
+		}
 		return func() tea.Msg {
-			process, err := prepareShell(a.ctx, a.client, p.id, executable)
+			process, err := prepareShell(a.ctx, c, p.id, executable)
 			return shellReadyMsg{prompt: p, process: process, err: err}
 		}
 	}

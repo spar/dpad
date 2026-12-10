@@ -22,6 +22,7 @@ type daemonConnection struct {
 	err                                error
 	generation                         uint64
 	delay                              time.Duration
+	hostsUp                            uint64 // multiClient.upGen at the last probe
 }
 type daemonProbeMsg struct {
 	generation uint64
@@ -61,6 +62,12 @@ func (a *App) applyDaemonProbe(msg daemonProbeMsg) tea.Cmd {
 	}
 	a.daemon.inFlight = false
 	recovered := !a.daemon.connected
+	if a.hosts != nil {
+		// Another host coming up reloads the lists too.
+		if gen := a.hosts.upGen.Load(); gen != a.daemon.hostsUp {
+			a.daemon.hostsUp, recovered = gen, true
+		}
+	}
 	switch {
 	case msg.err != nil && (a.daemon.connected || a.daemon.err == nil):
 		debuglog.Warn("daemon unreachable", "endpoint", a.daemon.label, "err", msg.err)
@@ -104,6 +111,9 @@ func (a *App) applyDaemonProbe(msg daemonProbeMsg) tea.Cmd {
 }
 
 func (a *App) connectionBar() string {
+	if a.hosts != nil {
+		return a.hostsBar()
+	}
 	label := a.daemon.label
 	if label == "" {
 		label = "docker"

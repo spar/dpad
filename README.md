@@ -311,7 +311,10 @@ browser. Click a domain, proxy, container or network to trace its paths.
 The **Images**, **Volumes** and **Networks** tabs show which containers, running
 or stopped, use each image, volume or network. Press `c` to switch to another
 Docker context for the current session; the picker shows which contexts are
-reachable and whether each runs Docker or Podman.
+reachable and whether each runs Docker or Podman. To watch several hosts in one
+list, pass `-H` once per host, list them under `hosts:` in `config.yaml`, or
+mark contexts with `space` in the picker; a HOST column appears and `H` shows
+one host at a time. See [Several hosts at once](docs/usage.md#several-hosts-at-once).
 
 ### A better `docker` for everyday commands
 

@@ -72,8 +72,13 @@ func (a *App) openProjectAction(verb string) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if p := v.selectedProject(); p != nil {
+		c, err := a.projectClient(p)
+		if err != nil {
+			a.hostFlash(err)
+			return nil, true
+		}
 		var cmd tea.Cmd
-		a.projectAction, cmd = newProjectAction(a.ctx, a.client, *p, verb, a.width, a.bodyHeight())
+		a.projectAction, cmd = newProjectAction(a.ctx, c, *p, verb, a.width, a.bodyHeight())
 		return cmd, true
 	}
 	return nil, false
