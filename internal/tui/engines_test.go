@@ -15,7 +15,7 @@ import (
 // listens on the socket.
 func noDaemon(t *testing.T) error {
 	t.Helper()
-	api, err := client.New(client.WithHost("unix://" + t.TempDir() + "/none.sock"))
+	api, err := client.New(client.WithHost("unix:///nonexistent-dpad/none.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
