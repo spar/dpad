@@ -60,6 +60,10 @@ func TestShouldPassthrough(t *testing.T) {
 		"-H tcp://h:2375":            false,
 		"--host=tcp://h:2375 ps":     false,
 		"-H tcp://h:2375 network ls": true,
+		"completion zsh":             false,
+		"--no-color completion bash": false,
+		"__complete ps --s":          false,
+		"__completeNoDesc logs ":     false,
 	} {
 		if got := shouldPassthrough(root, strings.Fields(args)); got != want {
 			t.Errorf("shouldPassthrough(%q) = %v, want %v", args, got, want)
@@ -107,6 +111,49 @@ func TestRunPassesThrough(t *testing.T) {
 			t.Errorf("run(%q) ran docker %q, want %q", args, got(), want)
 		}
 	}
+}
+
+func TestRunCompletionIsDps(t *testing.T) {
+	got := fakeDocker(t)
+	// Each script registers itself for dp, which docker's would not.
+	for shell, want := range map[string]string{
+		"bash":       "-F __start_dp dp",
+		"zsh":        "compdef _dp dp",
+		"fish":       "complete -c dp",
+		"powershell": "-CommandName 'dp'",
+	} {
+		out := captureStdout(t, func() {
+			if code := run([]string{"completion", shell}); code != 0 {
+				t.Errorf("completion %s: exit code %d", shell, code)
+			}
+		})
+		if !strings.Contains(out, want) {
+			t.Errorf("completion %s script lacks %q", shell, want)
+		}
+	}
+	out := captureStdout(t, func() { run([]string{"__complete", "ps", "--s"}) })
+	if !strings.Contains(out, "--sort") {
+		t.Errorf("__complete ps --s = %q, want --sort", out)
+	}
+	if got() != "" {
+		t.Errorf("ran docker %q", got())
+	}
+}
+
+// captureStdout returns what fn writes to os.Stdout.
+func captureStdout(t *testing.T, fn func()) string {
+	t.Helper()
+	f, err := os.CreateTemp(t.TempDir(), "stdout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	stdout := os.Stdout
+	os.Stdout = f
+	defer func() { os.Stdout = stdout }()
+	fn()
+	b, _ := os.ReadFile(f.Name())
+	return string(b)
 }
 
 func TestHostArg(t *testing.T) {
