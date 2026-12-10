@@ -74,6 +74,7 @@ type fakeClient struct {
 }
 
 func (f *fakeClient) ConnectionLabel() string    { return "test-daemon" }
+func (f *fakeClient) Endpoint() string           { return "unix:///test.sock" }
 func (f *fakeClient) CLIEnvironment() []string   { return f.cliEnv }
 func (f *fakeClient) Close() error               { f.closed++; return nil }
 func (f *fakeClient) Ping(context.Context) error { return f.pingErr }

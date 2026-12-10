@@ -90,6 +90,9 @@ func run(args []string) int {
 		return passthrough.Run(dockerArgs(args, true))
 	case !errors.Is(err, errSilent):
 		fmt.Fprintln(os.Stderr, "dp:", err)
+		if u, ok := errors.AsType[*unreachableError](err); ok {
+			writeEngineHints(os.Stderr, u.found, hintOS)
+		}
 	}
 	return 1
 }
@@ -288,7 +291,7 @@ func withClient(ctx context.Context, fn func(context.Context, *docker.Client) er
 		return err
 	}
 	defer c.Close()
-	return fn(ctx, c)
+	return withEngineHints(ctx, fn(ctx, c), c.Endpoint())
 }
 
 func addSortFlags(cmd *cobra.Command, key *string, reverse *bool, def sortx.Key, keys []sortx.Key) {
