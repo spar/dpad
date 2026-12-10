@@ -3,7 +3,7 @@ title: dpad config file and custom commands
 heading: Config file and custom commands
 nav: Config and custom commands
 description: Bind your own commands to keys in dpad's config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.
-updated: 2026-12-09
+updated: 2026-12-10
 order: 11
 related: /docs/themes/, /docs/edit-compose-file/, /docs/keys/
 -->
@@ -31,7 +31,11 @@ updateCheck: off   <span class="c"># only N checks registries for newer images</
 logsDir: ~/dp-logs <span class="c"># where ctrl+s in the log viewer saves; default is the current directory</span>
 alerts: notify     <span class="c"># on (default: bell and status line), notify (also a desktop notification) or off</span>
 alertProjects: [bookshop, monitoring] <span class="c"># only these Compose projects alert; default is every container</span>
-mouse: false       <span class="c"># leave the mouse to the terminal</span></pre>
+mouse: false       <span class="c"># leave the mouse to the terminal</span>
+hosts:             <span class="c"># watch several daemons at once; see Docker contexts</span>
+  - context: colima
+  - name: nas
+    host: ssh://me@nas</pre>
 <p>You rarely need to type these. The theme picker (<kbd>C</kbd>) and the settings screen (<kbd>o</kbd>) write <code>theme</code>, <code>editor</code>, <code>cpuGraph</code>, <code>hostPanel</code>, <code>proxyConfig</code>, <code>updateCheck</code>, <code>alerts</code>, <code>alertProjects</code> and <code>icons</code> for you, changing only that line and leaving the rest of the file as you wrote it.</p>
 <p><code>icons</code> puts a <a href="https://www.nerdfonts.com/">Nerd Font</a> logo for the image before each container name, such as the PostgreSQL elephant. <code>auto</code> turns them on in terminals that ship the symbols themselves (Ghostty, WezTerm and kitty 0.36 or later); choose <code>nerd</code> if your terminal font is a Nerd Font.</p>
 

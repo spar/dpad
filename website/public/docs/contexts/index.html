@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-09",
+    "dateModified": "2026-12-10",
     "description": "dpad follows DOCKER_HOST, DOCKER_CONTEXT and your current Docker context, so it works with Docker Desktop, colima and remote servers, and switches in the UI.",
     "headline": "Docker contexts",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Docker contexts</nav>
   <h1>Docker contexts</h1>
-  <p class="updated">Updated 9 December 2026</p>
+  <p class="updated">Updated 10 December 2026</p>
 <p class="lead">dp talks to the same daemon as <code>docker</code>. If <code>docker ps</code> shows your containers, <code>dp</code> does too, whether they run in Docker Desktop, colima, another local runtime or on a server.</p>
 
 <h2>Which daemon dp uses</h2>
@@ -164,6 +164,22 @@
   <li>dp keeps the tab you are on. Filters, selections, stats history and the event timeline start fresh, because they belong to the old daemon.</li>
   <li>If the new context can't be opened, dp goes back to the previous one and shows the error.</li>
   <li>Finish pending actions and close details or logs before switching.</li>
+</ul>
+
+<h2>Watch several hosts at once</h2>
+<p>dp can show a laptop, a home server and a VPS in one list. Pass <code>-H</code> once per host:</p>
+<pre><span class="p">$</span> dp -H unix:///var/run/docker.sock -H ssh://me@nas -H ssh://root@vps</pre>
+<p>Or list them in <a href="/docs/config/">config.yaml</a>, each a saved context or an endpoint with an optional name. dp uses this list when it starts without <code>-H</code>, <code>DOCKER_HOST</code> or <code>DOCKER_CONTEXT</code>:</p>
+<pre>hosts:
+  - context: colima
+  - name: nas
+    host: ssh://me@nas</pre>
+<p>In the context picker, <kbd>space</kbd> marks several contexts and <kbd>enter</kbd> watches the marked ones.</p>
+<ul>
+  <li>Containers, Stats, Projects and Events list every host's containers with a HOST column. Actions, logs, shells, files and Compose go to the daemon the container runs on.</li>
+  <li><kbd>H</kbd> shows all hosts, then each one by itself. Images, Volumes, Networks, System, Map and prune show the host <kbd>H</kbd> picked, or the first one connected.</li>
+  <li>The line under the tabs shows each host as connected or down. A host that drops leaves the lists and the others keep updating; it comes back when it answers.</li>
+  <li>SSH hosts connect without prompts, so they need your SSH agent or a key without a passphrase.</li>
 </ul>
 
 <h2>One-off commands against another context</h2>
