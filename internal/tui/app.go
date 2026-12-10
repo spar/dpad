@@ -97,6 +97,7 @@ type App struct {
 	flashGen        int
 	helpTop         int // first help row shown when the help is taller than the body
 	daemon          daemonConnection
+	engines         engineSearch
 	mouse           bool
 	click           lastClick
 	commands        []config.CustomCommand
@@ -289,6 +290,9 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return nil
 	case daemonProbeMsg:
 		return a.applyDaemonProbe(msg)
+	case enginesFoundMsg:
+		a.applyEngines(msg)
+		return nil
 	case systemInfoMsg, systemInfoTickMsg, hostStartedMsg, hostUpdateMsg, hostRetryMsg:
 		return a.updateSystem(msg)
 	case daemonProbeTickMsg:
@@ -644,6 +648,8 @@ func (a *App) render() string {
 		body = a.helpView()
 	case s != nil:
 		body, status = s.View(), s.Status()
+	case a.unreachable():
+		body, status = a.unreachableView(), a.tabs[a.active].Status()
 	default:
 		t := a.tabs[a.active]
 		body, status = t.View(), t.Status()
