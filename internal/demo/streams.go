@@ -9,6 +9,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 
 	"github.com/spar/dpad/internal/docker"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // gap is the pause between two recorded moments, kept within bounds so a
@@ -33,7 +34,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 func (c *Client) WatchStats(ctx context.Context) (<-chan docker.StatsUpdate, error) {
 	out := make(chan docker.StatsUpdate, 64)
 	rec := slices.Clone(c.s.Stats)
-	slices.SortStableFunc(rec, func(a, b docker.StatsUpdate) int { return a.SampledAt.Compare(b.SampledAt) })
+	sortslice.Stable(rec, func(a, b docker.StatsUpdate) int { return a.SampledAt.Compare(b.SampledAt) })
 	first, last := map[string]docker.Stats{}, map[string]docker.Stats{}
 	for _, u := range rec {
 		if _, ok := first[u.Stats.ID]; !ok {

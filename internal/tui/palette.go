@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -12,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -65,7 +65,7 @@ func (p *palette) search(query string) {
 			found = append(found, scored{paletteItem{c, i}, s})
 		}
 	}
-	slices.SortStableFunc(found, func(a, b scored) int { return b.score - a.score })
+	sortslice.Stable(found, func(a, b scored) int { return b.score - a.score })
 	items := make([]paletteItem, len(found))
 	for i, f := range found {
 		items[i] = f.paletteItem

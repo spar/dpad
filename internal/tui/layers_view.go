@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +15,7 @@ import (
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -81,7 +81,7 @@ func (a *App) openLayers(removal docker.ImageRemoval, info *docker.ImageInfo) te
 // sortLayers orders by step, newest first as docker history lists them, or
 // by size, biggest first; r reverses either.
 func sortLayers(items []layer, key sortx.Key, reverse bool) {
-	slices.SortStableFunc(items, func(a, b layer) int {
+	sortslice.Stable(items, func(a, b layer) int {
 		c := cmp.Compare(b.step, a.step)
 		if key == sortx.Size {
 			c = cmp.Or(cmp.Compare(b.h.Size, a.h.Size), c)

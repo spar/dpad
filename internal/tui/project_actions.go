@@ -13,6 +13,7 @@ import (
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 type projectTarget struct {
@@ -76,7 +77,7 @@ func projectTargets(items []container.Summary, pods []docker.Pod, group, verb st
 		targets = append(targets, projectTarget{c.ID, docker.ContainerName(c.Names), service, c.State})
 	}
 	// A pod's infra container goes last, as on Projects.
-	slices.SortFunc(targets, func(a, b projectTarget) int {
+	sortslice.Func(targets, func(a, b projectTarget) int {
 		return cmp.Or(cmp.Compare(boolInt(a.service == "infra" && podOf[a.id] != nil), boolInt(b.service == "infra" && podOf[b.id] != nil)), cmp.Compare(a.name, b.name), cmp.Compare(a.id, b.id))
 	})
 	return targets, skipped

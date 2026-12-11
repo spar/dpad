@@ -2,10 +2,10 @@ package tui
 
 import (
 	"cmp"
-	"slices"
 
 	"github.com/moby/moby/api/types/container"
 
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -47,7 +47,7 @@ func (u *containerUsage) usageKnown() bool { return u.usageLoaded && u.usageErr 
 // sortByName sorts a list that has only a name order.
 func sortByName[T any](name func(T) string) func([]T, sortx.Key, bool) {
 	return func(items []T, _ sortx.Key, reverse bool) {
-		slices.SortFunc(items, func(a, b T) int {
+		sortslice.Func(items, func(a, b T) int {
 			if reverse {
 				return cmp.Compare(name(b), name(a))
 			}

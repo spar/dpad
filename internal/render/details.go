@@ -10,6 +10,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/moby/moby/api/types/container"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // DetailsWide is the width from which container details show every section on
@@ -549,8 +551,8 @@ func envVars(c container.InspectResponse, imageEnv []string) (own, inherited []e
 		}
 	}
 	byKey := func(a, b envVar) int { return strings.Compare(a.key, b.key) }
-	slices.SortFunc(own, byKey)
-	slices.SortFunc(inherited, byKey)
+	sortslice.Func(own, byKey)
+	sortslice.Func(inherited, byKey)
 	return own, inherited
 }
 

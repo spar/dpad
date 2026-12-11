@@ -12,6 +12,8 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/api/types/volume"
 	"github.com/moby/moby/client"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 type PruneKind string
@@ -47,7 +49,7 @@ func StoppedContainers(items []container.Summary) []PruneTarget {
 			out = append(out, PruneTarget{ID: c.ID, Name: ContainerName(c.Names), Detail: c.Image + " · " + c.Status, Size: -1})
 		}
 	}
-	slices.SortFunc(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
+	sortslice.Func(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
 	return out
 }
 
@@ -60,7 +62,7 @@ func UnusedImages(images []image.Summary, containers []container.Summary, all bo
 		used[c.ImageID] = true
 	}
 	images = slices.Clone(images)
-	slices.SortFunc(images, func(a, b image.Summary) int {
+	sortslice.Func(images, func(a, b image.Summary) int {
 		return cmp.Or(cmp.Compare(b.Created, a.Created), cmp.Compare(a.ID, b.ID))
 	})
 	out := []PruneTarget{}
@@ -97,7 +99,7 @@ func UnusedVolumes(volumes []volume.Volume, containers []container.Summary, all 
 		}
 		out = append(out, PruneTarget{ID: v.Name, Name: v.Name, Detail: v.Driver + " · " + kind, Size: -1})
 	}
-	slices.SortFunc(out, func(a, b PruneTarget) int { return cmp.Compare(a.Name, b.Name) })
+	sortslice.Func(out, func(a, b PruneTarget) int { return cmp.Compare(a.Name, b.Name) })
 	return out
 }
 
@@ -112,7 +114,7 @@ func UnusedNetworks(networks []network.Summary, containers []container.Summary) 
 		}
 		out = append(out, PruneTarget{ID: n.ID, Name: n.Name, Detail: n.Driver, Size: -1})
 	}
-	slices.SortFunc(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
+	sortslice.Func(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
 	return out
 }
 
@@ -129,7 +131,7 @@ func UnusedBuildCache(records []build.CacheRecord) []PruneTarget {
 		}
 		out = append(out, PruneTarget{ID: r.ID, Name: shortID(r.ID), Detail: detail, Size: r.Size})
 	}
-	slices.SortFunc(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(b.Size, a.Size), cmp.Compare(a.ID, b.ID)) })
+	sortslice.Func(out, func(a, b PruneTarget) int { return cmp.Or(cmp.Compare(b.Size, a.Size), cmp.Compare(a.ID, b.ID)) })
 	return out
 }
 

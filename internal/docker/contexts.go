@@ -9,10 +9,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/moby/moby/client"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // Context is a saved daemon choice with a display-safe endpoint.
@@ -61,7 +62,7 @@ func Contexts() ([]Context, error) {
 		}
 		choices = append(choices, Context{Name: meta.Name, Endpoint: connectionLabel("", meta.Endpoints["docker"].Host)})
 	}
-	slices.SortFunc(choices, func(a, b Context) int { return strings.Compare(a.Name, b.Name) })
+	sortslice.Func(choices, func(a, b Context) int { return strings.Compare(a.Name, b.Name) })
 	return choices, nil
 }
 

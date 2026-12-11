@@ -425,7 +425,7 @@ while it sits open in a terminal tab.
 
 | | Result |
 |---|---|
-| Binary | 13.6 MiB on linux/amd64, static and stripped (`CGO_ENABLED=0`) |
+| Binary | 13.8 MiB on linux/amd64, static and stripped (`CGO_ENABLED=0`) |
 | Memory | about 28.5 MiB resident with the TUI open and live stats streaming |
 | CPU | about 2% of one core in the same state, including the host usage rows (30-second average) |
 | `dp ps -a` | 101 to 103 ms, against 126 to 132 ms for `docker ps -a` (mean of 50 runs) |

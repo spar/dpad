@@ -11,6 +11,7 @@ import (
 	"github.com/docker/go-units"
 
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 const (
@@ -488,7 +489,7 @@ func (p *composeProgress) renderPull(images, layers []composeResource, width int
 
 func (p *composeProgress) layerLines(active []composeResource, width int) []string {
 	// Moving layers first: they are what docker pull's bars show.
-	slices.SortStableFunc(active, func(a, b composeResource) int { return layerRank(a) - layerRank(b) })
+	sortslice.Stable(active, func(a, b composeResource) int { return layerRank(a) - layerRank(b) })
 	var lines []string
 	for i, l := range active {
 		if i == composeLayerLimit {

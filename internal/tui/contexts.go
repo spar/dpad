@@ -14,6 +14,7 @@ import (
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -61,7 +62,7 @@ func (a *App) openContextPicker() tea.Cmd {
 		keys: []sortx.Key{sortx.Name}, key: sortx.Name,
 		match: func(c docker.Context, f string) bool { return matches(f, c.Name, c.Endpoint) },
 		sort: func(items []docker.Context, _ sortx.Key, _ bool) {
-			slices.SortFunc(items, func(a, b docker.Context) int { return strings.Compare(a.Name, b.Name) })
+			sortslice.Func(items, func(a, b docker.Context) int { return strings.Compare(a.Name, b.Name) })
 		},
 		rows: func(c docker.Context) []row {
 			name := c.Name

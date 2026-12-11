@@ -23,6 +23,7 @@ import (
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -160,7 +161,7 @@ func (a *App) openFiles(id, name string) tea.Cmd {
 // sortFiles puts directories first when sorting by name, as ls -F users
 // expect; size and modified time sort everything together.
 func sortFiles(items []docker.FileEntry, key sortx.Key, reverse bool) {
-	slices.SortStableFunc(items, func(a, b docker.FileEntry) int {
+	sortslice.Stable(items, func(a, b docker.FileEntry) int {
 		var c int
 		switch key {
 		case sortx.Size:

@@ -14,6 +14,7 @@ import (
 	"github.com/spar/dpad/internal/compose"
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // downTarget is a container, network or volume that carries the project's label.
@@ -111,7 +112,7 @@ func projectDownTargets(ctx context.Context, c dockerClient, project string) ([]
 		}
 	}
 	kinds := []string{"container", "network", "volume"}
-	slices.SortStableFunc(targets, func(a, b downTarget) int {
+	sortslice.Stable(targets, func(a, b downTarget) int {
 		return cmp.Or(cmp.Compare(slices.Index(kinds, a.kind), slices.Index(kinds, b.kind)), cmp.Compare(a.name, b.name))
 	})
 	return targets, compose.DownSpecFor(containers, project), nil

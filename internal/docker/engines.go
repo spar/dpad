@@ -8,12 +8,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/moby/moby/client"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // FoundEngine is a container engine on this machine other than the daemon
@@ -127,7 +128,7 @@ func (e engineEnv) find(ctx context.Context, failed string) []FoundEngine {
 		}
 		return 0
 	}
-	slices.SortStableFunc(kept, func(a, b FoundEngine) int {
+	sortslice.Stable(kept, func(a, b FoundEngine) int {
 		return cmp.Or(cmp.Compare(rank(a), rank(b)), strings.Compare(a.Name, b.Name))
 	})
 	return kept
