@@ -10,6 +10,8 @@ import (
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 const (
@@ -37,7 +39,7 @@ func Build(host Host, inspected []container.InspectResponse, networks []network.
 			m.Proxies = append(m.Proxies, Proxy{Name: c.Name, Kind: kind})
 		}
 	}
-	slices.SortFunc(m.Containers, func(a, b Container) int {
+	sortslice.Func(m.Containers, func(a, b Container) int {
 		if (a.Project == "") != (b.Project == "") {
 			if a.Project == "" {
 				return 1
@@ -46,7 +48,7 @@ func Build(host Host, inspected []container.InspectResponse, networks []network.
 		}
 		return cmp.Or(cmp.Compare(a.Project, b.Project), cmp.Compare(a.Name, b.Name))
 	})
-	slices.SortFunc(m.Proxies, func(a, b Proxy) int { return cmp.Compare(a.Name, b.Name) })
+	sortslice.Func(m.Proxies, func(a, b Proxy) int { return cmp.Compare(a.Name, b.Name) })
 	for _, n := range networks {
 		if !used[n.Name] {
 			continue
@@ -57,7 +59,7 @@ func Build(host Host, inspected []container.InspectResponse, networks []network.
 		}
 		m.Networks = append(m.Networks, Network{Name: n.Name, Driver: n.Driver, Subnet: subnet, Project: n.Labels[composeProject], Internal: n.Internal})
 	}
-	slices.SortFunc(m.Networks, func(a, b Network) int { return cmp.Compare(a.Name, b.Name) })
+	sortslice.Func(m.Networks, func(a, b Network) int { return cmp.Compare(a.Name, b.Name) })
 	swagURL := ""
 	if p, ok := m.proxyOf(SWAG); ok {
 		for _, in := range inspected {
@@ -101,7 +103,7 @@ func containerOf(in container.InspectResponse) Container {
 				}
 			}
 		}
-		slices.SortFunc(c.Ports, func(a, b Port) int {
+		sortslice.Func(c.Ports, func(a, b Port) int {
 			return cmp.Or(cmp.Compare(len(a.Host), len(b.Host)), cmp.Compare(a.Host, b.Host), cmp.Compare(a.HostIP, b.HostIP))
 		})
 		for name, ep := range ns.Networks {
@@ -119,7 +121,7 @@ func containerOf(in container.InspectResponse) Container {
 			}
 			c.Endpoints = append(c.Endpoints, e)
 		}
-		slices.SortFunc(c.Endpoints, func(a, b Endpoint) int { return cmp.Compare(a.Network, b.Network) })
+		sortslice.Func(c.Endpoints, func(a, b Endpoint) int { return cmp.Compare(a.Network, b.Network) })
 	}
 	return c
 }
@@ -240,7 +242,7 @@ func (m *Map) addRoute(r Route) {
 }
 
 func (m *Map) sortRoutes() {
-	slices.SortStableFunc(m.Routes, func(a, b Route) int {
+	sortslice.Stable(m.Routes, func(a, b Route) int {
 		return cmp.Or(cmp.Compare(a.Proxy, b.Proxy), cmp.Compare(a.Domain, b.Domain), cmp.Compare(a.Path, b.Path))
 	})
 }

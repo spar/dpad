@@ -25,6 +25,7 @@ import (
 
 	"github.com/spar/dpad/internal/debuglog"
 	"github.com/spar/dpad/internal/docker"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 const projectLabel = docker.ComposeProjectLabel
@@ -125,7 +126,7 @@ func Discover(items []container.Summary, selected string) []Project {
 		p.Members = slices.Compact(p.Members)
 		out = append(out, *p)
 	}
-	slices.SortFunc(out, func(a, b Project) int { return cmp.Compare(a.Name, b.Name) })
+	sortslice.Func(out, func(a, b Project) int { return cmp.Compare(a.Name, b.Name) })
 	return out
 }
 

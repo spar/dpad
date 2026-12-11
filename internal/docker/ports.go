@@ -10,6 +10,8 @@ import (
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/network"
+
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 // WebPort is a published TCP port a browser can be pointed at.
@@ -55,7 +57,7 @@ func WebPorts(ports []container.PortSummary) []WebPort {
 			out[i] = wp
 		}
 	}
-	slices.SortFunc(out, func(a, b WebPort) int { return int(a.Public) - int(b.Public) })
+	sortslice.Func(out, func(a, b WebPort) int { return int(a.Public) - int(b.Public) })
 	return out
 }
 

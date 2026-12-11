@@ -4,13 +4,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/moby/moby/api/types/network"
 
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -43,7 +43,7 @@ func NewNetworkDetailsView(ctx context.Context, c dockerClient, id, name string,
 		keys: []sortx.Key{sortx.Name}, key: sortx.Name,
 		match: func(networkEndpoint, string) bool { return true },
 		sort: func(items []networkEndpoint, _ sortx.Key, reverse bool) {
-			slices.SortFunc(items, func(a, b networkEndpoint) int {
+			sortslice.Func(items, func(a, b networkEndpoint) int {
 				c := cmp.Or(cmp.Compare(a.info.Name, b.info.Name), cmp.Compare(a.id, b.id))
 				if reverse {
 					return -c

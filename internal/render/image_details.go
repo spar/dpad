@@ -9,6 +9,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 
 	"github.com/spar/dpad/internal/docker"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 func ImageUsage(items []container.Summary) string {
@@ -61,7 +62,7 @@ func ImageDetails(info docker.ImageInfo, width int) string {
 	}
 	fmt.Fprintln(&b, "\n"+Header.Render("Containers using this image")+" · "+ImageUsage(info.Containers))
 	items := slices.Clone(info.Containers)
-	slices.SortFunc(items, func(a, b container.Summary) int {
+	sortslice.Func(items, func(a, b container.Summary) int {
 		return cmp.Compare(docker.ContainerName(a.Names), docker.ContainerName(b.Names))
 	})
 	if len(items) == 0 {

@@ -16,6 +16,7 @@ import (
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
+	"github.com/spar/dpad/internal/sortslice"
 	"github.com/spar/dpad/internal/sortx"
 )
 
@@ -123,7 +124,7 @@ func NewProjectsView() *ProjectsView {
 			return false
 		},
 		sort: func(items []composeProject, key sortx.Key, reverse bool) {
-			slices.SortFunc(items, func(a, b composeProject) int {
+			sortslice.Func(items, func(a, b composeProject) int {
 				order := 0
 				if key == sortx.Status {
 					order = cmp.Compare(a.state(), b.state())
@@ -334,7 +335,7 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 			if p.pod != nil {
 				infra = p.pod.InfraID
 			}
-			slices.SortFunc(p.containers, func(a, b container.Summary) int {
+			sortslice.Func(p.containers, func(a, b container.Summary) int {
 				// A pod's infra container goes last.
 				return cmp.Or(cmp.Compare(boolInt(a.ID == infra), boolInt(b.ID == infra)), cmp.Compare(a.Labels[composeServiceLabel], b.Labels[composeServiceLabel]), cmp.Compare(docker.ContainerName(a.Names), docker.ContainerName(b.Names)), cmp.Compare(a.ID, b.ID))
 			})

@@ -59,6 +59,9 @@ checks (`.github/workflows/`).
   assets it writes under `website/public/`.
 - When a change alters behavior a guide in `website/pages/docs/` describes,
   update that guide and its `updated:` date in the same pull request.
+- Sort slices of structs with `internal/sortslice` rather than
+  `slices.SortFunc`, which compiles its sort code again for each struct type.
+  Hot paths that sort on every tick (`sortx`) keep `slices` for speed.
 - Add or update tests next to the code you change (`*_test.go`). Tests use fakes
   (`fake_test.go`) rather than a live Docker daemon.
 - A change that adds work to a per-frame or per-tick path adds or extends a

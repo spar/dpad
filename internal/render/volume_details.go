@@ -10,6 +10,7 @@ import (
 	"github.com/moby/moby/api/types/volume"
 
 	"github.com/spar/dpad/internal/docker"
+	"github.com/spar/dpad/internal/sortslice"
 )
 
 func VolumeUsage(users []docker.VolumeUse, known bool) string {
@@ -43,11 +44,11 @@ func VolumeDetails(v volume.Volume, users []docker.VolumeUse, known bool) string
 		fmt.Fprintln(&b, "none reported by this daemon")
 	} else {
 		sorted := slices.Clone(users)
-		slices.SortFunc(sorted, func(a, b docker.VolumeUse) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
+		sortslice.Func(sorted, func(a, b docker.VolumeUse) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID)) })
 		for _, u := range sorted {
 			fmt.Fprintf(&b, "%s  %s  %s\n", ShortID(u.ID), u.Name, StateStyle(string(u.State), 0).Render(string(u.State)))
 			paths := slices.Clone(u.Mounts)
-			slices.SortFunc(paths, func(a, b docker.VolumeDestination) int { return cmp.Compare(a.Path, b.Path) })
+			sortslice.Func(paths, func(a, b docker.VolumeDestination) int { return cmp.Compare(a.Path, b.Path) })
 			for _, p := range paths {
 				mode := "rw"
 				if p.ReadOnly {
