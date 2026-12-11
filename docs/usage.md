@@ -1075,8 +1075,9 @@ column set below 100 columns, and Events below 110.
 
 ## Responsiveness
 
-The TUI renders at up to 120 frames per second, so a keypress reaches the
-terminal within about 8 ms; unchanged frames write nothing.
+The TUI renders at up to 60 frames per second, the refresh rate of most
+displays, so a keypress reaches the terminal within about 17 ms; unchanged
+frames write nothing.
 Over SSH, event updates batch at most four times per second and log updates at
 most ten times per second; log paging moves immediately without animation.
 Each keypress still makes a round trip over the SSH connection; for the

@@ -167,9 +167,11 @@ func remoteTerminal() bool {
 
 // programOptions are the Bubble Tea options shared by the TUI and dp stats.
 // Frames are only written on the renderer's tick, so the frame rate bounds how
-// long a keypress waits to be drawn; unchanged frames write nothing.
+// long a keypress waits to be drawn; unchanged frames write nothing. The
+// renderer keeps ticking for half a second after each change, and stats change
+// every second, so a rate above the display's 60 Hz only adds idle wakeups.
 func programOptions(ctx context.Context) []tea.ProgramOption {
-	opts := []tea.ProgramOption{tea.WithContext(ctx), tea.WithFPS(120)}
+	opts := []tea.ProgramOption{tea.WithContext(ctx), tea.WithFPS(60)}
 	if render.ColorDisabled() {
 		// Ascii keeps bold and reverse, so the selected row stays visible.
 		opts = append(opts, tea.WithColorProfile(colorprofile.Ascii))

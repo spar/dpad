@@ -419,7 +419,7 @@ while it sits open in a terminal tab.
 - One Docker event subscription drives the container lists, Projects and the Events timeline. Bursts of events are coalesced into at most one list refresh per second.
 - Stats updates are batched before redrawing, and the Containers tab redraws its CPU and memory graphs only for the rows on screen. Project grouping, rates and sparklines are computed from the same stream and add no Docker requests.
 - Buffers have fixed limits: 5,000 log lines, 1,000 events, and 120 one-second history buckets (about 6 KiB) per container.
-- The TUI renders at up to 120 frames per second, and frames that haven't changed write nothing. Over SSH, event and log redraws are batched further.
+- The TUI renders at up to 60 frames per second, and frames that haven't changed write nothing. Over SSH, event and log redraws are batched further.
 
 **Measured with the demo running (18 containers)**
 
