@@ -98,6 +98,10 @@ func (v *systemView) Footer() string {
 const (
 	sysColWidth = 38
 	sysKeyWidth = 12
+	// diskTableWidth is the DISK USAGE table's width, and sensorsBesideWidth
+	// where SENSORS fits to its right.
+	diskTableWidth     = sysKeyWidth + 4 + 7 + 8 + 9 + 13
+	sensorsBesideWidth = panelPad + diskTableWidth + 3 + 70
 )
 
 func (v *systemView) View() string {
@@ -191,18 +195,40 @@ func (v *systemView) View() string {
 		lines = append(lines, indent+render.Dim.Render(v.hostNote()+"; container usage shows when the CPU graph is on (o)"))
 	}
 
+	disk := v.diskTable()
+	var sensors []string
 	if host.ok {
-		if rows := sensorRows(host.latest, kv); len(rows) > 0 {
-			lines = append(lines, "", indent+head("SENSORS"))
-			for _, l := range rows {
-				lines = append(lines, indent+l)
-			}
+		gauge := 16
+		if v.width >= sensorsBesideWidth {
+			gauge = 8
+		}
+		if rows := sensorRows(host.latest, kv, gauge); len(rows) > 0 {
+			sensors = append([]string{head("SENSORS")}, rows...)
 		}
 	}
-
 	lines = append(lines, "")
-	for _, l := range v.diskTable() {
-		lines = append(lines, indent+l)
+	if v.width >= sensorsBesideWidth && len(sensors) > 0 {
+		// Wide screens put the sensors beside disk usage, so both fit.
+		for i := range max(len(disk), len(sensors)) {
+			l, r := "", ""
+			if i < len(disk) {
+				l = disk[i]
+			}
+			if i < len(sensors) {
+				r = sensors[i]
+			}
+			lines = append(lines, indent+pad(l, diskTableWidth+3)+r)
+		}
+	} else {
+		if len(sensors) > 0 {
+			for _, l := range sensors {
+				lines = append(lines, indent+l)
+			}
+			lines = append(lines, "")
+		}
+		for _, l := range disk {
+			lines = append(lines, indent+l)
+		}
 	}
 	if len(in.Warnings) > 0 {
 		lines = append(lines, "", indent+head("WARNINGS"))

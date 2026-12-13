@@ -103,75 +103,92 @@ func (t *hostTemps) draw(wide bool) string {
 	return pad(row, panelWidth) + wideCols(tempValue(t.extra), tempValue(t.board), fans)
 }
 
-// sensorRows lists every reading for the System screen, grouped as CPU
-// (with its cores as a range), GPUs, drives, board, other and fans.
-func sensorRows(l docker.HostSample, kv func(k, v string) string) []string {
-	reading := func(c, limit float64, note string) string {
-		return render.TempGauge(c, limit, 16) + " " + rpad(render.Temp(c, limit), 5) + "  " + render.Dim.Render(note)
+// sensorRows lists every reading for the System screen, grouped as CPU,
+// GPUs, drives, board, other and fans. The CPU row carries its cores as a
+// range, and an NVMe drive's row its other sensors, to keep the list short.
+func sensorRows(l docker.HostSample, kv func(k, v string) string, gauge int) []string {
+	type entry struct {
+		key, note string
+		c, limit  float64
 	}
-	source := func(sn docker.Sensor) string {
-		s := sn.Chip
-		if sn.Label != "" {
-			s += " · " + sn.Label
-		}
-		if sn.Max > 0 {
-			s += fmt.Sprintf(" · high %.0f", sn.Max)
-		}
-		if sn.Crit > 0 {
-			s += fmt.Sprintf(" · crit %.0f", sn.Crit)
-		}
-		return s
-	}
+	groups := map[string][]entry{}
 	cpu := l.CPUTemp()
-	groups := map[string][]string{}
 	var cores []float64
+	coreName := "cores"
 	var fans []string
+	lastNVMe := -1
 	for _, sn := range l.Sensors {
 		if !sn.Plausible() {
 			continue
 		}
-		switch kind := sn.Kind(); kind {
-		case docker.SensorCore:
+		kind := sn.Kind()
+		note := sn.Chip
+		if sn.Label != "" {
+			note += " · " + sn.Label
+		}
+		if sn.Max > 0 {
+			note += fmt.Sprintf(" · high %.0f", sn.Max)
+		}
+		if sn.Crit > 0 {
+			note += fmt.Sprintf(" · crit %.0f", sn.Crit)
+		}
+		switch {
+		case kind == docker.SensorCore:
 			cores = append(cores, sn.Value)
-		case docker.SensorFan:
+			if sn.Chip == "k10temp" {
+				coreName = "CCDs"
+			}
+			continue
+		case kind == docker.SensorFan:
 			if sn.Value > 0 {
 				fans = append(fans, fmt.Sprintf("%s %.0f", sn.Input, sn.Value)+render.Dim.Render(" rpm"))
 			}
-		case docker.SensorDrive:
-			name := "nvme"
-			if sn.Chip == "drivetemp" {
-				name = "disk"
-			}
-			groups[kind] = append(groups[kind], kv(name, reading(sn.Value, sn.Limit(70), source(sn))))
-		default:
-			fallback := map[string]float64{docker.SensorCPU: 95, docker.SensorGPU: 90}[kind]
-			if fallback == 0 {
-				fallback = 70
-			}
-			limit := sn.Limit(fallback)
-			if kind == docker.SensorCPU && sn.Value == cpu.C {
-				limit = cpu.Limit
-			}
-			groups[kind] = append(groups[kind], kv(kind, reading(sn.Value, limit, source(sn))))
+			continue
+		case sn.Chip == "nvme" && sn.Label != "Composite" && sn.Label != "" && lastNVMe >= 0:
+			// Sensors after a drive's Composite reading belong to that drive.
+			groups[kind][lastNVMe].note += fmt.Sprintf(" · %s %.0f°C", sn.Label, sn.Value)
+			continue
 		}
+		e := entry{key: kind, note: note, c: sn.Value}
+		switch kind {
+		case docker.SensorCPU:
+			e.limit = sn.Limit(95)
+			if sn.Value == cpu.C {
+				e.limit = cpu.Limit
+			}
+		case docker.SensorGPU:
+			e.limit = sn.Limit(90)
+		case docker.SensorDrive:
+			e.key, e.limit = "disk", sn.Limit(70)
+			if sn.Chip == "nvme" {
+				e.key = "nvme"
+				lastNVMe = len(groups[kind])
+			}
+		default:
+			e.limit = sn.Limit(70)
+		}
+		groups[kind] = append(groups[kind], e)
 	}
-	if len(cores) > 0 {
+	if len(cores) > 0 && len(groups[docker.SensorCPU]) > 0 {
 		lo, hi := cores[0], cores[0]
 		for _, c := range cores {
 			lo, hi = min(lo, c), max(hi, c)
 		}
-		groups[docker.SensorCPU] = append(groups[docker.SensorCPU], kv("", render.Dim.Render(fmt.Sprintf("%d cores %.0f–%.0f°C", len(cores), lo, hi))))
+		first := &groups[docker.SensorCPU][0]
+		first.note = fmt.Sprintf("%d %s %.0f–%.0f°C · %s", len(cores), coreName, lo, hi, first.note)
 	}
 	for _, g := range l.GPUs {
 		note := fmt.Sprintf("%s · %.0f%% busy · %s/%s", g.Name, g.Util, render.CompactSize(g.MemUsed), render.CompactSize(g.MemTotal))
-		groups[docker.SensorGPU] = append(groups[docker.SensorGPU], kv("gpu", reading(g.Temp, 90, note)))
-	}
-	if len(fans) > 0 {
-		groups[docker.SensorFan] = []string{kv("fans", strings.Join(fans, "   "))}
+		groups[docker.SensorGPU] = append(groups[docker.SensorGPU], entry{key: "gpu", note: note, c: g.Temp, limit: 90})
 	}
 	var rows []string
-	for _, k := range []string{docker.SensorCPU, docker.SensorGPU, docker.SensorDrive, docker.SensorBoard, docker.SensorOther, docker.SensorFan} {
-		rows = append(rows, groups[k]...)
+	for _, k := range []string{docker.SensorCPU, docker.SensorGPU, docker.SensorDrive, docker.SensorBoard, docker.SensorOther} {
+		for _, e := range groups[k] {
+			rows = append(rows, kv(e.key, render.TempGauge(e.c, e.limit, gauge)+" "+rpad(render.Temp(e.c, e.limit), 5)+"  "+render.Dim.Render(e.note)))
+		}
+	}
+	if len(fans) > 0 {
+		rows = append(rows, kv("fans", strings.Join(fans, "   ")))
 	}
 	return rows
 }
