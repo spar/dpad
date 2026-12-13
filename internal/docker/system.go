@@ -127,6 +127,8 @@ type HostSample struct {
 	Uptime                 time.Duration
 	NetRx, NetTx           uint64 // bytes since boot, physical interfaces only
 	DiskSize, DiskUsed     uint64 // 0 when df failed
+	Sensors                []Sensor
+	GPUs                   []GPU
 }
 
 // HostUpdate carries a sample, or the error that ended the watch.
@@ -157,9 +159,9 @@ echo @load; read -r l < /proc/loadavg; p "$l"
 echo @uptime; read -r l < /proc/uptime; p "$l"
 echo @net; { read -r _; read -r _; while read -r l; do p "$l"; done; } < /proc/net/dev
 echo @disk; df -Pk %s 2>/dev/null | { read -r _; read -r l; p "$l"; }
-echo %s
+%secho %s
 sleep %d
-done`, shellQuote(root), hostEnd, int(hostInterval/time.Second))
+done`, shellQuote(root), sensorScript, hostEnd, int(hostInterval/time.Second))
 }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
@@ -268,6 +270,8 @@ func ParseHostSample(lines []string) (HostSample, error) {
 			continue
 		}
 		switch section {
+		case "@sensors":
+			parseSensorLine(&s, line)
 		case "@cpu":
 			if f[0] != "cpu" || len(f) < 5 {
 				return s, fmt.Errorf("unexpected /proc/stat line %q", line)

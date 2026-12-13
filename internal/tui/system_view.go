@@ -191,6 +191,13 @@ func (v *systemView) View() string {
 		lines = append(lines, indent+render.Dim.Render(v.hostNote()+"; container usage shows when the CPU graph is on (o)"))
 	}
 
+	if host.ok && (len(host.latest.Sensors) > 0 || len(host.latest.GPUs) > 0) {
+		lines = append(lines, "", indent+head("SENSORS"))
+		for _, l := range sensorRows(host.latest, kv) {
+			lines = append(lines, indent+l)
+		}
+	}
+
 	lines = append(lines, "")
 	for _, l := range v.diskTable() {
 		lines = append(lines, indent+l)

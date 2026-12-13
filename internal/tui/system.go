@@ -117,6 +117,7 @@ func (a *App) updateSystem(msg tea.Msg) tea.Cmd {
 		s.hostErr = nil
 		s.samples[0], s.samples[1] = s.samples[1], msg.update.Sample
 		s.count++
+		a.layout()
 		return nextHostUpdate(msg.gen, msg.ch)
 	case hostRetryMsg:
 		if msg.gen != s.hostGen {
@@ -263,7 +264,7 @@ func (a *App) panelShown() bool { return a.system.info != nil && a.panelWanted()
 // headerRows is how many rows sit between the tab rule and the body.
 func (a *App) headerRows() int {
 	if a.panelShown() {
-		return panelRows
+		return panelRows + a.tempRows()
 	}
 	return 1
 }
@@ -341,7 +342,11 @@ func (a *App) hostPanel() []string {
 	switch {
 	case host.ok:
 		l := host.latest
-		system = panelRow("System", render.Bold.Render(info.Info.Name), cpuCell(host.cpu, cores), memCell(l.MemTotal-min(l.MemAvailable, l.MemTotal), l.MemTotal))
+		cpu := cpuCell(host.cpu, cores)
+		if t := l.CPUTemp(); t.OK() && tempLook() == "b" {
+			cpu = panelKey("CPU  ") + render.Gauge(host.cpu, panelBar) + " " + panelPercent(host.cpu) + "   " + render.Temp(t.C, t.Limit)
+		}
+		system = panelRow("System", render.Bold.Render(info.Info.Name), cpu, memCell(l.MemTotal-min(l.MemAvailable, l.MemTotal), l.MemTotal))
 		if wide {
 			swap := panelKey("Swap ") + "off"
 			if l.SwapTotal > 0 {
@@ -385,15 +390,29 @@ func (a *App) hostPanel() []string {
 	var hostRow string
 	if host.ok {
 		l := host.latest
-		hostRow = panelRow("Host", osName, keyValue("Load", fmt.Sprintf("%.2f %.2f %.2f", l.Load[0], l.Load[1], l.Load[2])), keyValue("Up", uptime(l.Uptime)))
+		up := keyValue("Up", uptime(l.Uptime))
+		if t := l.GPUTemp(); t.OK() && tempLook() == "b" {
+			up = pad(up, 13) + panelKey("GPU ") + render.Temp(t.C, t.Limit)
+		} else if t := l.DriveTemp(); t.OK() && tempLook() == "b" && !wide {
+			up = pad(up, 13) + panelKey(t.Name+" ") + render.Temp(t.C, t.Limit)
+		}
+		hostRow = panelRow("Host", osName, keyValue("Load", fmt.Sprintf("%.2f %.2f %.2f", l.Load[0], l.Load[1], l.Load[2])), up)
 		if wide {
-			hostRow = pad(hostRow, panelWidth) + "   " + pad(keyValue("Kernel", info.Info.KernelVersion), 30) + keyValue("Arch", info.Info.Architecture)
+			if tempLook() == "b" && len(l.Sensors) > 0 {
+				hostRow = pad(hostRow, panelWidth) + wideTemps(l)
+			} else {
+				hostRow = pad(hostRow, panelWidth) + "   " + pad(keyValue("Kernel", info.Info.KernelVersion), 30) + keyValue("Arch", info.Info.Architecture)
+			}
 		}
 	} else {
 		hostRow = panelRow("Host", osName, keyValue("Kern", info.Info.KernelVersion), keyValue("Arch", info.Info.Architecture))
 	}
 
-	lines := []string{"", system, dockerRow, hostRow, ""}
+	lines := []string{"", system, dockerRow, hostRow}
+	if a.tempRows() > 0 {
+		lines = append(lines, a.tempRow(host.latest, wide))
+	}
+	lines = append(lines, "")
 	for i, l := range lines {
 		lines[i] = ansi.Truncate(l, a.width, "…")
 	}
