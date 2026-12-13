@@ -700,7 +700,7 @@ func (a *App) render() string {
 		if a.hosts != nil {
 			panel[0] = header
 		}
-		header, bodyHeight = strings.Join(panel, "\n"), a.bodyHeight()+1-panelRows
+		header, bodyHeight = strings.Join(panel, "\n"), a.bodyHeight()+1-a.headerRows()
 	}
 	// Pad the body so the status and footer stay pinned to the bottom.
 	if n := bodyHeight - lipgloss.Height(body); n > 0 {

@@ -153,14 +153,15 @@ state and uptime still fit at 80 columns.
 
 ### Host panel and System screen
 
-Above the list, the Containers tab shows three rows about the machine Docker
-runs on:
+Above the list, the Containers tab shows three or four rows about the machine
+Docker runs on:
 
 | Row | Shows |
 |---|---|
 | System | the host's name, its CPU use across all cores and its memory use |
 | Docker | the Docker version, and the CPU and memory all containers use together |
 | Host | the OS, the load average and the uptime |
+| Temp | the CPU temperature, and the GPU's (or the hottest drive's) when the host has one; only on hosts with temperature sensors |
 
 Over `ssh://` this is the remote server. Its name, cores, memory, OS and Docker
 version come from the daemon's `/info`. The host's own CPU, memory, load and
@@ -173,9 +174,19 @@ as the CPU graph, so it needs a CPU graph style other than `off`. Its memory
 leaves out page cache, as the System row does, so it can be lower than the sum
 of the MEM column, which follows `docker stats` and keeps recently used cache.
 Against Podman the row is labelled Podman. Wider
-terminals add network rates, swap, the running count, the kernel and the
-architecture. Below 80 columns or 20 rows, or when the daemon is unreachable,
+terminals add network rates, swap, the running count, the kernel, the
+architecture, and the drive and motherboard temperatures and fan speeds. Below 80 columns or 20 rows, or when the daemon is unreachable,
 the panel makes way for the usual daemon line.
+
+Temperatures come from `/sys/class/hwmon`, the files `sensors` from lm-sensors
+reads, by the same command and over the same connection, so they need no root
+and nothing installed. NVIDIA GPUs are read with `nvidia-smi` every 10 seconds
+when it is installed; AMD GPUs come from hwmon. The CPU reading is Intel's
+package sensor (`coretemp`), AMD's `Tdie` or `Tctl` (`k10temp`), a single-board
+computer's `cpu_thermal`, or the ACPI zone. A reading is yellow within 15°C of
+the limit its chip reports and red past it; without one, 95°C counts as hot for
+a CPU, 90°C for a GPU and 70°C for a drive. Hosts without sensors, such as most
+cloud VMs, and those where `/proc` can't be read show no Temp row.
 
 `t` hides the panel and shows it again; the choice is saved as
 `hostPanel: off` in the [config file](#custom-commands).
@@ -184,7 +195,9 @@ the panel makes way for the usual daemon line.
 kernel, hardware, uptime, load, Docker or Podman and API version, runtime,
 containerd (conmon on Podman), storage driver, cgroup and logging driver), CPU, memory and disk usage for the
 host and its containers, what `docker system df` reports for images,
-containers, volumes and build cache, and any warnings the daemon gives. Disk
+containers, volumes and build cache, the host's sensors (each temperature with
+its chip and limits, the CPU cores as a range, GPU load and memory, and fan
+speeds), and any warnings the daemon gives. Disk
 usage is read when the screen opens and with `r`, since it can take a while on
 a busy host.
 

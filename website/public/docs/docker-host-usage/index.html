@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>See the Docker host&#39;s CPU, memory and disk, locally or over SSH · dpad</title>
-<meta name="description" content="See the Docker host&#39;s CPU, memory, load and disk next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.">
+<meta name="description" content="See the Docker host&#39;s CPU, memory, load, disk and temperatures next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.">
 <link rel="canonical" href="https://dpad.sh/docs/docker-host-usage/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="dpad">
 <meta property="og:url" content="https://dpad.sh/docs/docker-host-usage/">
 <meta property="og:title" content="See the Docker host&#39;s CPU, memory and disk, locally or over SSH · dpad">
-<meta property="og:description" content="See the Docker host&#39;s CPU, memory, load and disk next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.">
+<meta property="og:description" content="See the Docker host&#39;s CPU, memory, load, disk and temperatures next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.">
 <meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=dc64744e87">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -46,8 +46,8 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-02",
-    "description": "See the Docker host's CPU, memory, load and disk next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.",
+    "dateModified": "2026-12-13",
+    "description": "See the Docker host's CPU, memory, load, disk and temperatures next to your containers in dpad, plus engine versions and docker system df, locally or over SSH.",
     "headline": "Watch the Docker host",
     "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
     "inLanguage": "en",
@@ -140,11 +140,11 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Host and system info</nav>
   <h1>Watch the Docker host</h1>
-  <p class="updated">Updated 2 December 2026</p>
+  <p class="updated">Updated 13 December 2026</p>
 <p class="lead"><code>docker stats</code> tells you what each container uses, but not how busy the machine is. dpad puts the host next to its containers: how many cores and how much memory it has, how much is in use, and how much of that is Docker.</p>
 
 <h2>The host panel</h2>
-<p>The Containers tab (<kbd>1</kbd>) starts with three rows:</p>
+<p>The Containers tab (<kbd>1</kbd>) starts with three rows, and a fourth on hosts with temperature sensors:</p>
 <figure><img src="/assets/shots/containers.svg?v=dc64744e87" width="1348" height="634" loading="lazy" alt="The Containers tab with the host panel above the list: System, Docker and Host rows with CPU and memory gauges"><figcaption>System, Docker and Host rows above the containers.</figcaption></figure>
 <table>
   <thead><tr><th>Row</th><th>Shows</th></tr></thead>
@@ -152,9 +152,10 @@
     <tr><td>System</td><td>The host's name, CPU use across all its cores, and memory in use out of the total</td></tr>
     <tr><td>Docker</td><td>The Docker version, and the CPU and memory all containers use together</td></tr>
     <tr><td>Host</td><td>The OS, the load average and the uptime</td></tr>
+    <tr><td>Temp</td><td>The CPU temperature, and the GPU's or the hottest drive's</td></tr>
   </tbody>
 </table>
-<p>The gauges turn yellow and red as usage climbs, like the Stats bars. A wide terminal adds network rates, swap, the running count, the kernel and the architecture. Press <kbd>t</kbd> to hide the panel and give its rows back to the list; dp remembers the choice as <code>hostPanel: off</code> in the <a href="/docs/config/">config file</a>.</p>
+<p>The gauges turn yellow and red as usage climbs, like the Stats bars. Temperatures turn yellow within 15°C of the limit the chip reports and red past it. A wide terminal adds network rates, swap, the running count, the kernel, the architecture, and drive and motherboard temperatures and fan speeds. Press <kbd>t</kbd> to hide the panel and give its rows back to the list; dp remembers the choice as <code>hostPanel: off</code> in the <a href="/docs/config/">config file</a>.</p>
 
 <h2>The System screen</h2>
 <p>Press <kbd>I</kbd> on any tab for everything dp knows about the daemon and its host:</p>
@@ -163,6 +164,7 @@
   <li><b>Host:</b> name, OS, kernel, architecture, cores and memory, uptime and load.</li>
   <li><b>Engine:</b> Docker or Podman and API version, runtime, containerd (conmon on Podman), storage driver, cgroup version and driver, logging driver.</li>
   <li><b>Usage:</b> CPU, memory and the disk that holds Docker's data, for the host and its containers.</li>
+  <li><b>Sensors:</b> every temperature the host reports, with its chip and limits, the CPU cores as a range, GPU load and memory, and fan speeds.</li>
   <li><b>Disk usage:</b> what <code>docker system df</code> reports for images, containers, volumes and build cache, with how much is reclaimable.</li>
   <li><b>Warnings</b> the daemon reports, such as missing swap limit support.</li>
 </ul>
@@ -175,6 +177,7 @@
   <li><b>Remote daemon over <code>ssh://</code>:</b> the loop runs on the server over one extra SSH connection, so the panel describes the server, not your laptop. Nothing is installed there. See <a href="/docs/remote-docker-ssh/">remote Docker over SSH</a>.</li>
   <li><b>Docker Desktop and <code>tcp://</code>:</b> Docker runs in a VM, or there is no shell to reach, so the System row says host usage isn't available and the Docker row still shows the containers.</li>
 </ul>
+<p>Temperatures come from <code>/sys/class/hwmon</code>, the same files <code>sensors</code> reads, in the same loop, so they need no root and nothing installed. NVIDIA GPUs are read with <code>nvidia-smi</code> every 10 seconds when it is installed; AMD GPUs come from hwmon. Cloud VMs usually have no sensors, and Docker Desktop and <code>tcp://</code> hosts can't be read, so there is no Temp row there.</p>
 <p>The Docker row adds up the same per-container stats as the CPU graph, so it needs a CPU graph style other than <code>off</code> (<kbd>o</kbd> → CPU graph). Its memory leaves out page cache, as the System row does, so it can be lower than the sum of the MEM column, which follows <code>docker stats</code> and keeps recently used cache. Against Podman the row is labelled Podman.</p>
 
 <p>Full reference: <a href="https://github.com/spar/dpad/blob/main/docs/usage.md#host-panel-and-system-screen">Host panel and System screen</a>.</p>
