@@ -2,30 +2,59 @@ package tui
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/spar/dpad/internal/docker"
 	"github.com/spar/dpad/internal/render"
 )
 
-// tempLook picks the prototype layout: "a" adds a Temp row to the host
-// panel, "b" puts the readings on the System and Host rows.
-func tempLook() string {
-	if os.Getenv("DPAD_TEMP_LOOK") == "b" {
-		return "b"
-	}
-	return "a"
+// hostTemps is what the host panel's Temp row shows, picked from a sample
+// once when it arrives rather than on every frame.
+type hostTemps struct {
+	ok bool
+	// first and second sit under the CPU and MEM columns: the CPU and GPU,
+	// or the hottest drive when there is no GPU. extra is the drive when it
+	// didn't fit there.
+	first, second, extra docker.Temp
+	board                docker.Temp
+	sensors              int
+	fans                 []float64
+
+	// The drawn row, kept until the next sample: it is redrawn every frame.
+	cache      string
+	cacheWide  bool
+	cacheTheme int
 }
 
-// tempRows is 1 when the panel gets a Temp row.
-func (a *App) tempRows() int {
-	u := a.system.usage()
-	if tempLook() != "a" || !u.ok {
-		return 0
+func newHostTemps(s docker.HostSample) hostTemps {
+	t := hostTemps{board: s.BoardTemp(), sensors: len(s.GPUs)}
+	cpu, gpu, drive := s.CPUTemp(), s.GPUTemp(), s.DriveTemp()
+	for _, r := range []docker.Temp{cpu, gpu, drive} {
+		if r.OK() {
+			if !t.first.OK() {
+				t.first = r
+			} else if !t.second.OK() {
+				t.second = r
+			} else {
+				t.extra = r
+			}
+		}
 	}
-	l := u.latest
-	if l.CPUTemp().OK() || l.GPUTemp().OK() || l.DriveTemp().OK() {
+	t.ok = t.first.OK()
+	for _, sn := range s.Sensors {
+		if !sn.Fan() && sn.Plausible() {
+			t.sensors++
+		}
+	}
+	for _, f := range s.Fans() {
+		t.fans = append(t.fans, f.Value)
+	}
+	return t
+}
+
+// tempRows is 1 when the host panel has a Temp row.
+func (a *App) tempRows() int {
+	if a.system.temps.ok {
 		return 1
 	}
 	return 0
@@ -38,173 +67,111 @@ func tempCell(t docker.Temp) string {
 	return panelKey(pad(t.Name, 5)) + render.TempGauge(t.C, t.Limit, panelBar) + " " + rpad(render.Temp(t.C, t.Limit), 5)
 }
 
-// panelTemps is the two readings under the CPU and MEM columns: CPU and
-// GPU, or the hottest drive when there is no GPU.
-func panelTemps(l docker.HostSample) (first, second, rest docker.Temp) {
-	first, second, rest = l.CPUTemp(), l.GPUTemp(), l.DriveTemp()
-	if !second.OK() {
-		second, rest = rest, docker.Temp{}
-	}
-	if !first.OK() {
-		first, second = second, rest
-		rest = docker.Temp{}
-	}
-	return first, second, rest
-}
-
-func (a *App) tempRow(l docker.HostSample, wide bool) string {
-	first, second, rest := panelTemps(l)
-	n := 0
-	for _, s := range l.Sensors {
-		if !s.Fan() {
-			n++
-		}
-	}
-	row := panelRow("Temp", render.Dim.Render(fmt.Sprintf("%d sensors", n+len(l.GPUs))), tempCell(first), tempCell(second))
-	if wide {
-		cols := []string{"", "", fanText(l)}
-		if rest.OK() {
-			cols[0] = panelKey(rest.Name+" ") + render.Temp(rest.C, rest.Limit)
-		}
-		if b, ok := boardTemp(l); ok {
-			cols[1] = panelKey("Board ") + render.Temp(b.Value, 70)
-		}
-		row = pad(row, panelWidth) + wideCols(cols...)
-	}
-	return row
-}
-
-// wideTemps fills the Host row's wide columns in look B.
-func wideTemps(l docker.HostSample) string {
-	cols := []string{"", "", fanText(l)}
-	if t := l.DriveTemp(); t.OK() {
-		cols[0] = panelKey(t.Name+" ") + render.Temp(t.C, t.Limit)
-	}
-	if b, ok := boardTemp(l); ok {
-		cols[1] = panelKey("Board ") + render.Temp(b.Value, 70)
-	}
-	return wideCols(cols...)
-}
-
-func boardChip(chip string) bool {
-	for _, p := range []string{"nct", "it8", "f718", "w83", "asus", "dell_smm", "thinkpad"} {
-		if strings.HasPrefix(chip, p) {
-			return true
-		}
-	}
-	return false
-}
-
-func boardTemp(l docker.HostSample) (docker.Sensor, bool) {
-	for _, s := range l.Sensors {
-		if boardChip(s.Chip) && !s.Fan() && s.Value > 0 {
-			return s, true
-		}
-	}
-	return docker.Sensor{}, false
-}
-
-func fanText(l docker.HostSample) string {
-	fans := l.Fans()
-	if len(fans) == 0 {
+func tempValue(t docker.Temp) string {
+	if !t.OK() {
 		return ""
 	}
-	var rpm []string
-	for _, f := range fans[:min(len(fans), 2)] {
-		rpm = append(rpm, fmt.Sprintf("%.0f", f.Value))
-	}
-	return panelKey("Fan ") + strings.Join(rpm, " ") + render.Dim.Render(" rpm")
+	return panelKey(t.Name+" ") + render.Temp(t.C, t.Limit)
 }
 
-// sensorRows lists every reading for the System screen: the CPU package,
-// its cores as a range, GPUs, drives, board sensors and fans.
+// row is the Temp row: CPU and GPU temperatures with bars under the CPU and
+// MEM gauges, and on wide terminals the drive, board and fans.
+func (t *hostTemps) row(wide bool) string {
+	if t.cache == "" || t.cacheWide != wide || t.cacheTheme != render.ThemeGeneration() {
+		t.cache, t.cacheWide, t.cacheTheme = t.draw(wide), wide, render.ThemeGeneration()
+	}
+	return t.cache
+}
+
+func (t *hostTemps) draw(wide bool) string {
+	sensors := "1 sensor"
+	if t.sensors != 1 {
+		sensors = fmt.Sprintf("%d sensors", t.sensors)
+	}
+	row := panelRow("Temp", render.Dim.Render(sensors), tempCell(t.first), tempCell(t.second))
+	if !wide {
+		return row
+	}
+	fans := ""
+	if len(t.fans) > 0 {
+		var rpm []string
+		for _, f := range t.fans[:min(len(t.fans), 3)] {
+			rpm = append(rpm, fmt.Sprintf("%.0f", f))
+		}
+		fans = panelKey("Fan ") + strings.Join(rpm, " ") + render.Dim.Render(" rpm")
+	}
+	return pad(row, panelWidth) + wideCols(tempValue(t.extra), tempValue(t.board), fans)
+}
+
+// sensorRows lists every reading for the System screen, grouped as CPU
+// (with its cores as a range), GPUs, drives, board, other and fans.
 func sensorRows(l docker.HostSample, kv func(k, v string) string) []string {
-	gauge := func(c, limit float64) string {
-		return render.TempGauge(c, limit, 16) + " " + rpad(render.Temp(c, limit), 5) + "  "
+	reading := func(c, limit float64, note string) string {
+		return render.TempGauge(c, limit, 16) + " " + rpad(render.Temp(c, limit), 5) + "  " + render.Dim.Render(note)
 	}
-	limits := func(s docker.Sensor) string {
-		var parts []string
-		if s.Max > 0 && s.Max < 150 {
-			parts = append(parts, fmt.Sprintf("high %.0f", s.Max))
+	source := func(sn docker.Sensor) string {
+		s := sn.Chip
+		if sn.Label != "" {
+			s += " · " + sn.Label
 		}
-		if s.Crit > 0 && s.Crit < 150 {
-			parts = append(parts, fmt.Sprintf("crit %.0f", s.Crit))
+		if sn.Max > 0 {
+			s += fmt.Sprintf(" · high %.0f", sn.Max)
 		}
-		if len(parts) == 0 {
-			return ""
+		if sn.Crit > 0 {
+			s += fmt.Sprintf(" · crit %.0f", sn.Crit)
 		}
-		return " · " + strings.Join(parts, " · ")
+		return s
 	}
-	buckets := map[string][]string{}
-	add := func(k, row string) { buckets[k] = append(buckets[k], row) }
 	cpu := l.CPUTemp()
+	groups := map[string][]string{}
 	var cores []float64
-	for _, s := range l.Sensors {
-		if s.Fan() {
+	var fans []string
+	for _, sn := range l.Sensors {
+		if !sn.Plausible() {
 			continue
 		}
-		switch {
-		case s.Chip == "coretemp" && strings.HasPrefix(s.Label, "Core "), s.Chip == "k10temp" && strings.HasPrefix(s.Label, "Tccd"):
-			cores = append(cores, s.Value)
-		}
-	}
-	for _, s := range l.Sensors {
-		if s.Fan() || s.Value <= 0 {
-			continue
-		}
-		src := s.Chip
-		if s.Label != "" {
-			src += " · " + s.Label
-		}
-		src = render.Dim.Render(src + limits(s))
-		switch {
-		case cpu.OK() && s.Value == cpu.C && (s.Chip == "coretemp" && s.Label == "Package id 0" || s.Chip == "k10temp" || s.Chip == "zenpower" || s.Chip == "cpu_thermal"):
-			add("cpu", kv("cpu", gauge(s.Value, cpu.Limit)+src))
-			if len(cores) > 0 {
-				lo, hi := cores[0], cores[0]
-				for _, c := range cores {
-					lo, hi = min(lo, c), max(hi, c)
-				}
-				add("cpu", kv("", render.Dim.Render(fmt.Sprintf("%d cores %.0f–%.0f°C", len(cores), lo, hi))))
+		switch kind := sn.Kind(); kind {
+		case docker.SensorCore:
+			cores = append(cores, sn.Value)
+		case docker.SensorFan:
+			if sn.Value > 0 {
+				fans = append(fans, fmt.Sprintf("%s %.0f", sn.Input, sn.Value)+render.Dim.Render(" rpm"))
 			}
-		case s.Chip == "nvme" && (s.Label == "Composite" || s.Label == ""), s.Chip == "drivetemp":
+		case docker.SensorDrive:
 			name := "nvme"
-			if s.Chip == "drivetemp" {
+			if sn.Chip == "drivetemp" {
 				name = "disk"
 			}
-			add("drive", kv(name, gauge(s.Value, limitOf(s, 70))+src))
-		case s.Chip == "amdgpu" && s.Label == "edge":
-			add("gpu", kv("gpu", gauge(s.Value, limitOf(s, 90))+src))
-		case boardChip(s.Chip):
-			add("board", kv("board", gauge(s.Value, 70)+src))
-		case s.Chip == "acpitz":
-			add("acpi", kv("acpi", gauge(s.Value, limitOf(s, 90))+src))
+			groups[kind] = append(groups[kind], kv(name, reading(sn.Value, sn.Limit(70), source(sn))))
+		default:
+			fallback := map[string]float64{docker.SensorCPU: 95, docker.SensorGPU: 90}[kind]
+			if fallback == 0 {
+				fallback = 70
+			}
+			limit := sn.Limit(fallback)
+			if kind == docker.SensorCPU && sn.Value == cpu.C {
+				limit = cpu.Limit
+			}
+			groups[kind] = append(groups[kind], kv(kind, reading(sn.Value, limit, source(sn))))
 		}
+	}
+	if len(cores) > 0 {
+		lo, hi := cores[0], cores[0]
+		for _, c := range cores {
+			lo, hi = min(lo, c), max(hi, c)
+		}
+		groups[docker.SensorCPU] = append(groups[docker.SensorCPU], kv("", render.Dim.Render(fmt.Sprintf("%d cores %.0f–%.0f°C", len(cores), lo, hi))))
 	}
 	for _, g := range l.GPUs {
-		note := render.Dim.Render(fmt.Sprintf("%s · %.0f%% busy · %s/%s", g.Name, g.Util, render.CompactSize(g.MemUsed), render.CompactSize(g.MemTotal)))
-		add("gpu", kv("gpu", gauge(g.Temp, 90)+note))
+		note := fmt.Sprintf("%s · %.0f%% busy · %s/%s", g.Name, g.Util, render.CompactSize(g.MemUsed), render.CompactSize(g.MemTotal))
+		groups[docker.SensorGPU] = append(groups[docker.SensorGPU], kv("gpu", reading(g.Temp, 90, note)))
 	}
-	if fans := l.Fans(); len(fans) > 0 {
-		var parts []string
-		for _, f := range fans {
-			parts = append(parts, fmt.Sprintf("%s %.0f", f.Input, f.Value)+render.Dim.Render(" rpm"))
-		}
-		add("fans", kv("fans", strings.Join(parts, "   ")))
+	if len(fans) > 0 {
+		groups[docker.SensorFan] = []string{kv("fans", strings.Join(fans, "   "))}
 	}
 	var rows []string
-	for _, k := range []string{"cpu", "gpu", "drive", "board", "acpi", "fans"} {
-		rows = append(rows, buckets[k]...)
+	for _, k := range []string{docker.SensorCPU, docker.SensorGPU, docker.SensorDrive, docker.SensorBoard, docker.SensorOther, docker.SensorFan} {
+		rows = append(rows, groups[k]...)
 	}
 	return rows
-}
-
-func limitOf(s docker.Sensor, fallback float64) float64 {
-	switch {
-	case s.Max > 0 && s.Max < 150:
-		return s.Max
-	case s.Crit > 0 && s.Crit < 150:
-		return s.Crit
-	}
-	return fallback
 }

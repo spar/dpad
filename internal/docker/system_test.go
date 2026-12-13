@@ -184,7 +184,7 @@ func TestHostScriptReadsLinuxProc(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sh", "-c", hostScript("/"))
+	cmd := exec.CommandContext(ctx, "sh", "-c", hostScript("/", "/sys"))
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

@@ -17,8 +17,7 @@ func tempLevel(c, limit float64) float64 {
 	return 0
 }
 
-// TempGauge draws a temperature on a 0–100°C scale, colored by how close it
-// is to limit.
+// TempGauge draws a temperature on a 0–100°C scale, colored like Temp.
 func TempGauge(c, limit float64, width int) string {
 	n := int(min(max(c, 0), 100)/100*float64(width) + 0.5)
 	track := "■"
@@ -28,11 +27,8 @@ func TempGauge(c, limit float64, width int) string {
 	return percentPaint(tempLevel(c, limit)).wrap(strings.Repeat("■", n)) + usagePaint().track.wrap(strings.Repeat(track, width-n))
 }
 
-// Temp formats a temperature such as 54°C in its level's color.
+// Temp formats a temperature such as 54°C in its level's color, bold once
+// it reaches limit.
 func Temp(c, limit float64) string {
-	st := PercentStyle(tempLevel(c, limit))
-	if c < limit {
-		st = st.UnsetBold()
-	}
-	return st.Render(fmt.Sprintf("%.0f°C", c))
+	return percentPaint(tempLevel(c, limit)).wrap(fmt.Sprintf("%.0f°C", c))
 }

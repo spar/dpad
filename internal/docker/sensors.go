@@ -26,28 +26,9 @@ type GPU struct {
 	MemUsed, MemTotal uint64 // bytes
 }
 
-// sensorScript prints every hwmon temperature and fan, then any NVIDIA GPU.
-// It uses only shell builtins apart from nvidia-smi, which runs only where
-// it is installed. Older drivers keep their files under device/.
-const sensorScript = `echo @sensors
-for d in ${DPAD_SYSFS:-/sys}/class/hwmon/*; do
-{ read -r n < "$d/name"; } 2>/dev/null || continue
-for f in "$d"/temp*_input "$d"/fan*_input "$d"/device/temp*_input; do
-[ -r "$f" ] || continue
-{ read -r v < "$f"; } 2>/dev/null || continue
-b=${f%_input}; l=; m=; c=
-[ -r "${b}_label" ] && read -r l < "${b}_label"
-[ -r "${b}_max" ] && { read -r m < "${b}_max"; } 2>/dev/null
-[ -r "${b}_crit" ] && { read -r c < "${b}_crit"; } 2>/dev/null
-p "hw|$n|${b##*/}|$v|$m|$c|$l"
-done
-done
-if command -v nvidia-smi >/dev/null 2>&1; then
-nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | while read -r l; do p "nv|$l"; done
-fi
-`
-
-// parseSensorLine reads one line of sensorScript output into s.
+// parseSensorLine reads one line of hostScript's @sensors section into s:
+// "hw|chip|temp1|value|max|crit|label" for hwmon and "nv|<csv>" for
+// nvidia-smi.
 func parseSensorLine(s *HostSample, line string) {
 	kind, rest, _ := strings.Cut(line, "|")
 	switch kind {
@@ -64,8 +45,11 @@ func parseSensorLine(s *HostSample, line string) {
 		if !sn.Fan() {
 			// hwmon reports millidegrees.
 			sn.Value /= 1000
-			sn.Max = milli(f[3])
-			sn.Crit = milli(f[4])
+			sn.Max, sn.Crit = milli(f[3]), milli(f[4])
+			if sn.Chip == "k10temp" {
+				// k10temp's max is a fixed 70°C, not the CPU's limit.
+				sn.Max = 0
+			}
 		}
 		s.Sensors = append(s.Sensors, sn)
 	case "nv":
@@ -84,59 +68,98 @@ func parseSensorLine(s *HostSample, line string) {
 	}
 }
 
+// milli reads a millidegree limit. Values past 150°C are placeholders some
+// drives report, such as NVMe's 65261.85.
 func milli(s string) float64 {
 	n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-	if err != nil || n <= 0 {
+	if err != nil || n <= 0 || n >= 150000 {
 		return 0
 	}
 	return n / 1000
 }
 
-// Temp is a named temperature for the host panel.
+// Temp is a named temperature for the host panel. Limit is where it counts
+// as hot. The zero Temp means no reading.
 type Temp struct {
-	Name     string // CPU, GPU, NVMe, Disk, Board
+	Name     string // CPU, GPU, NVMe, Disk
 	C, Limit float64
-	ok       bool
 }
 
 // OK reports whether the reading exists.
-func (t Temp) OK() bool { return t.ok }
+func (t Temp) OK() bool { return t.Name != "" }
 
-// CPUTemp picks the reading that best stands for the CPU package: Intel's
-// package sensor, AMD's Tdie (the real die temperature) before Tctl (a fan
-// control value), then single-board and ACPI zones.
+// Sensor kinds, from the hwmon chip name and label.
+const (
+	SensorCPU   = "cpu"   // a CPU package or SoC
+	SensorCore  = "core"  // one core or CCD of the CPU
+	SensorGPU   = "gpu"   // an AMD or nouveau GPU; NVIDIA comes from nvidia-smi
+	SensorDrive = "drive" // NVMe or SATA (drivetemp)
+	SensorBoard = "board" // motherboard Super I/O and laptop EC chips
+	SensorOther = "other" // ACPI zones, Wi-Fi cards
+	SensorFan   = "fan"
+)
+
+// Kind classifies the reading for display.
+func (sn Sensor) Kind() string {
+	switch {
+	case sn.Fan():
+		return SensorFan
+	case sn.Chip == "coretemp" && strings.HasPrefix(sn.Label, "Core "),
+		sn.Chip == "k10temp" && strings.HasPrefix(sn.Label, "Tccd"):
+		return SensorCore
+	case sn.Chip == "coretemp", sn.Chip == "k10temp", sn.Chip == "zenpower",
+		sn.Chip == "cpu_thermal", sn.Chip == "soc_thermal":
+		return SensorCPU
+	case sn.Chip == "amdgpu" && (sn.Label == "edge" || sn.Label == ""), sn.Chip == "nouveau":
+		return SensorGPU
+	case sn.Chip == "nvme", sn.Chip == "drivetemp":
+		return SensorDrive
+	}
+	for _, p := range []string{"nct", "it87", "f718", "w83", "asus", "dell_smm", "thinkpad"} {
+		if strings.HasPrefix(sn.Chip, p) {
+			return SensorBoard
+		}
+	}
+	return SensorOther
+}
+
+// CPUTemp picks the reading that best stands for the CPU: Intel's package
+// sensor, AMD's Tdie (the real die temperature) before Tctl (a fan control
+// value), single-board SoCs, then the ACPI zone.
 func (s HostSample) CPUTemp() Temp {
 	prefs := []struct{ chip, label string }{
 		{"coretemp", "Package id 0"},
 		{"k10temp", "Tdie"},
 		{"zenpower", "Tdie"},
 		{"k10temp", "Tctl"},
+		{"zenpower", "Tctl"},
 		{"cpu_thermal", ""},
 		{"soc_thermal", ""},
-		{"coretemp", ""},
 		{"acpitz", ""},
 	}
 	for _, p := range prefs {
 		for _, sn := range s.Sensors {
 			if sn.Chip == p.chip && !sn.Fan() && (p.label == "" || sn.Label == p.label) {
-				return Temp{Name: "CPU", C: sn.Value, Limit: limit(sn, 100), ok: true}
+				return Temp{Name: "CPU", C: sn.Value, Limit: sn.Limit(95)}
 			}
 		}
 	}
 	return Temp{}
 }
 
-// GPUTemp is the hottest GPU: NVIDIA from nvidia-smi, AMD's edge sensor.
+// GPUTemp is the hottest GPU: NVIDIA from nvidia-smi, AMD and nouveau from
+// hwmon. NVIDIA doesn't report a limit, and most of its cards slow down in
+// the high 80s, so 90°C counts as hot.
 func (s HostSample) GPUTemp() Temp {
 	var t Temp
 	for _, g := range s.GPUs {
-		if !t.ok || g.Temp > t.C {
-			t = Temp{Name: "GPU", C: g.Temp, Limit: 90, ok: true}
+		if !t.OK() || g.Temp > t.C {
+			t = Temp{Name: "GPU", C: g.Temp, Limit: 90}
 		}
 	}
 	for _, sn := range s.Sensors {
-		if (sn.Chip == "amdgpu" && sn.Label == "edge" || sn.Chip == "nouveau") && (!t.ok || sn.Value > t.C) {
-			t = Temp{Name: "GPU", C: sn.Value, Limit: limit(sn, 90), ok: true}
+		if sn.Kind() == SensorGPU && (!t.OK() || sn.Value > t.C) {
+			t = Temp{Name: "GPU", C: sn.Value, Limit: sn.Limit(90)}
 		}
 	}
 	return t
@@ -146,18 +169,28 @@ func (s HostSample) GPUTemp() Temp {
 func (s HostSample) DriveTemp() Temp {
 	var t Temp
 	for _, sn := range s.Sensors {
-		name := ""
-		switch {
-		case sn.Chip == "nvme" && (sn.Label == "Composite" || sn.Label == ""):
-			name = "NVMe"
-		case sn.Chip == "drivetemp":
+		// An NVMe drive's Composite reading stands for the drive; its
+		// other sensors are parts of it.
+		if sn.Kind() != SensorDrive || sn.Chip == "nvme" && sn.Label != "Composite" && sn.Label != "" || t.OK() && sn.Value <= t.C {
+			continue
+		}
+		name := "NVMe"
+		if sn.Chip == "drivetemp" {
 			name = "Disk"
 		}
-		if name != "" && !sn.Fan() && (!t.ok || sn.Value > t.C) {
-			t = Temp{Name: name, C: sn.Value, Limit: limit(sn, 70), ok: true}
-		}
+		t = Temp{Name: name, C: sn.Value, Limit: sn.Limit(70)}
 	}
 	return t
+}
+
+// BoardTemp is the motherboard's first temperature sensor.
+func (s HostSample) BoardTemp() Temp {
+	for _, sn := range s.Sensors {
+		if sn.Kind() == SensorBoard && plausible(sn.Value) {
+			return Temp{Name: "Board", C: sn.Value, Limit: sn.Limit(70)}
+		}
+	}
+	return Temp{}
 }
 
 // Fans returns the fans that are spinning.
@@ -171,14 +204,21 @@ func (s HostSample) Fans() []Sensor {
 	return out
 }
 
-// limit is where a reading turns hot: the chip's max, else its critical
+// Limit is where a reading turns hot: the chip's max, else its critical
 // value, else fallback.
-func limit(sn Sensor, fallback float64) float64 {
+func (sn Sensor) Limit(fallback float64) float64 {
 	switch {
-	case sn.Max > 0 && sn.Max < 150:
+	case sn.Max > 0:
 		return sn.Max
-	case sn.Crit > 0 && sn.Crit < 150:
+	case sn.Crit > 0:
 		return sn.Crit
 	}
 	return fallback
 }
+
+// plausible rules out the readings of unconnected board inputs, which show
+// as 0, negative values or 127°C and up.
+func plausible(c float64) bool { return c > 0 && c < 127 }
+
+// Plausible reports whether a temperature reading looks real.
+func (sn Sensor) Plausible() bool { return sn.Fan() || plausible(sn.Value) }

@@ -148,10 +148,12 @@ const hostEnd = "@end"
 
 // hostScript prints a sample every interval. It runs in one long-lived
 // process, locally or over ssh, so polling costs no new connections. It reads
-// /proc with shell builtins, leaving df and sleep as the only processes it
-// starts per sample.
-func hostScript(root string) string {
+// /proc and /sys with shell builtins, leaving df and sleep as the only
+// processes it starts per sample, plus nvidia-smi every gpuEvery samples
+// where it is installed.
+func hostScript(root, sysfs string) string {
 	return fmt.Sprintf(`p() { printf '%%s\n' "$1"; }
+nv=; command -v nvidia-smi >/dev/null 2>&1 && nv=1; i=0; g=
 while :; do
 echo @cpu; read -r l < /proc/stat || exit 1; p "$l"
 echo @mem; while read -r k v _; do case $k in MemTotal:|MemAvailable:|SwapTotal:|SwapFree:) p "$k $v";; esac; done < /proc/meminfo
@@ -159,10 +161,34 @@ echo @load; read -r l < /proc/loadavg; p "$l"
 echo @uptime; read -r l < /proc/uptime; p "$l"
 echo @net; { read -r _; read -r _; while read -r l; do p "$l"; done; } < /proc/net/dev
 echo @disk; df -Pk %s 2>/dev/null | { read -r _; read -r l; p "$l"; }
-%secho %s
+echo @sensors
+for d in %s/class/hwmon/*; do
+{ read -r n < "$d/name"; } 2>/dev/null || continue
+for f in "$d"/temp*_input "$d"/fan*_input "$d"/device/temp*_input; do
+{ read -r v < "$f"; } 2>/dev/null || continue
+b=${f%%_input}; l=; m=; c=
+{ read -r l < "${b}_label"; } 2>/dev/null
+{ read -r m < "${b}_max"; } 2>/dev/null
+{ read -r c < "${b}_crit"; } 2>/dev/null
+p "hw|$n|${b##*/}|$v|$m|$c|$l"
+done
+done
+if [ -n "$nv" ]; then
+[ $((i %% %d)) -eq 0 ] && g=$(nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null)
+i=$((i + 1))
+[ -n "$g" ] && p "$g" | while read -r l; do p "nv|$l"; done
+fi
+echo %s
 sleep %d
-done`, shellQuote(root), sensorScript, hostEnd, int(hostInterval/time.Second))
+done`, shellQuote(root), shellQuote(sysfs), gpuEvery, hostEnd, int(hostInterval/time.Second))
 }
+
+// gpuEvery is how many samples share one nvidia-smi reading: it starts a
+// process and can take a tenth of a second, so it runs every 10 seconds.
+const gpuEvery = 5
+
+// sysfsRoot is where hostScript reads hwmon; tests point it at a fake tree.
+var sysfsRoot = "/sys"
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
@@ -193,7 +219,7 @@ func (c *Client) WatchHost(ctx context.Context, daemonName, root string) (<-chan
 			return nil, ErrNoHostStats
 		}
 	}
-	cmd := hostCommand(ctx, target, hostScript(root))
+	cmd := hostCommand(ctx, target, hostScript(root, sysfsRoot))
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err

@@ -250,7 +250,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
     <td width="50%" valign="top">
       <img src="docs/images/containers.svg" alt="Containers tab with the host panel above the list, then braille CPU and memory graphs, colored states, uptime and a health dot for each container" width="100%"><br>
       <b>Containers</b><br>
-      <sub>The host panel on top shows the machine's CPU, memory, load and uptime next to what Docker uses (<code>t</code> hides it). Below it, live CPU and memory graphs for each running container, then state, uptime and ports in color, with a dot before the name for health. Start, stop, restart, pause, kill and remove with a confirmation; <code>e</code> opens a shell.</sub>
+      <sub>The host panel on top shows the machine's CPU, memory, load, uptime and, where it has sensors, CPU and GPU temperatures next to what Docker uses (<code>t</code> hides it). Below it, live CPU and memory graphs for each running container, then state, uptime and ports in color, with a dot before the name for health. Start, stop, restart, pause, kill and remove with a confirmation; <code>e</code> opens a shell.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/projects.svg" alt="Projects tab grouping containers by Compose project and service" width="100%"><br>
@@ -291,7 +291,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
     <td width="50%" valign="top">
       <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, and a docker system df table" width="100%"><br>
       <b>System</b><br>
-      <sub><code>I</code> shows the daemon's host and engine: OS, kernel, cores, memory, uptime and load, Docker and API versions, runtime, storage and cgroup drivers, CPU, memory and disk usage, and what <code>docker system df</code> reports, with reclaimable space. Over SSH it describes the server.</sub>
+      <sub><code>I</code> shows the daemon's host and engine: OS, kernel, cores, memory, uptime and load, Docker and API versions, runtime, storage and cgroup drivers, CPU, memory and disk usage, every temperature sensor and fan, and what <code>docker system df</code> reports, with reclaimable space. Over SSH it describes the server.</sub>
     </td>
   </tr>
   <tr>

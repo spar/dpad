@@ -27,7 +27,7 @@ func testSystemInfo() *docker.SystemInfo {
 }
 
 // systemApp is an app on a connected daemon, at 80x24, with /info loaded.
-func systemApp(t *testing.T, fc *fakeClient) *App {
+func systemApp(t testing.TB, fc *fakeClient) *App {
 	t.Helper()
 	t.Setenv("DPAD_CONFIG", filepath.Join(t.TempDir(), "config.yaml"))
 	if fc.systemInfo == nil {
