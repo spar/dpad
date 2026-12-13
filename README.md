@@ -248,7 +248,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/containers.svg" alt="Containers tab with the host panel above the list, then braille CPU and memory graphs, colored states, uptime and a health dot for each container" width="100%"><br>
+      <img src="docs/images/containers.svg" alt="Containers tab with the host panel above the list, including CPU and GPU temperatures, then braille CPU and memory graphs, colored states, uptime and a health dot for each container" width="100%"><br>
       <b>Containers</b><br>
       <sub>The host panel on top shows the machine's CPU, memory, load, uptime and, where it has sensors, CPU and GPU temperatures next to what Docker uses (<code>t</code> hides it). Below it, live CPU and memory graphs for each running container, then state, uptime and ports in color, with a dot before the name for health. Start, stop, restart, pause, kill and remove with a confirmation; <code>e</code> opens a shell.</sub>
     </td>
@@ -289,7 +289,7 @@ browser. Click a domain, proxy, container or network to trace its paths.
       <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, update check, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config, update check or icon mode. Theme, editor, graph style, host panel, proxy config, update check and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, and a docker system df table" width="100%"><br>
+      <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, a docker system df table and the host's temperature sensors" width="100%"><br>
       <b>System</b><br>
       <sub><code>I</code> shows the daemon's host and engine: OS, kernel, cores, memory, uptime and load, Docker and API versions, runtime, storage and cgroup drivers, CPU, memory and disk usage, every temperature sensor and fan, and what <code>docker system df</code> reports, with reclaimable space. Over SSH it describes the server.</sub>
     </td>
