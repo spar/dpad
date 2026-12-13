@@ -334,8 +334,8 @@ moving through lists doesn't wait on the network. Your `~/.ssh/config`, agent an
 known hosts apply, rootless sockets work (`ssh://me@server/run/user/1000/docker.sock`),
 dropped connections reconnect in the background, and `e` edits a project's
 Compose file on the server through the same connection. The host panel and
-System screen read the server's `/proc` over SSH, so they show the server's CPU,
-memory, load and disk, not your laptop's. Details are in
+System screen read the server's `/proc` and `/sys` over SSH, so they show the
+server's CPU, memory, load, disk and temperatures, not your laptop's. Details are in
 [Daemon connection](docs/usage.md#daemon-connection).
 
 ### Themes
