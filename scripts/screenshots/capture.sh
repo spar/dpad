@@ -19,11 +19,15 @@ if [ -z "$(docker ps -q --filter label=com.docker.compose.project=bookshop)" ]; 
 fi
 [ -d "$here/node_modules" ] || npm --prefix "$here" ci --no-audit --no-fund
 
-make -C "$root" --no-print-directory build
-dp="$root/bin/dpad"
 mkdir -p "$out"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# Stand-in temperature sensors, so the host panel shows its Temp row
+# wherever this runs; dp reads them instead of /sys.
+"$here/sensors.sh" "$work/sensors"
+export PATH="$work/sensors/bin:$PATH"
+dp="$work/dpad"
+make -C "$root" --no-print-directory build BIN="$dp" EXTRA_LDFLAGS="-X github.com/spar/dpad/internal/docker.sysfsRoot=$work/sensors/sys"
 # Icons on, whatever the terminal: the images embed the Nerd Font glyphs.
 echo 'icons: nerd' > "$work/icons.yaml"
 mkdir -p "$work/home/.config/dpad"

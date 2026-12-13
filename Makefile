@@ -1,7 +1,7 @@
 BIN     := bin/dpad
 PREFIX  ?= $(HOME)/.local
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/spar/dpad/cmd.version=$(VERSION)
+LDFLAGS := -s -w -X github.com/spar/dpad/cmd.version=$(VERSION) $(EXTRA_LDFLAGS)
 
 # Prefer the compose plugin, fall back to standalone docker-compose.
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo docker-compose)
@@ -100,6 +100,10 @@ website:
 # Records the running demo (make demo-up, then wait a few minutes) and rebuilds
 # the live demo on dpad.sh/try/. Run it by hand when the demo should change;
 # commit website/demo/snapshot.json.gz and website/public/demo/dpad.wasm.
+# Stand-in temperature sensors (scripts/screenshots/sensors.sh) give the
+# recording a Temp row.
+DEMO_SENSORS := $(or $(TMPDIR),/tmp)/dpad-demo-sensors
 website-demo:
-	go run ./website/demo/record website/demo/snapshot.json.gz
+	scripts/screenshots/sensors.sh $(DEMO_SENSORS)
+	PATH="$(DEMO_SENSORS)/bin:$$PATH" go run -ldflags '-X github.com/spar/dpad/internal/docker.sysfsRoot=$(DEMO_SENSORS)/sys' ./website/demo/record website/demo/snapshot.json.gz
 	website/demo/build.sh

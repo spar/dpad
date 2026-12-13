@@ -90,7 +90,7 @@ copies are stale.
 `/try/` runs the real TUI in the browser: `website/demo/main.go` compiled to
 WebAssembly, drawn by xterm.js (self-hosted in `public/demo/`), fed by
 `internal/demo`, which replays `demo/snapshot.json.gz`, a recording of the demo
-environment. The page loads the 16 MB wasm (about 4 MB over the wire) itself;
+environment. The page loads the 24 MB wasm (about 6 MB over the wire) itself;
 nothing else on the site does.
 
 It is rebuilt by hand, not on every change. To update it:

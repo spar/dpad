@@ -3,7 +3,7 @@ title: Monitor Docker containers on a remote server over SSH
 heading: Monitor Docker on a remote server over SSH
 nav: Remote Docker over SSH
 description: Watch and manage containers on a remote Docker host from your laptop with dpad and DOCKER_HOST=ssh://, including rootless Docker, saved contexts and reconnects.
-updated: 2026-12-06
+updated: 2026-12-13
 order: 2
 related: /docs/contexts/, /docs/edit-compose-file/, /docs/update-compose-images/
 -->
@@ -53,7 +53,7 @@ related: /docs/contexts/, /docs/edit-compose-file/, /docs/update-compose-images/
     <tr><td>Update Compose images (<kbd>u</kbd>)</td><td>Yes. Compose runs on the server in the project's folder when the files are there (<a href="/docs/update-compose-images/">guide</a>)</td></tr>
     <tr><td>Edit a Compose file (<kbd>e</kbd> on a project)</td><td>Yes. dp reads and writes the file on the server (<a href="/docs/edit-compose-file/">guide</a>)</td></tr>
     <tr><td>Open a published port in the browser (<kbd>w</kbd>)</td><td>Yes. The server's address, or an SSH tunnel for ports bound to <code>127.0.0.1</code> (<a href="#open-ports">below</a>)</td></tr>
-    <tr><td>Host panel and System screen (<kbd>I</kbd>)</td><td>Yes. The server's CPU, memory, load and disk, read from its <code>/proc</code> over one more SSH connection (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
+    <tr><td>Host panel and System screen (<kbd>I</kbd>)</td><td>Yes. The server's CPU, memory, load, disk and temperatures, read from its <code>/proc</code> and <code>/sys</code> over one more SSH connection (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
   </tbody>
 </table>
 <p>Compose updates and edits, and the host's own usage, need a POSIX shell on the server and key or agent authentication without prompts. Compose updates and edits also need Compose v2 there.</p>

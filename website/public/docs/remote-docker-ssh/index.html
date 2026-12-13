@@ -11,17 +11,17 @@
 <meta property="og:url" content="https://dpad.sh/docs/remote-docker-ssh/">
 <meta property="og:title" content="Monitor Docker containers on a remote server over SSH · dpad">
 <meta property="og:description" content="Watch and manage containers on a remote Docker host from your laptop with dpad and DOCKER_HOST=ssh://, including rootless Docker, saved contexts and reconnects.">
-<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=dc64744e87">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=7060740cc0">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/logo.svg?v=dc64744e87" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=dc64744e87">
+<link rel="icon" href="/assets/logo.svg?v=7060740cc0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=7060740cc0">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=dc64744e87">
+<link rel="stylesheet" href="/assets/site.css?v=7060740cc0">
 
 <script>(function () {
   var root = document.documentElement;
@@ -30,7 +30,7 @@
     if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
   } catch (e) {}
 })();</script>
-<script src="/assets/site.js?v=dc64744e87" defer></script>
+<script src="/assets/site.js?v=7060740cc0" defer></script>
 <script type="application/ld+json">
 [
   {
@@ -46,10 +46,10 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-06",
+    "dateModified": "2026-12-13",
     "description": "Watch and manage containers on a remote Docker host from your laptop with dpad and DOCKER_HOST=ssh://, including rootless Docker, saved contexts and reconnects.",
     "headline": "Monitor Docker on a remote server over SSH",
-    "image": "https://dpad.sh/assets/og-image.png?v=dc64744e87",
+    "image": "https://dpad.sh/assets/og-image.png?v=7060740cc0",
     "inLanguage": "en",
     "isPartOf": {
       "@type": "WebSite",
@@ -89,7 +89,7 @@
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="/"><img src="/assets/logo.svg?v=dc64744e87" alt="" width="34" height="34">dpad</a>
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=7060740cc0" alt="" width="34" height="34">dpad</a>
   <ul>
     <li><a href="/#install">Install</a></li>
     <li><a href="/#features">Features</a></li>
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Remote Docker over SSH</nav>
   <h1>Monitor Docker on a remote server over SSH</h1>
-  <p class="updated">Updated 6 December 2026</p>
+  <p class="updated">Updated 13 December 2026</p>
 <p class="lead">Run <code>dp</code> on your laptop and point it at the server. The terminal UI draws locally and only Docker data travels over SSH, so moving through lists never waits on the network.</p>
 
 <div class="install"><div class="cmd"><code><span class="p">$</span>DOCKER_HOST=ssh://me@server dp</code><button type="button" class="copy">copy</button></div></div>
@@ -187,7 +187,7 @@
     <tr><td>Update Compose images (<kbd>u</kbd>)</td><td>Yes. Compose runs on the server in the project's folder when the files are there (<a href="/docs/update-compose-images/">guide</a>)</td></tr>
     <tr><td>Edit a Compose file (<kbd>e</kbd> on a project)</td><td>Yes. dp reads and writes the file on the server (<a href="/docs/edit-compose-file/">guide</a>)</td></tr>
     <tr><td>Open a published port in the browser (<kbd>w</kbd>)</td><td>Yes. The server's address, or an SSH tunnel for ports bound to <code>127.0.0.1</code> (<a href="#open-ports">below</a>)</td></tr>
-    <tr><td>Host panel and System screen (<kbd>I</kbd>)</td><td>Yes. The server's CPU, memory, load and disk, read from its <code>/proc</code> over one more SSH connection (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
+    <tr><td>Host panel and System screen (<kbd>I</kbd>)</td><td>Yes. The server's CPU, memory, load, disk and temperatures, read from its <code>/proc</code> and <code>/sys</code> over one more SSH connection (<a href="/docs/docker-host-usage/">guide</a>)</td></tr>
   </tbody>
 </table>
 <p>Compose updates and edits, and the host's own usage, need a POSIX shell on the server and key or agent authentication without prompts. Compose updates and edits also need Compose v2 there.</p>

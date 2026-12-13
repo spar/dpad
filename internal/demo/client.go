@@ -83,9 +83,14 @@ func (c *Client) at(ts string, extra time.Duration) string {
 }
 
 func (c *Client) ConnectionLabel() string    { return "homelab" }
+func (c *Client) Endpoint() string           { return "ssh://sam@homelab" }
 func (c *Client) CLIEnvironment() []string   { return nil }
 func (c *Client) Close() error               { return nil }
 func (c *Client) Ping(context.Context) error { return nil }
+
+// The recording is of Docker, which has no pods.
+func (c *Client) Pods(context.Context) ([]docker.Pod, error)      { return nil, nil }
+func (c *Client) PodAction(context.Context, string, string) error { return errors.ErrUnsupported }
 
 func (c *Client) Containers(_ context.Context, all bool) ([]container.Summary, error) {
 	c.mu.Lock()

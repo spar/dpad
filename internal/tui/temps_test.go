@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ func sensorSample(at time.Time, busy, total uint64) docker.HostSample {
 	s.Sensors = []docker.Sensor{
 		{Chip: "acpitz", Input: "temp1", Value: 27.8, Crit: 119},
 		{Chip: "nvme", Input: "temp1", Label: "Composite", Value: 38.85, Max: 84.85, Crit: 84.85},
+		{Chip: "nvme", Input: "temp2", Label: "Sensor 2", Value: 42.85},
 		{Chip: "coretemp", Input: "temp1", Label: "Package id 0", Value: 54, Max: 80, Crit: 100},
 		{Chip: "coretemp", Input: "temp2", Label: "Core 0", Value: 49, Max: 80, Crit: 100},
 		{Chip: "coretemp", Input: "temp3", Label: "Core 1", Value: 53, Max: 80, Crit: 100},
@@ -46,7 +48,7 @@ func TestHostPanelTempRow(t *testing.T) {
 	a := sensorApp(t)
 	screen := ansi.Strip(a.render())
 	lines := strings.Split(screen, "\n")
-	if !strings.HasPrefix(lines[6], "  Temp    7 sensors") || lines[7] != "" || !strings.Contains(lines[8], "NAME") {
+	if !strings.HasPrefix(lines[6], "  Temp    8 sensors") || lines[7] != "" || !strings.Contains(lines[8], "NAME") {
 		t.Fatalf("the Temp row should follow Host:\n%s", screen)
 	}
 	// CPU sits under the CPU gauges, the GPU under MEM.
@@ -106,17 +108,27 @@ func TestSystemScreenSensors(t *testing.T) {
 	screen := ansi.Strip(a.render())
 	for _, want := range []string{
 		"SENSORS",
-		"54°C  coretemp · Package id 0 · high 80 · crit 100",
-		"2 cores 49–53°C",
+		"54°C  2 cores 49–53°C · coretemp · Package id 0 · high 80 · crit 100",
 		"41°C  NVIDIA GeForce RTX 3060 · 7% busy · 1.2G/12.0G",
-		"39°C  nvme · Composite · high 85 · crit 85",
+		"39°C  nvme · Composite · high 85 · crit 85 · Sensor 2 43°C",
 		"36°C  nct6798 · SYSTIN",
-		"28°C  acpitz · crit 119",
+		"other       ■■■■■■■■  28°C  acpitz · crit 119",
 		"fan2 1180 rpm   fan3 860 rpm",
 	} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("System screen lacks %q:\n%s", want, screen)
 		}
+	}
+	// Wide screens put the sensors beside disk usage.
+	if lines := strings.Split(screen, "\n"); !slices.ContainsFunc(lines, func(l string) bool {
+		return strings.Contains(l, "DISK USAGE") && strings.Contains(l, "SENSORS")
+	}) {
+		t.Errorf("SENSORS should sit beside DISK USAGE at 150 columns:\n%s", screen)
+	}
+	a.resize(80, 60)
+	narrow := ansi.Strip(a.render())
+	if !strings.Contains(narrow, "  SENSORS\n") || strings.Index(narrow, "SENSORS") > strings.Index(narrow, "DISK USAGE") {
+		t.Errorf("at 80 columns SENSORS should come before DISK USAGE:\n%s", narrow)
 	}
 	if strings.Contains(screen, "AUXTIN0") {
 		t.Errorf("an unconnected 127°C input should be left out:\n%s", screen)

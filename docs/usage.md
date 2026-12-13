@@ -1154,8 +1154,9 @@ connection drops, `dp` starts a new one without prompting, so key-based or
 agent authentication is needed for automatic recovery.
 
 The [host panel](#host-panel-and-system-screen) and System screen read the
-server's `/proc` through a second `ssh` connection that runs a small shell loop
-(`head`, `grep`, `cat`, `df` and `sleep`) until `dp` exits. It starts only when
+server's `/proc` and its temperature sensors in `/sys` through a second `ssh`
+connection that runs a small shell loop (shell builtins, `df` and `sleep`, plus
+`nvidia-smi` where it is installed) until `dp` exits. It starts only when
 one of them is shown, uses `BatchMode` so it never prompts, and if it fails the
 panel says so and it is retried every 15 seconds.
 
