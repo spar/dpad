@@ -374,6 +374,23 @@ named `<name>-<YYYYMMDD-HHMMSS>.log` and goes in the directory dp was started
 in, or in `logsDir` from `config.yaml` (a leading `~` is your home directory).
 Over SSH the file is written on your machine. The status line shows the path.
 
+To copy lines instead, press `y`. A cursor appears on the newest line on screen
+and new lines stop scrolling the view while you choose. `↑↓` (or `j` `k`, the
+page keys, `g` and `G`) move it; `v` marks where a range starts, and
+`shift+↑↓` extends a range a line at a time. `y` or `enter` copies the
+highlighted lines, so `y` `y` copies the newest line, and `esc` cancels. With
+mouse support on, a click puts the cursor on a line and dragging selects a
+range; `y` then copies it. `Y` copies every line the filter shows without
+choosing.
+
+Copies are plain text like `ctrl+s`: colors are left out, project logs keep the
+container name prefix, and timestamps are included when `t` shows them. They go
+to the clipboard the same way as the [copy menu](#copy-to-the-clipboard), with
+OSC 52 and, when dp runs locally, the system clipboard. Some terminals drop
+OSC 52 text larger than about 75 KB, so over SSH the status line warns about a
+copy that size; `ctrl+s` saves it to a file instead. After copying, the viewer
+follows new lines again if it was following before.
+
 ## Projects
 
 The Projects tab groups containers by their Compose project and service labels,

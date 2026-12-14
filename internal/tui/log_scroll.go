@@ -5,6 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/spar/dpad/internal/render"
 )
 
 // logScrollStep is how many columns ←→ pan.
@@ -20,6 +22,8 @@ type logScroll struct {
 	line             func(i int) string
 	longest          int
 	yOffset, xOffset int
+	// Lines from selFrom up to, not including, selEnd are drawn highlighted.
+	selFrom, selEnd int
 }
 
 func (s *logScroll) SetWidth(w int)  { s.width = w }
@@ -73,7 +77,61 @@ func (s *logScroll) AtBottom() bool  { return s.yOffset >= s.maxYOffset() }
 func (s *logScroll) SetYOffset(n int) {
 	s.yOffset = min(max(n, 0), s.maxYOffset())
 }
-func (s *logScroll) GotoTop()    { s.yOffset = 0 }
+func (s *logScroll) GotoTop() { s.yOffset = 0 }
+
+// rowOf is the first screen row of line i, counted from the top of the content.
+func (s *logScroll) rowOf(i int) int {
+	if !s.SoftWrap {
+		return i
+	}
+	row := 0
+	for j := range i {
+		row += s.rows(j)
+	}
+	return row
+}
+
+// lineAt returns the line drawn on screen row y of the pane, or -1.
+func (s *logScroll) lineAt(y int) int {
+	if y < 0 || y >= s.height {
+		return -1
+	}
+	row := s.yOffset + y
+	if !s.SoftWrap {
+		if row < len(s.widths) {
+			return row
+		}
+		return -1
+	}
+	for i := range s.widths {
+		if row < s.rows(i) {
+			return i
+		}
+		row -= s.rows(i)
+	}
+	return -1
+}
+
+// lastShown is the last line on screen, or -1 when there are none.
+func (s *logScroll) lastShown() int {
+	for y := s.height - 1; y >= 0; y-- {
+		if i := s.lineAt(y); i >= 0 {
+			return i
+		}
+	}
+	return -1
+}
+
+// show scrolls as little as it can to bring every row of line i on screen.
+func (s *logScroll) show(i int) {
+	top := s.rowOf(i)
+	if bottom := top + s.rows(i) - 1; bottom >= s.yOffset+s.height {
+		s.SetYOffset(bottom - s.height + 1)
+	}
+	if top < s.yOffset {
+		s.SetYOffset(top)
+	}
+}
 func (s *logScroll) GotoBottom() { s.yOffset = s.maxYOffset() }
 
 // SetXOffset pans; wrapped lines have nothing to pan to.
@@ -107,7 +165,10 @@ func (s *logScroll) View() string {
 		cut := s.xOffset > 0 || s.longest > s.width
 		for i := s.yOffset; i < len(s.widths) && len(out) < s.height; i++ {
 			l := s.line(i)
-			if cut {
+			switch {
+			case s.selected(i):
+				l = s.highlight(ansi.Cut(ansi.Strip(l), s.xOffset, s.xOffset+s.width))
+			case cut:
 				l = ansi.Cut(l, s.xOffset, s.xOffset+s.width)
 			}
 			out = append(out, l)
@@ -121,14 +182,33 @@ func (s *logScroll) View() string {
 	}
 	for ; i < len(s.widths) && len(out) < s.height; i++ {
 		l := s.line(i)
+		selected := s.selected(i)
+		if selected {
+			l = ansi.Strip(l)
+		}
 		if s.widths[i] <= s.width {
+			if selected {
+				l = s.highlight(l)
+			}
 			out = append(out, l)
 			continue
 		}
 		for row := skip; row < s.rows(i) && len(out) < s.height; row++ {
-			out = append(out, ansi.Cut(l, row*s.width, (row+1)*s.width))
+			part := ansi.Cut(l, row*s.width, (row+1)*s.width)
+			if selected {
+				part = s.highlight(part)
+			}
+			out = append(out, part)
 		}
 		skip = 0
 	}
 	return strings.Join(out, "\n")
+}
+
+func (s *logScroll) selected(i int) bool { return i >= s.selFrom && i < s.selEnd }
+
+// highlight draws a selected row across the whole pane. The row is plain
+// text, since the line's own styles would reset the highlight.
+func (s *logScroll) highlight(row string) string {
+	return render.Selected.Render(row + strings.Repeat(" ", max(s.width-ansi.StringWidth(row), 0)))
 }

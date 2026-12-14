@@ -322,7 +322,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return nil
 	case tea.KeyPressMsg:
 		return a.handleKey(msg)
-	case tea.MouseClickMsg, tea.MouseWheelMsg:
+	case tea.MouseClickMsg, tea.MouseMotionMsg, tea.MouseWheelMsg:
 		return a.handleMouse(msg.(tea.MouseMsg))
 	case commandDoneMsg:
 		a.flash = fmt.Sprintf("%s on %s: exited", msg.name, msg.target)
@@ -1038,6 +1038,9 @@ var logsHelp = []action{
 	keyAction("ctrl+l", "clear the filter"),
 	keyAction("w", "wrap long lines (off: ←→ pans)"),
 	keyAction("t", "show timestamps"),
+	keyAction("y", "select lines to copy: ↑↓ move, v marks a range, y copies"),
+	keyAction("Y", "copy every shown line to the clipboard"),
+	{keys: "click, drag", help: "select a line, or drag over a range, then y copies"},
 	keyAction("ctrl+s", "save the shown lines to a plain text file"),
 	{keys: "↑↓ / j k", help: "scroll a line"},
 	{keys: "pgup/pgdn, b/space, u/d", help: "scroll a page or half a page"},

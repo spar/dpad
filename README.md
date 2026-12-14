@@ -225,6 +225,7 @@ saved current context.
 - Log levels are highlighted in plain text, JSON, logfmt and nginx formats.
 - Press `/` to filter by regular expression. Matches are highlighted and new lines are filtered as they arrive.
 - `w` wraps long lines and `t` shows timestamps.
+- `y` puts a cursor on the newest line: `y` again copies it, `v` or `shift+↑↓` selects a range, and a mouse click or drag works too. `Y` copies every line the filter shows.
 - `ctrl+s` saves the lines on screen, filter applied, to a plain text file for a bug report.
 - Project logs follow containers as they are scaled, recreated or restarted, and resume from the last timestamp after a reconnect.
 
