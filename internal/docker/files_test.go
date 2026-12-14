@@ -89,10 +89,10 @@ func makeTar(t *testing.T, entries ...tarEntry) []byte {
 }
 
 func TestParseFind(t *testing.T) {
-	out := "41ed 4096 1701730321 root /etc/./nginx\n" +
-		"81a4 1024 1701730321 101 /etc/./my file.conf\n" +
-		"a1ff 9 1701730321 root /etc/./localtime\n" +
-		"89ed 5 1701730321 root /etc/./suid\n" +
+	out := "41ed 4096 1701730321 0 root /etc/./nginx\n" +
+		"81a4 1024 1701730321 101 UNKNOWN /etc/./my file.conf\n" +
+		"a1ff 9 1701730321 0 root /etc/./localtime\n" +
+		"89ed 5 1701730321 0 root /etc/./suid\n" +
 		"garbage line\n"
 	got := parseFind([]byte(out))
 	if len(got) != 4 {

@@ -290,6 +290,14 @@ func (c *Client) CopyTo(context.Context, string, string, string, *atomic.Int64) 
 	return docker.CopyResult{}, errDemo
 }
 
+func (c *Client) HelperImage(context.Context) (string, error) { return "", errDemo }
+
+func (c *Client) PullImage(context.Context, string, *atomic.Int64) error { return errDemo }
+
+func (c *Client) StartVolumeHelper(context.Context, string, string, bool) (string, func(), error) {
+	return "", nil, errDemo
+}
+
 // PortURL points at localhost: the demo's daemon is pretend-local.
 func (c *Client) PortURL(_ context.Context, p docker.WebPort, _ bool) (string, error) {
 	return "http://localhost:" + strconv.Itoa(int(p.Public)), nil

@@ -659,6 +659,30 @@ func (m *multiClient) CopyTo(ctx context.Context, id, src, dir string, sent *ato
 	return c.CopyTo(ctx, id, src, dir, sent)
 }
 
+func (m *multiClient) HelperImage(ctx context.Context) (string, error) {
+	c, err := m.focusedClient()
+	if err != nil {
+		return "", err
+	}
+	return c.HelperImage(ctx)
+}
+
+func (m *multiClient) PullImage(ctx context.Context, ref string, read *atomic.Int64) error {
+	c, err := m.focusedClient()
+	if err != nil {
+		return err
+	}
+	return c.PullImage(ctx, ref, read)
+}
+
+func (m *multiClient) StartVolumeHelper(ctx context.Context, volume, image string, readOnly bool) (string, func(), error) {
+	c, err := m.focusedClient()
+	if err != nil {
+		return "", nil, err
+	}
+	return c.StartVolumeHelper(ctx, volume, image, readOnly)
+}
+
 func (m *multiClient) act(ctx context.Context, id string, f func(dockerClient) func(context.Context, string) error) error {
 	c, err := m.route(id)
 	if err != nil {
