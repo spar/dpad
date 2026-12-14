@@ -60,29 +60,38 @@ func (c *Client) ListFiles(ctx context.Context, id, dir string, read *atomic.Int
 }
 
 // findCommand lists dir's entries one per line as "<raw mode in hex> <size>
-// <mtime> <owner> <path>". Both GNU and BusyBox find and stat accept it, and
+// <mtime> <uid> <owner> <path>". Both GNU and BusyBox find and stat accept it, and
 // it needs no shell. The trailing /. lists a symlinked directory's contents.
 func findCommand(dir string) []string {
-	return []string{"find", strings.TrimSuffix(dir, "/") + "/.", "-mindepth", "1", "-maxdepth", "1", "-exec", "stat", "-c", "%f %s %Y %U %n", "{}", "+"}
+	return []string{"find", strings.TrimSuffix(dir, "/") + "/.", "-mindepth", "1", "-maxdepth", "1", "-exec", "stat", "-c", "%f %s %Y %u %U %n", "{}", "+"}
 }
 
 func parseFind(out []byte) []FileEntry {
 	var entries []FileEntry
 	for line := range strings.Lines(string(out)) {
-		f := strings.SplitN(strings.TrimSuffix(line, "\n"), " ", 5)
-		if len(f) != 5 {
+		f := strings.SplitN(strings.TrimSuffix(line, "\n"), " ", 6)
+		if len(f) != 6 {
 			continue
 		}
 		raw, err1 := strconv.ParseUint(f[0], 16, 32)
 		size, err2 := strconv.ParseInt(f[1], 10, 64)
 		mtime, err3 := strconv.ParseInt(f[2], 10, 64)
-		name := path.Base(f[4])
+		name := path.Base(f[5])
 		if err1 != nil || err2 != nil || err3 != nil || name == "." || name == "/" {
 			continue
 		}
-		entries = append(entries, FileEntry{Name: name, Mode: unixMode(uint32(raw)), Size: size, ModTime: time.Unix(mtime, 0), Owner: f[3]})
+		entries = append(entries, FileEntry{Name: name, Mode: unixMode(uint32(raw)), Size: size, ModTime: time.Unix(mtime, 0), Owner: owner(f[3], f[4])})
 	}
 	return entries
+}
+
+// owner prefers the user name, but stat prints UNKNOWN for a user the
+// container's /etc/passwd lacks, as in a helper reading a volume.
+func owner(uid, name string) string {
+	if name == "UNKNOWN" {
+		return uid
+	}
+	return name
 }
 
 // unixMode converts a stat(2) st_mode to an fs.FileMode.
