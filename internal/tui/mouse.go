@@ -41,6 +41,10 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 			a.help, a.helpTop = false, 0
 			return nil
 		}
+		if a.logs != nil && a.screen() == a.logs && !a.typing() {
+			a.logs.clickLine(m.Y-(bodyTop-1+a.headerRows()), false)
+			return nil
+		}
 		if a.overlay() || a.typing() {
 			return nil
 		}
@@ -60,6 +64,10 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 		if double {
 			a.click = lastClick{}
 			return a.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+		}
+	case tea.MouseMotionMsg:
+		if m.Button == tea.MouseLeft && a.logs != nil && a.screen() == a.logs && !a.typing() {
+			a.logs.clickLine(m.Y-(bodyTop-1+a.headerRows()), true)
 		}
 	}
 	return nil

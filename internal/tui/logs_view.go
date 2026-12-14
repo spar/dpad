@@ -55,11 +55,13 @@ type (
 type LogsView struct {
 	name          string
 	fileName      string // base of the saved file's name
-	saved         string // status after ctrl+s, until the next key
+	notice        string // status after ctrl+s or a copy, until the next key
 	ch            chan docker.LogLine
 	errc          chan error
 	cancel        context.CancelFunc
 	lines         []bufferedLog
+	shown         []int // buffer index of each line the filter keeps
+	sel           logSelection
 	vp            logScroll
 	ended         bool
 	err           error
@@ -247,7 +249,7 @@ func (v *LogsView) text(line docker.LogLine) string {
 }
 
 func (v *LogsView) rebuild() {
-	atBottom := v.vp.AtBottom() && !v.animating
+	atBottom := v.vp.AtBottom() && !v.animating && !v.sel.on
 	shown := make([]int, 0, len(v.lines))
 	widths := make([]int, 0, len(v.lines))
 	for i, l := range v.lines {
@@ -256,7 +258,7 @@ func (v *LogsView) rebuild() {
 			widths = append(widths, render.LogLineWidth(l.line, v.prefixWidth, v.timestamps, l.width))
 		}
 	}
-	v.visible = len(shown)
+	v.visible, v.shown = len(shown), shown
 	if len(shown) == 0 && v.query != "" {
 		v.vp.SetContentLines([]string{"no matching log lines"})
 	} else {
@@ -291,7 +293,7 @@ func (v *LogsView) Update(msg tea.Msg) tea.Cmd {
 		if msg.ch != v.ch {
 			return nil
 		}
-		following := v.vp.AtBottom() && !v.animating
+		following := v.vp.AtBottom() && !v.animating && !v.sel.on
 		if v.project != nil {
 			width := v.prefixWidth
 			for _, line := range msg.lines {
@@ -316,6 +318,10 @@ func (v *LogsView) Update(msg tea.Msg) tea.Cmd {
 				}
 			}
 			v.lines = v.lines[over:]
+			v.sel.cursor = max(v.sel.cursor-over, 0)
+			if v.sel.anchor >= 0 {
+				v.sel.anchor = max(v.sel.anchor-over, 0)
+			}
 		}
 		v.rebuild()
 		return v.wait()
@@ -461,13 +467,28 @@ func abs(n int) int {
 	return n
 }
 
-func (v *LogsView) View() string { return v.vp.View() }
+func (v *LogsView) View() string {
+	v.vp.selFrom, v.vp.selEnd = 0, 0
+	if v.sel.on && len(v.shown) > 0 {
+		from, to := v.selRange()
+		v.vp.selFrom, v.vp.selEnd = from, to+1
+	}
+	return v.vp.View()
+}
 
 func (v *LogsView) Status() string {
-	if v.saved != "" {
-		return v.saved
+	if v.notice != "" {
+		return v.notice
 	}
 	s := "logs: " + render.Accent.Render(v.name)
+	if v.sel.on && len(v.shown) > 0 {
+		// The selection comes first: project details would push it off a narrow status line.
+		s += v.selectStatus()
+		if v.query != "" {
+			s += " · filter: " + v.query
+		}
+		return s
+	}
 	if v.project != nil {
 		s += fmt.Sprintf(" · %d sources (%d following, %d reconnecting)", v.projectState.sources, v.projectState.following, v.projectState.retrying)
 		if v.projectState.notice != "" {
@@ -504,16 +525,30 @@ func (v *LogsView) Footer() string {
 	if v.searching {
 		return v.search.View() + " " + render.Dim.Render(logSearchHints)
 	}
-	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "w", "wrap", "t", "timestamps", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "t"}, 1)
+	if v.sel.on {
+		return fitHints(v.vp.width, []string{"esc", "cancel", "↑↓", "move", "v", "start range", "shift+↑↓", "extend", "y", "copy", "Y", "copy all shown", "?", "help"}, []string{"shift+↑↓", "Y"}, 1)
+	}
+	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "y", "copy", "w", "wrap", "t", "timestamps", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "t", "w"}, 1)
 }
 
 func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
-	v.saved = ""
+	v.notice = ""
 	if !v.searching {
-		switch key := msg.String(); {
+		key := msg.String()
+		if v.sel.on {
+			if cmd, ok := v.selectKey(key); ok {
+				return cmd
+			}
+		}
+		switch {
 		case key == "ctrl+s":
-			v.saved = v.save(a.logsDir, time.Now())
+			v.notice = v.save(a.logsDir, time.Now())
 			return nil
+		case key == "y":
+			v.startSelect()
+			return nil
+		case key == "Y":
+			return v.copyShown(0, len(v.shown))
 		case closeKey(key):
 			v.Close()
 			a.logs = nil
@@ -525,7 +560,11 @@ func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 			return a.openPalette()
 		}
 	}
-	return v.Update(msg)
+	cmd := v.Update(msg)
+	if v.sel.on && len(v.shown) > 0 {
+		v.vp.show(v.pos(v.sel.cursor))
+	}
+	return cmd
 }
 
 var unsafeFileChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
