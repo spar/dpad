@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Copy a container ID, IP or env value from a Docker TUI · dpad</title>
-<meta name="description" content="Copy a container&#39;s name, ID, IP, image, an environment variable, label or mount path from dpad with y, locally or over SSH with OSC 52 and tmux.">
+<meta name="description" content="Copy a container&#39;s name, ID, IP, image, an environment variable, label, mount path or log lines from dpad with y, locally or over SSH with OSC 52 and tmux.">
 <link rel="canonical" href="https://dpad.sh/docs/copy-to-clipboard/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="dpad">
 <meta property="og:url" content="https://dpad.sh/docs/copy-to-clipboard/">
 <meta property="og:title" content="Copy a container ID, IP or env value from a Docker TUI · dpad">
-<meta property="og:description" content="Copy a container&#39;s name, ID, IP, image, an environment variable, label or mount path from dpad with y, locally or over SSH with OSC 52 and tmux.">
+<meta property="og:description" content="Copy a container&#39;s name, ID, IP, image, an environment variable, label, mount path or log lines from dpad with y, locally or over SSH with OSC 52 and tmux.">
 <meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=7060740cc0">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -46,8 +46,8 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-05",
-    "description": "Copy a container's name, ID, IP, image, an environment variable, label or mount path from dpad with y, locally or over SSH with OSC 52 and tmux.",
+    "dateModified": "2026-12-14",
+    "description": "Copy a container's name, ID, IP, image, an environment variable, label, mount path or log lines from dpad with y, locally or over SSH with OSC 52 and tmux.",
     "headline": "Copy values to the clipboard",
     "image": "https://dpad.sh/assets/og-image.png?v=7060740cc0",
     "inLanguage": "en",
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Copy to clipboard</nav>
   <h1>Copy values to the clipboard</h1>
-  <p class="updated">Updated 5 December 2026</p>
+  <p class="updated">Updated 14 December 2026</p>
 <p class="lead">Getting a container ID or an IP out of a terminal UI usually means a mouse selection that picks up borders and padding. In dpad, press <kbd>y</kbd> and pick the value.</p>
 
 <h2>From a list</h2>
@@ -164,6 +164,16 @@
 <p>In details (<kbd>d</kbd>), <kbd>y</kbd> lists the name, ID, image, command, working directory, Compose files, IPs, every environment variable, every label, and each mount's source and volume name. Press <kbd>/</kbd> and type part of a name, such as <code>DATABASE</code>, to narrow the list.</p>
 <p>Secret-looking variables stay masked in the list and copy only after <kbd>s</kbd> reveals them. The status line names a copied secret but doesn't show its value.</p>
 
+<h2 id="from-the-log-viewer">From the log viewer</h2>
+<p>Mouse selection in a terminal UI picks up whatever is beside the text and breaks on wrapped or panned lines. The log viewer has its own line cursor instead.</p>
+<ol>
+  <li>Press <kbd>y</kbd>. A cursor appears on the newest line on screen, and new lines stop scrolling the view while you choose.</li>
+  <li>Move it with <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>j</kbd> <kbd>k</kbd>, the page keys, <kbd>g</kbd> and <kbd>G</kbd>. For several lines, press <kbd>v</kbd> where the range starts and move to where it ends, or hold <kbd>shift</kbd> with <kbd>↑</kbd> <kbd>↓</kbd>.</li>
+  <li>Press <kbd>y</kbd> or <kbd>enter</kbd> to copy, or <kbd>esc</kbd> to cancel. <kbd>y</kbd> <kbd>y</kbd> copies the newest line.</li>
+</ol>
+<p>With mouse support on, click a line to put the cursor there, or drag across lines to select a range, then press <kbd>y</kbd>. <kbd>Y</kbd> copies every line the <kbd>/</kbd> filter shows, without choosing.</p>
+<p>Lines are copied as plain text, without colors. Project logs keep each line's container name, and timestamps are included when <kbd>t</kbd> shows them, the same as <a href="/docs/compose-logs/#save-logs-to-a-file">saving logs</a> with <kbd>ctrl+s</kbd>.</p>
+
 <h2>Over SSH and in tmux</h2>
 <p>dpad sends the value to your terminal with the OSC 52 escape sequence, so it lands on the clipboard of the machine you're sitting at even when <code>dp</code> runs on a server over SSH. When <code>dp</code> runs locally it also uses the system clipboard (<code>pbcopy</code>, the Windows clipboard, or <code>wl-copy</code>, <code>xclip</code> or <code>xsel</code> on Linux), so terminals without OSC 52 work too.</p>
 <ul>
@@ -171,6 +181,7 @@
   <li>tmux ignores clipboard requests from programs by default. Allow them with:
 <pre><span class="p">$</span> tmux set -s set-clipboard on</pre>
   or add <code>set -s set-clipboard on</code> to <code>~/.tmux.conf</code>.</li>
+  <li>Some terminals drop OSC 52 text past about 75 KB (100,000 bytes once encoded). Over SSH, dpad warns when a log copy is that large; save it with <kbd>ctrl+s</kbd> instead.</li>
 </ul>
 <p class="callout">Source: the <a href="https://github.com/tmux/tmux/wiki/Clipboard">tmux clipboard wiki</a>: the default, <code>external</code>, forbids applications inside tmux from setting the clipboard; <code>on</code> allows it.</p>
 

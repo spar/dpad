@@ -2,8 +2,8 @@
 title: Copy a container ID, IP or env value from a Docker TUI
 heading: Copy values to the clipboard
 nav: Copy to clipboard
-description: Copy a container's name, ID, IP, image, an environment variable, label or mount path from dpad with y, locally or over SSH with OSC 52 and tmux.
-updated: 2026-12-05
+description: Copy a container's name, ID, IP, image, an environment variable, label, mount path or log lines from dpad with y, locally or over SSH with OSC 52 and tmux.
+updated: 2026-12-14
 order: 15
 related: /docs/keys/, /docs/remote-docker-ssh/, /docs/config/
 -->
@@ -30,6 +30,16 @@ related: /docs/keys/, /docs/remote-docker-ssh/, /docs/config/
 <p>In details (<kbd>d</kbd>), <kbd>y</kbd> lists the name, ID, image, command, working directory, Compose files, IPs, every environment variable, every label, and each mount's source and volume name. Press <kbd>/</kbd> and type part of a name, such as <code>DATABASE</code>, to narrow the list.</p>
 <p>Secret-looking variables stay masked in the list and copy only after <kbd>s</kbd> reveals them. The status line names a copied secret but doesn't show its value.</p>
 
+<h2 id="from-the-log-viewer">From the log viewer</h2>
+<p>Mouse selection in a terminal UI picks up whatever is beside the text and breaks on wrapped or panned lines. The log viewer has its own line cursor instead.</p>
+<ol>
+  <li>Press <kbd>y</kbd>. A cursor appears on the newest line on screen, and new lines stop scrolling the view while you choose.</li>
+  <li>Move it with <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>j</kbd> <kbd>k</kbd>, the page keys, <kbd>g</kbd> and <kbd>G</kbd>. For several lines, press <kbd>v</kbd> where the range starts and move to where it ends, or hold <kbd>shift</kbd> with <kbd>↑</kbd> <kbd>↓</kbd>.</li>
+  <li>Press <kbd>y</kbd> or <kbd>enter</kbd> to copy, or <kbd>esc</kbd> to cancel. <kbd>y</kbd> <kbd>y</kbd> copies the newest line.</li>
+</ol>
+<p>With mouse support on, click a line to put the cursor there, or drag across lines to select a range, then press <kbd>y</kbd>. <kbd>Y</kbd> copies every line the <kbd>/</kbd> filter shows, without choosing.</p>
+<p>Lines are copied as plain text, without colors. Project logs keep each line's container name, and timestamps are included when <kbd>t</kbd> shows them, the same as <a href="/docs/compose-logs/#save-logs-to-a-file">saving logs</a> with <kbd>ctrl+s</kbd>.</p>
+
 <h2>Over SSH and in tmux</h2>
 <p>dpad sends the value to your terminal with the OSC 52 escape sequence, so it lands on the clipboard of the machine you're sitting at even when <code>dp</code> runs on a server over SSH. When <code>dp</code> runs locally it also uses the system clipboard (<code>pbcopy</code>, the Windows clipboard, or <code>wl-copy</code>, <code>xclip</code> or <code>xsel</code> on Linux), so terminals without OSC 52 work too.</p>
 <ul>
@@ -37,6 +47,7 @@ related: /docs/keys/, /docs/remote-docker-ssh/, /docs/config/
   <li>tmux ignores clipboard requests from programs by default. Allow them with:
 <pre><span class="p">$</span> tmux set -s set-clipboard on</pre>
   or add <code>set -s set-clipboard on</code> to <code>~/.tmux.conf</code>.</li>
+  <li>Some terminals drop OSC 52 text past about 75 KB (100,000 bytes once encoded). Over SSH, dpad warns when a log copy is that large; save it with <kbd>ctrl+s</kbd> instead.</li>
 </ul>
 <p class="callout">Source: the <a href="https://github.com/tmux/tmux/wiki/Clipboard">tmux clipboard wiki</a>: the default, <code>external</code>, forbids applications inside tmux from setting the clipboard; <code>on</code> allows it.</p>
 

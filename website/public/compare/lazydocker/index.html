@@ -46,7 +46,7 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-07",
+    "dateModified": "2026-12-14",
     "description": "An honest comparison of dpad and lazydocker, two open source terminal UIs for Docker and Compose: logs, stats, Compose, SSH, installs, and when to pick each.",
     "headline": "dpad vs lazydocker",
     "image": "https://dpad.sh/assets/og-image.png?v=7060740cc0",
@@ -140,9 +140,9 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/compare/">Compare</a> <span>›</span> dpad vs lazydocker</nav>
   <h1>dpad vs lazydocker</h1>
-  <p class="updated">Updated 7 December 2026</p>
+  <p class="updated">Updated 14 December 2026</p>
 <p class="lead">Both are open source terminal UIs for Docker and Docker Compose, written in Go. lazydocker is the established one, with a large community. dpad is newer and also works as a drop-in for everyday <code>docker</code> commands. Many people will be happy with either; this page lays out where they differ so you can choose.</p>
-<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2, the Podman row on 2 December 2026, and the rows for layers, newer images, bulk actions, ports and saving logs on 7 December 2026. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
+<p class="callout">Checked against lazydocker's <a href="https://github.com/jesseduffield/lazydocker">README</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/Config.md">Config.md</a>, <a href="https://github.com/jesseduffield/lazydocker/blob/master/docs/keybindings/Keybindings_en.md">keybindings</a> and <a href="https://github.com/jesseduffield/lazydocker/releases">release notes</a> on 28 November 2026, for lazydocker v0.25.2, the Podman row on 2 December 2026, and the rows for layers, newer images, bulk actions, ports and saving logs on 7 December 2026, and copying log lines on 14 December 2026. "Not documented" means we couldn't find it there, not that it can't be done. Spotted a mistake? <a href="https://github.com/spar/dpad/issues">Open an issue</a> and we'll fix it.</p>
 
 <h2>Pick lazydocker if</h2>
 <ul>
@@ -182,6 +182,7 @@
     <tr><td>Act on several items at once</td><td>mark rows, one preview, a result per row</td><td>bulk commands (<kbd>b</kbd>) on each panel</td></tr>
     <tr><td>Open a published port in the browser</td><td>yes (<kbd>w</kbd>), with an SSH tunnel for ports bound to the server's <code>127.0.0.1</code></td><td>yes (<kbd>w</kbd>)</td></tr>
     <tr><td>Save logs to a file</td><td>yes (<kbd>ctrl+s</kbd>), with the filter applied</td><td>not documented</td></tr>
+    <tr><td>Copy log lines to the clipboard</td><td>yes: a line, a range or every shown line (<kbd>y</kbd>, <kbd>Y</kbd>), also over SSH</td><td>not documented</td></tr>
     <tr><td>Attach to a container</td><td>no (shell with <kbd>e</kbd>)</td><td>yes, plus exec shell</td></tr>
     <tr><td>Custom commands</td><td>yes, per container or project</td><td>yes, plus replaceable command templates</td></tr>
     <tr><td>Mouse</td><td>yes</td><td>yes</td></tr>
