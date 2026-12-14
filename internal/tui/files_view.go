@@ -131,11 +131,18 @@ type filesView struct {
 	put    *filePut
 	note   string
 	noteOK bool
+
+	vol volumeAccess
 }
 
 func (a *App) openFiles(id, name string) tea.Cmd {
+	v := a.newFilesView(a.client, id, name)
+	return v.load("/", "")
+}
+
+func (a *App) newFilesView(c dockerClient, id, name string) *filesView {
 	ctx, cancel := context.WithCancel(a.ctx)
-	v := &filesView{ctx: ctx, cancel: cancel, client: a.client, id: id, name: name, dir: "/"}
+	v := &filesView{ctx: ctx, cancel: cancel, client: c, id: id, name: name, dir: "/"}
 	v.list = list[docker.FileEntry]{
 		columns: []render.Column{{Header: "NAME", Min: 12}, {Header: "SIZE", Align: render.Right}, {Header: "MODIFIED"}, {Header: "MODE", Drop: 2}, {Header: "OWNER", Drop: 1}},
 		keys:    []sortx.Key{sortx.Name, sortx.Size, sortx.Created},
@@ -155,7 +162,7 @@ func (a *App) openFiles(id, name string) tea.Cmd {
 	}
 	v.SetSize(a.width, a.bodyHeight())
 	a.files = v
-	return v.load("/", "")
+	return v
 }
 
 // sortFiles puts directories first when sorting by name, as ls -F users
@@ -282,7 +289,7 @@ func (v *filesView) load(dir, selected string) tea.Cmd {
 		v.show(dir, entries, nil, selected)
 		return nil
 	}
-	ctx, progress, gen, tick := v.start("reading "+dir, 0)
+	ctx, progress, gen, tick := v.start("reading "+v.rel(dir), 0)
 	return tea.Batch(tick, func() tea.Msg {
 		listing, err := v.client.ListFiles(ctx, v.id, dir, progress)
 		return filesMsg{v: v, gen: gen, dir: dir, selected: selected, listing: listing, err: err}
@@ -291,7 +298,7 @@ func (v *filesView) load(dir, selected string) tea.Cmd {
 
 func (v *filesView) show(dir string, entries []docker.FileEntry, err error, selected string) {
 	v.dir = dir
-	v.loading = "reading " + dir + "…"
+	v.loading = "reading " + v.rel(dir) + "…"
 	v.filter = ""
 	v.setItems(slices.Clone(entries), err)
 	v.cur.key, v.top = selected, 0
@@ -311,6 +318,9 @@ func (v *filesView) selected() (docker.FileEntry, bool) {
 }
 
 func (v *filesView) Update(msg tea.Msg) tea.Cmd {
+	if cmd, ok := v.updateVolume(msg); ok {
+		return cmd
+	}
 	switch msg := msg.(type) {
 	case filesTickMsg:
 		if msg.v == v && msg.gen == v.gen && v.busy != "" {
@@ -356,7 +366,11 @@ func (v *filesView) Update(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		v.stop()
-		v.note, v.noteOK = copyNote(msg.out, msg.res, msg.err), msg.err == nil
+		res := msg.res
+		if !msg.out {
+			res.To = v.rel(res.To)
+		}
+		v.note, v.noteOK = copyNote(msg.out, res, msg.err), msg.err == nil
 		if msg.err == nil && !msg.out {
 			v.tree = nil
 			return v.load(v.dir, path.Base(msg.res.To))
@@ -407,7 +421,7 @@ func copyNote(out bool, res docker.CopyResult, err error) string {
 }
 
 func (v *filesView) readText(p string) tea.Cmd {
-	ctx, _, gen, tick := v.start("reading "+p, 0)
+	ctx, _, gen, tick := v.start("reading "+v.rel(p), 0)
 	return tea.Batch(tick, func() tea.Msg {
 		data, size, err := v.client.ReadFile(ctx, v.id, p, maxFileView)
 		return fileTextMsg{v: v, gen: gen, path: p, data: data, size: size, err: err}
@@ -418,7 +432,7 @@ func (v *filesView) openText(p string, data []byte, size int64) {
 	t := &fileText{path: p, size: size, vp: viewport.New(viewport.WithWidth(v.width), viewport.WithHeight(v.height))}
 	t.binary = bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0
 	if t.binary {
-		t.vp.SetContent(render.Dim.Render(fmt.Sprintf("%s is a binary file (%s). ctrl+s downloads it.", p, render.Size(size))))
+		t.vp.SetContent(render.Dim.Render(fmt.Sprintf("%s is a binary file (%s). ctrl+s downloads it.", printable(v.rel(p)), render.Size(size))))
 	} else {
 		text := strings.ReplaceAll(strings.TrimSuffix(string(data), "\n"), "\t", "    ")
 		lines := strings.Split(text, "\n")
@@ -460,6 +474,9 @@ func (v *filesView) View() string {
 	if v.put != nil {
 		return v.putView()
 	}
+	if v.vol.askPull {
+		return v.pullView()
+	}
 	if !v.loaded && v.busy != "" {
 		return render.Dim.Render(v.busyText())
 	}
@@ -471,9 +488,13 @@ func (v *filesView) putView() string {
 	if v.put.sum.Dir {
 		what = fmt.Sprintf("directory %s (%s, %s)", filepath.Base(v.put.src), plural(v.put.sum.Files, "file"), render.Size(v.put.sum.Bytes))
 	}
-	dest := path.Join(v.dir, filepath.Base(v.put.src))
+	dest := v.rel(path.Join(v.dir, filepath.Base(v.put.src)))
+	to := v.name
+	if v.vol.name != "" {
+		to = "volume " + v.vol.name
+	}
 	lines := []string{
-		render.Header.Render("Upload to " + v.name),
+		render.Header.Render("Upload to " + to),
 		"",
 		"From this computer: " + render.Bold.Render(printable(v.put.src)),
 		"What:               " + printable(what),
@@ -487,7 +508,14 @@ func (v *filesView) putView() string {
 			lines = append(lines, render.Warn.Render(printable(dest)+" exists and will be replaced."))
 		}
 	}
-	lines = append(lines, render.Dim.Render(ansi.Wrap("Uploaded files belong to root, as with docker cp. A read-only file system refuses them.", max(v.width, 20), "")))
+	note := "Uploaded files belong to root, as with docker cp. A read-only file system refuses them."
+	switch {
+	case v.vol.helper:
+		note = "Uploaded files belong to root, as with docker cp. dp starts a second helper container with the volume mounted read-write for the upload."
+	case v.vol.name != "" && v.vol.readOnly:
+		note = v.name + " mounts the volume read-only, so the upload will fail."
+	}
+	lines = append(lines, render.Dim.Render(ansi.Wrap(note, max(v.width, 20), "")))
 	return strings.Join(lines, "\n")
 }
 
@@ -508,10 +536,14 @@ func (v *filesView) busyText() string {
 // Status names the container and the directory or file, then a running
 // operation or the last result if there is one, else the details.
 func (v *filesView) Status() string {
-	s := "files: " + render.Accent.Render(v.name) + " · " + render.Bold.Render(printable(v.dir))
-	if v.text != nil {
-		s = "files: " + render.Accent.Render(v.name) + " · " + render.Bold.Render(printable(v.text.path))
+	what, where := "files: "+render.Accent.Render(v.name), v.dir
+	if v.vol.name != "" {
+		what = "volume: " + render.Accent.Render(v.vol.name)
 	}
+	if v.text != nil {
+		where = v.text.path
+	}
+	s := what + " · " + render.Bold.Render(printable(v.rel(where)))
 	switch {
 	case v.busy != "" && (v.loaded || v.text != nil):
 		return s + " · " + v.busyText()
@@ -532,6 +564,7 @@ func (v *filesView) Status() string {
 		if v.fromArchive {
 			s += " · read from archive"
 		}
+		s += v.vol.status(v.name)
 	}
 	return s
 }
@@ -540,8 +573,12 @@ func (v *filesView) Footer() string {
 	switch {
 	case v.prompt != nil:
 		return v.prompt.input.View() + " " + render.Dim.Render("enter ok · esc cancel")
+	case v.put != nil && v.vol.name != "":
+		return render.Warn.Render("upload it into the volume? (y/N)")
 	case v.put != nil:
 		return render.Warn.Render("upload it into the container? (y/N)")
+	case v.vol.askPull:
+		return render.Warn.Render("pull " + docker.HelperPullImage + "? (y/N)")
 	case v.text != nil:
 		return fitHints(v.width, []string{"esc", "back", "↑↓/pgup/pgdn", "scroll", "g/G", "top/bottom", "ctrl+s", "download", "y", "copy path"}, []string{"g/G"}, 0)
 	}
@@ -582,6 +619,8 @@ func (v *filesView) promptKey(msg tea.KeyPressMsg) tea.Cmd {
 		case "go":
 			if !path.IsAbs(value) {
 				value = path.Join(v.dir, value)
+			} else if v.vol.root != "" {
+				value = path.Join(v.vol.root, value)
 			}
 			return v.open(path.Clean(value))
 		case "save":
@@ -611,7 +650,7 @@ func expandHome(p string) string {
 // open goes to a directory or shows a file, after asking the daemon which
 // one p is.
 func (v *filesView) open(p string) tea.Cmd {
-	ctx, _, gen, tick := v.start("opening "+p, 0)
+	ctx, _, gen, tick := v.start("opening "+v.rel(p), 0)
 	return tea.Batch(tick, func() tea.Msg {
 		resolved, st, err := v.client.ResolvePath(ctx, v.id, p)
 		return fileOpenMsg{v: v, gen: gen, path: resolved, dir: st.Mode.IsDir(), err: err}
@@ -642,7 +681,7 @@ func (v *filesView) saveOut(src, dst string) tea.Cmd {
 	if e, ok := v.selected(); ok && path.Join(v.dir, e.Name) == src && e.Mode.IsRegular() {
 		total = e.Size
 	}
-	ctx, progress, gen, tick := v.start("downloading "+src, total)
+	ctx, progress, gen, tick := v.start("downloading "+v.rel(src), total)
 	return tea.Batch(tick, func() tea.Msg {
 		res, err := v.client.CopyFrom(ctx, v.id, src, dst, progress)
 		return fileCopyMsg{v: v, gen: gen, out: true, res: res, err: err}
@@ -661,9 +700,18 @@ func (v *filesView) runPut() tea.Cmd {
 	put := v.put
 	v.put = nil
 	ctx, progress, gen, tick := v.start("uploading "+filepath.Base(put.src), put.sum.Bytes)
-	dir := v.dir
+	dir, id := v.dir, v.id
 	return tea.Batch(tick, func() tea.Msg {
-		res, err := v.client.CopyTo(ctx, v.id, put.src, dir, progress)
+		if v.vol.helper {
+			// The helper browsing the volume mounts it read-only.
+			rw, stop, err := v.client.StartVolumeHelper(ctx, v.vol.name, v.vol.image, false)
+			if err != nil {
+				return fileCopyMsg{v: v, gen: gen, err: err}
+			}
+			defer stop()
+			id = rw
+		}
+		res, err := v.client.CopyTo(ctx, id, put.src, dir, progress)
 		return fileCopyMsg{v: v, gen: gen, res: res, err: err}
 	})
 }
@@ -698,6 +746,13 @@ func (v *filesView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		v.put = nil
 		return nil
 	}
+	if v.vol.askPull {
+		if key == "y" || key == "Y" {
+			return v.pullHelper()
+		}
+		v.close(a)
+		return nil
+	}
 	if v.text != nil {
 		switch key {
 		case "esc", "q", "enter", "left", "h", "backspace":
@@ -705,7 +760,8 @@ func (v *filesView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		case "ctrl+s":
 			return v.askSave(v.text.path)
 		case "y":
-			a.openCopyMenu(v.text.path, []copyItem{{label: "path", value: v.text.path}}, nil)
+			p := v.rel(v.text.path)
+			a.openCopyMenu(p, []copyItem{{label: "path", value: p}}, nil)
 		case "g", "home":
 			v.text.vp.GotoTop()
 		case "G", "end":
@@ -731,21 +787,21 @@ func (v *filesView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 	case "enter", "right", "l":
 		return v.openSelected()
 	case "left", "h", "backspace", "-":
-		if v.dir != "/" {
+		if v.dir != cmp.Or(v.vol.root, "/") {
 			return v.load(path.Dir(v.dir), path.Base(v.dir))
 		}
 	case "p":
-		return v.startPrompt("go", "go to: ", strings.TrimSuffix(v.dir, "/")+"/")
+		return v.startPrompt("go", "go to: ", strings.TrimSuffix(v.rel(v.dir), "/")+"/")
 	case "ctrl+s":
 		if e, ok := v.selected(); ok {
 			return v.askSave(path.Join(v.dir, e.Name))
 		}
 	case "u":
-		return v.startPrompt("put", "upload to "+printable(v.dir)+" from: ", "")
+		return v.startPrompt("put", "upload to "+printable(v.rel(v.dir))+" from: ", "")
 	case "y":
 		if e, ok := v.selected(); ok {
-			p := path.Join(v.dir, e.Name)
-			a.openCopyMenu(p, []copyItem{{label: "path", value: p}, {label: "name", value: e.Name}, {label: "directory", value: v.dir}}, nil)
+			p := v.rel(path.Join(v.dir, e.Name))
+			a.openCopyMenu(p, []copyItem{{label: "path", value: p}, {label: "name", value: e.Name}, {label: "directory", value: v.rel(v.dir)}}, nil)
 		}
 	default:
 		return v.HandleKey(key)
@@ -756,5 +812,6 @@ func (v *filesView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 func (v *filesView) close(a *App) {
 	v.stop()
 	v.cancel()
+	v.vol.stop()
 	a.files = nil
 }

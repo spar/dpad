@@ -46,6 +46,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `enter` (Images) | inspect the selected image |
 | `d` / `enter` (Events) | inspect the event's container |
 | `d` / `enter` (Volumes) | inspect the selected volume and its container references |
+| `F` (Volumes) | [browse the selected volume's files](#volume-files), through a running container that mounts it or a short-lived helper container; also from volume details |
 | `d` / `enter` (Networks) | inspect the selected network |
 | `tab` (network details) | switch metadata / endpoints; `d` or `enter` on an endpoint opens container details |
 | `r` / `g` (Events) | reverse time order / return to newest and follow arrivals |
@@ -308,6 +309,32 @@ everything below that directory, so a big one such as `/` takes longer, but
 moving into its subdirectories then needs no new read. Downloads, uploads and
 the text view always use the archive endpoints, which work on stopped
 containers too.
+
+### Volume files
+
+Press `F` on the Volumes tab, or in a volume's details, to open the same Files
+screen on the volume. Paths start at the volume's root, and `←` stops there.
+
+When a running container mounts the volume, `dp` reads it through that
+container, at the path it mounts it, and the status line names both, such as
+`via db:/var/lib/postgresql/data`. It prefers a read-write mount, so uploads
+work, and skips a container without `find` and `stat` or one that mounts only
+a subpath of the volume.
+
+Otherwise `dp` starts a helper container from a local `busybox` image, or
+`alpine` when there is no busybox. The helper mounts the volume read-only at
+`/volume`, has no network, and runs `cat` on standard input that `dp` holds
+open: when the screen closes, or `dp` exits or is killed, its input ends and
+the engine removes it. It is named `dp-files-VOLUME-XXXXXX` and labelled
+`sh.dpad.helper`, and `dp` removes any stopped helpers it finds before starting
+a new one. With neither image on the host, `dp` asks before pulling
+`docker.io/library/busybox:latest`; `n` or `esc` leaves without pulling.
+
+An upload through a helper starts a second one that mounts the volume
+read-write, copies the files in and is removed straight away. Uploads through
+a container that mounts the volume read-only fail, as the upload preview warns.
+Helpers work the same over `ssh://`, with Podman, and on the host `H` picks
+when `dp` shows several.
 
 ### Copy to the clipboard
 
@@ -808,7 +835,7 @@ clock, use a monitor such as Uptime Kuma.
 
 ## Volumes
 
-The read-only Volumes tab (`6`) lists named and anonymous volumes with driver,
+The Volumes tab (`6`) lists named and anonymous volumes with driver,
 Compose project, and container usage. It loads on opening the tab and refreshes
 when revisited or with `ctrl+r`. Filter with `/` by volume name, driver, project,
 or the name/ID of a referencing container. Names sort alphabetically; `r` reverses
@@ -826,7 +853,8 @@ Press `d` or `enter` for driver, scope, creation time, mountpoint, labels, and e
 referencing container's state and mount destinations (`ro`/`rw`). Mountpoints are
 paths on the daemon host. Scroll/pan as in other details panes; `ctrl+r` refreshes
 metadata and shared container usage, and `esc` returns with filter, order, and
-selection preserved. Volume removal and pruning are not offered.
+selection preserved. `F` opens the volume's [files](#volume-files); `D`
+removes volumes after a preview, and `X` prunes them.
 
 The tab reuses the dashboard's container lookup and builds a volume-to-container
 index once per container refresh. Opening details adds one volume inspection,

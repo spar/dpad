@@ -53,6 +53,9 @@ type dockerClient interface {
 	ReadFile(ctx context.Context, id, p string, limit int64) ([]byte, int64, error)
 	CopyFrom(ctx context.Context, id, src, dst string, read *atomic.Int64) (docker.CopyResult, error)
 	CopyTo(ctx context.Context, id, src, dir string, sent *atomic.Int64) (docker.CopyResult, error)
+	HelperImage(ctx context.Context) (string, error)
+	PullImage(ctx context.Context, ref string, read *atomic.Int64) error
+	StartVolumeHelper(ctx context.Context, volume, image string, readOnly bool) (string, func(), error)
 	PortURL(ctx context.Context, p docker.WebPort, tunnel bool) (string, error)
 	RemoteHost() string
 	Tunnel(p docker.WebPort) (string, bool)

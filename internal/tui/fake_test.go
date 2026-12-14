@@ -60,6 +60,12 @@ type fakeClient struct {
 	fileData     map[string]string
 	filesArchive bool
 	copyErr      error
+	// execOK names containers where exec succeeds; helperImage is the
+	// local helper image, and helpersStopped counts stopped helpers.
+	execOK         map[string]bool
+	helperImage    string
+	pullErr        error
+	helpersStopped int
 
 	// pods is returned by Pods, so nil means Docker.
 	pods []docker.Pod
@@ -271,5 +277,26 @@ func (f *fakeClient) CheckImageUpdate(_ context.Context, ref, _ string) docker.I
 
 func (f *fakeClient) Output(_ context.Context, id string, cmd []string) ([]byte, error) {
 	_ = f.record("exec", id+" "+strings.Join(cmd, " "))
+	if f.execOK[id] {
+		return nil, nil
+	}
 	return nil, errors.New("exec: not in the fake")
+}
+
+func (f *fakeClient) HelperImage(context.Context) (string, error) {
+	return f.helperImage, nil
+}
+
+func (f *fakeClient) PullImage(_ context.Context, ref string, _ *atomic.Int64) error {
+	_ = f.record("pull", ref)
+	return f.pullErr
+}
+
+func (f *fakeClient) StartVolumeHelper(_ context.Context, volume, image string, readOnly bool) (string, func(), error) {
+	err := f.record("helper", fmt.Sprintf("%s %s ro=%t", volume, image, readOnly))
+	return "helper-" + volume, func() {
+		f.mu.Lock()
+		f.helpersStopped++
+		f.mu.Unlock()
+	}, err
 }

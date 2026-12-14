@@ -566,6 +566,12 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 			return a.openProcesses(id, name)
 		}
 	case "F":
+		if volumes, ok := a.tabs[a.active].(*VolumesView); ok {
+			if name, ok := volumes.SelectedVolume(); ok {
+				return a.openVolumeFiles(name, volumes.containers)
+			}
+			return nil
+		}
 		if id, name, ok := a.tabs[a.active].Selected(); ok {
 			return a.openFiles(id, name)
 		}
@@ -865,7 +871,7 @@ func (a *App) footer() string {
 		keys = append(keys, "X", "prune")
 	} else if volumes, ok := a.tabs[a.active].(*VolumesView); ok {
 		if _, ok := volumes.SelectedVolume(); ok {
-			keys = append(keys, "d/enter", "volume details", "y", "copy", "D", "remove", "space", "mark")
+			keys = append(keys, "d/enter", "volume details", "F", "files", "y", "copy", "D", "remove", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
 	} else if networks, ok := a.tabs[a.active].(*NetworksView); ok {

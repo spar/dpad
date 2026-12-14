@@ -79,7 +79,7 @@ func (v *VolumeDetailsView) Status() string {
 }
 
 func (v *VolumeDetailsView) Footer() string {
-	return hints("esc", "back", detailHints, "scroll", "←→", "pan", "g/G", "top/bottom", "ctrl+r", "refresh")
+	return hints("esc", "back", detailHints, "scroll", "←→", "pan", "g/G", "top/bottom", "F", "files", "ctrl+r", "refresh")
 }
 
 func (v *VolumeDetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
@@ -87,6 +87,9 @@ func (v *VolumeDetailsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 		v.Close()
 		a.volumeDetails = nil
 		return nil
+	}
+	if msg.String() == "F" {
+		return a.openVolumeFiles(v.name, v.source.containers)
 	}
 	return v.Update(msg)
 }

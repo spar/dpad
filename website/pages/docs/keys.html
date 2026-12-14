@@ -3,7 +3,7 @@ title: dpad keyboard shortcuts
 heading: Keyboard shortcuts
 nav: Keyboard shortcuts
 description: Every key in the dpad Docker terminal UI: navigation, container actions, logs, stats, Compose projects, prune, contexts, themes and settings.
-updated: 2026-12-10
+updated: 2026-12-14
 order: 12
 related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
 -->
@@ -118,6 +118,7 @@ related: /docs/getting-started/, /docs/config/, /docs/compose-logs/
     <tr><td><kbd>d</kbd> / <kbd>enter</kbd></td><td>Details of the selected image, volume or network, or the event's container</td></tr>
     <tr><td><kbd>L</kbd> on an image, or <kbd>enter</kbd> / <kbd>L</kbd> in image details</td><td>The image's layers: each build step's size, share and command, as <code>docker history</code> lists them; <kbd>s</kbd> sorts by size, <kbd>enter</kbd> shows a step's whole command, <kbd>y</kbd> copies it</td></tr>
     <tr><td><kbd>x</kbd> on an image</td><td>Remove the selected tag or image, after <code>y</code>; with rows marked, all of them (<a href="#bulk">bulk actions</a>)</td></tr>
+    <tr><td><kbd>F</kbd> on a volume, or in volume details</td><td>Browse the volume's files with the same keys as a container's. <code>dp</code> reads it through a running container that mounts it, or else a short-lived read-only <code>busybox</code> helper container, and asks before pulling that image</td></tr>
     <tr><td><kbd>D</kbd> on a volume or network</td><td>Remove it, or every marked one, after a preview and <code>y</code></td></tr>
     <tr><td><kbd>r</kbd> / <kbd>g</kbd> on Events</td><td>Reverse the order / back to the newest and follow</td></tr>
     <tr><td><kbd>tab</kbd> in network details</td><td>Switch between metadata and endpoints</td></tr>

@@ -178,6 +178,7 @@ func (v *VolumesView) Status() string {
 func (v *VolumesView) Help() []action {
 	return append(v.list.Help(),
 		action{"d / enter", "inspect volume metadata and container mount destinations", []command{{"d", "inspect the selected volume's metadata and container mount destinations"}}},
+		keyAction("F", "files of the selected volume, read through a running container that mounts it, else a short-lived helper container (asks before pulling busybox)"),
 		keyAction("D", "remove the selected volume, or every marked one (asks first)"),
 		action{keys: "/", help: "filter by volume, driver, Compose project, or referencing container"})
 }
