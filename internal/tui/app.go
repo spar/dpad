@@ -123,6 +123,7 @@ type App struct {
 func Run(ctx context.Context, c dockerClient, cfg config.Config, cfgErr, themeErr error) error {
 	return runSessions(ctx, c, func(app *App) error {
 		app.terminal = terminalFromEnv()
+		render.TableGutter = true
 		app.configure(cfg, cfgErr)
 		if themeErr != nil && app.flash == "" {
 			app.flash, app.flashErr = oneLine(themeErr.Error())+"; using the default theme", true
@@ -226,13 +227,25 @@ func (a *App) Init() tea.Cmd {
 	for _, t := range a.tabs {
 		cmds = append(cmds, t.Init())
 	}
-	cmds = append(cmds, a.probeDaemon(), a.loadSystemInfo(), tea.RequestTerminalVersion)
+	cmds = append(cmds, a.probeDaemon(), a.loadSystemInfo(), tea.RequestTerminalVersion, tea.RequestForegroundColor, tea.RequestBackgroundColor)
 	return tea.Batch(append(cmds, a.tabs[a.active].Focus())...)
 }
 
-// bodyHeight leaves rows for the tab bar, its rule, the daemon line, the rule
-// above the status line, the status line and the footer.
-func (a *App) bodyHeight() int { return max(a.height-6, 1) }
+// bodyHeight leaves rows for the tab bar, its rule, the hosts line when
+// there are several, the rule above the status line, the status line and the
+// footer. A single daemon's state sits at the end of the tab bar.
+func (a *App) bodyHeight() int { return max(a.height-5-a.connRows(), 1) }
+
+// connRows is 1 when the hosts line sits under the tab rule.
+func (a *App) connRows() int {
+	if a.hosts != nil {
+		return 1
+	}
+	return 0
+}
+
+// panelBodyHeight is what the Containers tab keeps under the host panel.
+func (a *App) panelBodyHeight() int { return max(a.height-5-a.headerRows(), 1) }
 
 func (a *App) resize(width, height int) {
 	a.width, a.height = width, height
@@ -313,6 +326,12 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		return a.probeDaemon()
 	case tea.WindowSizeMsg:
 		a.resize(msg.Width, msg.Height)
+		return nil
+	case tea.ForegroundColorMsg:
+		render.SetTerminalForeground(msg.Color)
+		return nil
+	case tea.BackgroundColorMsg:
+		render.SetTerminalBackground(msg.Color)
 		return nil
 	case tea.TerminalVersionMsg:
 		if msg.Name != "" {
@@ -414,8 +433,9 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		a.flash = fmt.Sprintf("%s %s…", p.verb, p.name)
 		a.actionsInFlight++
 		return func() tea.Msg {
+			began := time.Now()
 			err := p.run(a.ctx, p.id)
-			return actionDoneMsg{text: fmt.Sprintf("%s %s: done", p.verb, p.name), err: err, image: p.image}
+			return actionDoneMsg{text: actionDone(p.verb, p.name, time.Since(began)), err: err, image: p.image}
 		}
 	case a.filtering:
 		switch key {
@@ -692,21 +712,28 @@ func (a *App) render() string {
 		if a.flashErr {
 			st = render.Error
 		}
-		// An error or alert that wouldn't fit takes the whole line.
-		if a.flashErr && lipgloss.Width(status)+2+lipgloss.Width(a.flash) > a.width {
+		// A result that wouldn't fit takes the whole line until the next key.
+		if lipgloss.Width(status)+2+lipgloss.Width(a.flash) > a.width {
 			status = st.Render(a.flash)
 		} else {
 			status += "  " + st.Render(a.flash)
 		}
 	}
 
-	header, bodyHeight := a.connectionBar(), a.bodyHeight()
+	var header string
+	bodyHeight := a.bodyHeight()
+	if a.hosts != nil {
+		header = a.connectionBar()
+	} else if a.daemon.err != nil {
+		// The error replaces the old daemon line, which was cut to fit too.
+		status = ansi.Truncate(connectionError(a.daemon.err)+" · "+status, a.width, "…")
+	}
 	if a.panelShown() {
 		panel := a.hostPanel()
 		if a.hosts != nil {
 			panel[0] = header
 		}
-		header, bodyHeight = strings.Join(panel, "\n"), a.bodyHeight()+1-a.headerRows()
+		header, bodyHeight = strings.Join(panel, "\n"), a.panelBodyHeight()
 	}
 	// Pad the body so the status and footer stay pinned to the bottom.
 	if n := bodyHeight - lipgloss.Height(body); n > 0 {
@@ -714,7 +741,12 @@ func (a *App) render() string {
 	}
 	bar, rule := a.tabLines()
 	statusRule := render.Dim.Render(strings.Repeat("─", a.width))
-	return strings.Join([]string{bar, rule, header, body, statusRule, render.StatusLine(status), ansi.Truncate(a.footer(), a.width, "…")}, "\n")
+	bar = a.withDaemonState(bar)
+	lines := []string{bar, rule}
+	if header != "" {
+		lines = append(lines, header)
+	}
+	return strings.Join(append(lines, body, statusRule, render.StatusLine(status), ansi.Truncate(a.footer(), a.width, "…")), "\n")
 }
 
 // tabBarCache holds the tab bar and the rule under it, which only change
@@ -826,39 +858,18 @@ func (a *App) footer() string {
 		return s.Footer()
 	}
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
-		return fitHints(a.width, []string{"tab", "switch", "o", "settings", "/", "filter", "r", "reverse time", "g", "top/follow", "d/enter", "container details", "?", "help", "q", "quit"}, generalHints, 2)
+		return a.pinnedHints([]string{"d/enter", "container details", "r", "reverse time", "g", "top/follow", "/", "filter", "tab", "switch"}, generalHints)
 	}
 
 	if keys := a.bulkHints(); keys != nil {
 		return fitHints(a.width, keys, []string{"q", "?", "ctrl+a", "space"}, 0)
 	}
-	keys := []string{"tab", "switch"}
-	if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
-		if p := projects.selectedProject(); p != nil && p.pod == nil {
-			keys = append(keys, "e", "edit compose", "D", "down", "u", "update (pull + up)")
-		} else if p == nil {
-			keys = append(keys, "u", "update project (pull + up)")
-		}
-		keys = append(keys, "U", "update all", "N", "check for newer images")
-	}
-	keys = append(keys, "o", "settings", "/", "filter", a.tabs[a.active].sortKeys(), "sort: "+string(a.tabs[a.active].SortKey()))
-	if stats, ok := a.tabs[a.active].(*StatsView); ok {
-		view := "projects"
-		if stats.grouped {
-			view = "containers"
-		}
-		keys = append(keys, "v", view)
-		mode := "totals"
-		if stats.totals {
-			mode = "rates"
-		}
-		keys = append(keys, "t", mode)
-	}
-	if _, ok := a.tabs[a.active].(*ContainersView); ok {
-		keys = append(keys, "I", "system", "M", "map")
-	}
+	// Row actions come first, then the tab's own, then keys that work
+	// everywhere; settings, the palette, help and quit stay pinned at the
+	// right so a new user always sees them.
+	var keys []string
 	if _, _, ok := a.tabs[a.active].Selected(); ok {
-		keys = append(keys, "d", "details", "enter", "logs", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove", "y", "copy")
+		keys = append(keys, "enter", "logs", "d", "details", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove", "y", "copy")
 		if _, ok := a.markTab(); ok {
 			keys = append(keys, "space", "mark")
 		}
@@ -879,23 +890,60 @@ func (a *App) footer() string {
 			keys = append(keys, "d/enter", "network details", "y", "copy", "D", "remove", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
-	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
-		kind := "project"
-		if projects.selectedProject().pod != nil {
-			kind = "pod"
+	}
+	if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
+		if p := projects.selectedProject(); p != nil {
+			kind := "project"
+			if p.pod != nil {
+				kind = "pod"
+			}
+			keys = append(keys, "enter", kind+" logs")
+			if p.pod == nil {
+				keys = append(keys, "e", "edit compose")
+			}
+			keys = append(keys, "S/x/R", "start/stop/restart")
+			if p.pod == nil {
+				keys = append(keys, "u", "update (pull + up)", "D", "down")
+			}
+			keys = append(keys, "space", "expand/collapse", "y", "copy")
+		} else {
+			keys = append(keys, "u", "update project (pull + up)")
 		}
-		keys = append(keys, "enter", kind+" logs", "y", "copy", "space", "expand/collapse", "S/x/R", kind+" start/stop/restart")
+		keys = append(keys, "U", "update all", "N", "check for newer images")
 	}
-	keys = append(keys, ":", "commands", "?", "help", "q", "quit")
-	// N goes first on Projects: the help lists it and ↑ markers show results.
-	// The palette's hint goes next, since help lists it too.
-	lowFirst := append([]string{"N", ":"}, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys())...)
-	footer := fitHints(a.width, keys, lowFirst, 2)
-	if _, ok := a.tabs[a.active].(*ProjectsView); ok && !strings.Contains(ansi.Strip(footer), "o settings") {
-		// Narrow Projects footers give U's room to e and o; help lists U.
-		footer = fitHints(a.width, keys, append(lowFirst, "U"), 2)
+	if stats, ok := a.tabs[a.active].(*StatsView); ok {
+		view := "projects"
+		if stats.grouped {
+			view = "containers"
+		}
+		keys = append(keys, "v", view)
+		mode := "totals"
+		if stats.totals {
+			mode = "rates"
+		}
+		keys = append(keys, "t", mode)
 	}
-	return footer
+	if _, ok := a.tabs[a.active].(*ContainersView); ok {
+		keys = append(keys, "I", "system", "M", "map")
+	}
+	keys = append(keys, "/", "filter", a.tabs[a.active].sortKeys(), "sort: "+string(a.tabs[a.active].SortKey()), "tab", "switch")
+	return a.pinnedHints(keys, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys(), "N", "U"))
+}
+
+// pinnedHints fits keys on the left, dropping lowFirst first and then from
+// the end, and pins settings, the palette, help and quit to the right edge.
+func (a *App) pinnedHints(keys, lowFirst []string) string {
+	pinned := []string{":", "commands", "?", "help", "q", "quit"}
+	if a.width >= 80 {
+		pinned = append([]string{"o", "settings"}, pinned...)
+	}
+	right := hints(pinned...)
+	room := a.width - ansi.StringWidth(right) - 3
+	if room < 6 {
+		return fitHints(a.width, append(slices.Clone(keys), pinned...), append(slices.Clone(lowFirst), ":"), 2)
+	}
+	left := fitHints(room, keys, lowFirst, 0)
+	return left + strings.Repeat(" ", max(a.width-ansi.StringWidth(left)-ansi.StringWidth(right), 3)) + right
 }
 
 // generalHints are dropped first when a footer is too wide: they work on

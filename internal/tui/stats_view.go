@@ -63,16 +63,17 @@ func NewStatsView(ctx context.Context, c dockerClient, key sortx.Key, reverse bo
 		v.endpoint = c.ConnectionLabel()
 	}
 	v.list = list[docker.Stats]{
-		columns: render.StatsColumns,
-		keys:    sortx.StatsKeys,
-		sortCol: map[sortx.Key]int{sortx.Name: 0, sortx.CPU: 1, sortx.Mem: 3, sortx.Net: 6, sortx.IO: 7, sortx.PIDs: 8},
-		key:     key,
-		reverse: reverse,
-		match:   v.statsMatches,
-		sort:    func(items []docker.Stats, _ sortx.Key, _ bool) { v.sortSamples(items, v.grouped) },
-		rows:    v.statsRows,
-		loading: "connecting…",
-		empty:   "no running containers",
+		columns:   render.StatsColumns,
+		keys:      sortx.StatsKeys,
+		sortCol:   map[sortx.Key]int{sortx.Name: 0, sortx.CPU: 1, sortx.Mem: 3, sortx.Net: 6, sortx.IO: 7, sortx.PIDs: 8},
+		key:       key,
+		reverse:   reverse,
+		match:     v.statsMatches,
+		sort:      func(items []docker.Stats, _ sortx.Key, _ bool) { v.sortSamples(items, v.grouped) },
+		rows:      v.statsRows,
+		loading:   "connecting…",
+		empty:     "No running containers",
+		emptyHint: "live CPU, memory and I/O appear as soon as one starts",
 	}
 	v.SetTotals(false)
 	return v

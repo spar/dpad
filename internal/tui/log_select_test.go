@@ -186,7 +186,7 @@ func TestLogsWrappedSelectionCoversEveryRow(t *testing.T) {
 func TestLogsClickAndDragSelect(t *testing.T) {
 	a, v, got := logSelectApp(t, 5, "zero", "one", "two", "three")
 	a.mouse = true
-	top := bodyTop - 1 + a.headerRows()
+	top := bodyTop + a.headerRows()
 	a.Update(tea.MouseClickMsg{X: 3, Y: top + 1, Button: tea.MouseLeft})
 	if !v.sel.on {
 		t.Fatal("a click did not start selecting")

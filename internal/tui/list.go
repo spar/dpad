@@ -39,6 +39,9 @@ type list[T any] struct {
 	rows    func(item T) []row
 	loading string // shown until loaded
 	empty   string // shown when no row matches
+	// emptyHint, when set, says what to do next under a centered empty
+	// message, and a filter that hides every row says so.
+	emptyHint string
 
 	items []T
 	listState
@@ -269,7 +272,26 @@ func (l *list[T]) view(height int) string {
 	if l.table == nil || l.tableVersion != l.rowVersion {
 		columns = sortedColumns(l.columns, l.sortCol, l.key, l.reverse)
 	}
-	return l.draw(rows, keys, columns, l.empty, height)
+	return l.draw(rows, keys, columns, l.emptyView(height), height)
+}
+
+func (l *list[T]) emptyView(height int) string {
+	switch {
+	case l.emptyHint == "":
+		return render.Dim.Render(l.empty)
+	case l.filter != "" && len(l.items) > 0:
+		return emptyState("Nothing matches “"+l.filter+"”", "esc clears the filter", l.width, height)
+	}
+	return emptyState(l.empty, l.emptyHint, l.width, height)
+}
+
+// emptyState centers a short message and its next step a third of the way
+// down an empty view.
+func emptyState(title, hint string, width, height int) string {
+	center := func(s string) string {
+		return strings.Repeat(" ", max((width-ansi.StringWidth(s))/2, 0)) + s
+	}
+	return strings.Repeat("\n", max(height/3-1, 1)) + center(render.Bold.Render(title)) + "\n\n" + center(render.Dim.Render(hint))
 }
 
 // draw renders rows as a table of height lines, scrolled to the selection.
@@ -279,7 +301,7 @@ func (s *listState) draw(rows []row, keys []string, columns []render.Column, emp
 		s.table = nil
 		s.tableRows, s.tableColumns = nil, nil
 		s.top, s.shown = 0, 0
-		return render.Dim.Render(empty)
+		return empty
 	}
 	if s.table == nil || s.tableVersion != s.rowVersion {
 		if s.table == nil || !slices.Equal(columns, s.tableColumns) || !slices.EqualFunc(rows, s.tableRows, func(a, b row) bool { return slices.Equal(a.cells, b.cells) }) {

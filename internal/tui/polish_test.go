@@ -25,21 +25,21 @@ func TestFooterKeepsHelpAndQuitAtAnyWidth(t *testing.T) {
 		for i := range a.tabs {
 			a.active = i
 			footer := ansi.Strip(a.footer())
-			if lipgloss.Width(footer) > width || !strings.HasSuffix(footer, "? help · q quit") {
+			if lipgloss.Width(footer) > width || !strings.HasSuffix(footer, ": commands · ? help · q quit") {
 				t.Errorf("%s at %d columns: %q", a.tabs[i].Title(), width, footer)
 			}
-			if width >= 80 && !strings.Contains(footer, "o settings") {
+			if width >= 80 && !strings.HasSuffix(footer, "o settings · : commands · ? help · q quit") {
 				t.Errorf("%s at %d columns hides the settings hint: %q", a.tabs[i].Title(), width, footer)
 			}
 		}
 	}
 	a.active = 0
 	a.resize(200, 30)
-	if !strings.Contains(ansi.Strip(a.footer()), "tab switch · o settings · / filter · s/r sort: status · I system · M map · d details") {
+	if !strings.HasPrefix(ansi.Strip(a.footer()), "enter logs · d details · e shell · S/x/R start/stop/restart · P/K/D pause/kill/remove · y copy · space mark · I system · M map · / filter · s/r sort: status") {
 		t.Errorf("a wide footer lost hints: %q", ansi.Strip(a.footer()))
 	}
 	a.resize(110, 30)
-	if footer := ansi.Strip(a.footer()); strings.Contains(footer, "tab switch") || !strings.Contains(footer, "S/x/R start/stop/restart") {
+	if footer := ansi.Strip(a.footer()); strings.Contains(footer, "tab switch") || !strings.HasPrefix(footer, "enter logs · d details") {
 		t.Errorf("general hints should go before row actions: %q", footer)
 	}
 }

@@ -112,6 +112,24 @@ func (t *PreparedTable) WindowFrom(selected, height, start int) string {
 	return strings.Join(t.lines(selected, start, end), "\n")
 }
 func (t *PreparedTable) lines(selected, start, end int) []string {
+	if !TableGutter || t.Width <= 1 {
+		return t.rows(selected, start, end)
+	}
+	full := t.Width
+	t.Width--
+	out := t.rows(selected, start, end)
+	t.Width = full
+	for i := range out {
+		if r := start + i - 1; r == selected && gutterMark != "" {
+			out[i] = gutterMark + out[i]
+		} else {
+			out[i] = " " + out[i]
+		}
+	}
+	return out
+}
+
+func (t *PreparedTable) rows(selected, start, end int) []string {
 	widths := t.layout()
 	last := -1
 	for i, w := range widths {
@@ -170,6 +188,15 @@ func (t *PreparedTable) lines(selected, start, end int) []string {
 	for r := start; r < end; r++ {
 		if r != selected {
 			out = append(out, line(t.cells[r], t.cellWidths[r]))
+			continue
+		}
+		if rowTint != "" {
+			// A faint background keeps every cell's own colors readable.
+			l := line(t.cells[r], t.cellWidths[r])
+			if t.Width > 0 {
+				l += strings.Repeat(" ", max(0, t.Width-width(l)))
+			}
+			out = append(out, rowTint+strings.ReplaceAll(l, "\x1b[m", "\x1b[m"+rowTint)+"\x1b[m")
 			continue
 		}
 		// Inner ANSI resets would break the highlight, so render plain text.

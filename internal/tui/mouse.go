@@ -7,9 +7,9 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// bodyTop is the screen row where tab bodies start, below the tab bar, its
-// rule and the connection bar.
-const bodyTop = 3
+// bodyTop is the screen row where tab bodies start, below the tab bar and its
+// rule, when no header rows sit between them.
+const bodyTop = 2
 
 const doubleClick = 400 * time.Millisecond
 
@@ -42,7 +42,7 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 			return nil
 		}
 		if a.logs != nil && a.screen() == a.logs && !a.typing() {
-			a.logs.clickLine(m.Y-(bodyTop-1+a.headerRows()), false)
+			a.logs.clickLine(m.Y-(bodyTop+a.headerRows()), false)
 			return nil
 		}
 		if a.overlay() || a.typing() {
@@ -54,7 +54,7 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 			}
 			return nil
 		}
-		line := m.Y - (bodyTop - 1 + a.headerRows())
+		line := m.Y - (bodyTop + a.headerRows())
 		if line < 0 || !a.tabs[a.active].clickRow(line) {
 			return nil
 		}
@@ -67,7 +67,7 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case tea.MouseMotionMsg:
 		if m.Button == tea.MouseLeft && a.logs != nil && a.screen() == a.logs && !a.typing() {
-			a.logs.clickLine(m.Y-(bodyTop-1+a.headerRows()), true)
+			a.logs.clickLine(m.Y-(bodyTop+a.headerRows()), true)
 		}
 	}
 	return nil

@@ -91,10 +91,19 @@ finds "restart". Typing an action's exact key, such as `M`, puts it first.
 was pressed, and `esc` closes the palette. Help and the palette read one list,
 so an action in one is always in the other.
 
-The footer lists the keys for the selected row. On a narrow terminal it leaves
-out the general ones first (`tab`, `c`, `/`, sort) and always keeps `?` and `q`.
-Results such as "restart web: done" clear after a few seconds; errors stay until
-the next key.
+The footer lists the keys for the selected row first, then the tab's own, then
+the general ones (`/`, sort, `tab`), which a narrow terminal leaves out first.
+`o settings`, `: commands`, `? help` and `q quit` stay at its right edge; below
+80 columns `o` makes way. The right end of the tab bar shows the daemon's
+context and engine version, or that dp is connecting or reconnecting.
+
+A finished action shows what dp did and the docker command that does the same,
+such as "✓ restarted web in 1.2s · docker restart web". Results clear after a
+few seconds; errors stay until the next key.
+
+The selected row is a faint tint of the terminal's own colors, with a mark in
+the tab's color at its left edge, so its status and usage colors stay readable.
+Terminals that don't report their colors get a solid bar in the tab's color.
 
 ## Mouse
 
@@ -177,7 +186,7 @@ of the MEM column, which follows `docker stats` and keeps recently used cache.
 Against Podman the row is labelled Podman. Wider
 terminals add network rates, swap, the running count, the kernel, the
 architecture, and the drive and motherboard temperatures and fan speeds. Below 80 columns or 20 rows, or when the daemon is unreachable,
-the panel makes way for the usual daemon line.
+the panel is left out.
 
 Temperatures come from `/sys/class/hwmon`, the files `sensors` from lm-sensors
 reads, by the same command and over the same connection, so they need no root
