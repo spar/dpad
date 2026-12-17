@@ -275,7 +275,7 @@ func (a *App) headerRows() int {
 	if a.panelShown() {
 		return panelRows + a.tempRows()
 	}
-	return 1
+	return a.connRows()
 }
 
 // layout gives the Containers tab the rows the panel leaves it.
@@ -284,7 +284,7 @@ func (a *App) layout() {
 	if v == nil {
 		return
 	}
-	h := a.bodyHeight() + 1 - a.headerRows()
+	h := a.panelBodyHeight()
 	if a.containersHeight != h || a.containersWidth != a.width {
 		a.containersHeight, a.containersWidth = h, a.width
 		v.SetSize(a.width, h)

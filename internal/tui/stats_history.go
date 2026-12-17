@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/spar/dpad/internal/docker"
@@ -90,6 +91,25 @@ func (h *statsHistory) chart(end int64, width int) (string, string, statsHistory
 	return statsSparkline(cpu[:width], present[:width], max(100, summary.cpuPeak)), statsSparkline(mem[:width], present[:width], max(1, summary.memPeak)), summary
 }
 
+// paintHistory colors each bar of a sparkline with style(the share of scale
+// it stands for), and its idle dots dim, so steady load reads as a level and
+// not as an empty box.
+func paintHistory(line string, scale float64, style func(float64) lipgloss.Style) string {
+	const bars = "▁▂▃▄▅▆▇█"
+	var b strings.Builder
+	for _, r := range line {
+		switch i := strings.IndexRune(bars, r); {
+		case r == '·':
+			b.WriteString(render.Dim.Render("·"))
+		case i >= 0:
+			b.WriteString(style(float64(i/3+1) / 8 * scale).UnsetBold().Render(string(r)))
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func statsSparkline(values []float64, present []bool, scale float64) string {
 	const bars = "▁▂▃▄▅▆▇█"
 	var out strings.Builder
@@ -128,8 +148,8 @@ func (v *StatsView) historyPanel(id, name string, now time.Time) string {
 	}
 	width := min(max(v.width-55, 12), 60)
 	cpu, mem, s := h.chart(end, width)
-	cpu, mem = render.Sparkline().Render(cpu), render.Sparkline().Render(mem)
-	title := render.Bold.Render("History · " + name + " · last 2m")
+	cpu, mem = paintHistory(cpu, max(100, s.cpuPeak), render.PercentStyle), paintHistory(mem, 0, func(float64) lipgloss.Style { return render.Header })
+	title := render.Header.Render("History") + render.Bold.Render(" · "+name) + render.Dim.Render(" · last 2m")
 	var cpuLine, memLine string
 	if s.count == 0 {
 		cpuLine = "CPU " + cpu + "  avg —  peak —"
@@ -138,7 +158,7 @@ func (v *StatsView) historyPanel(id, name string, now time.Time) string {
 		cpuLine = fmt.Sprintf("CPU %s  avg %.1f%%  peak %.1f%%", cpu, s.cpuAvg, s.cpuPeak)
 		memLine = fmt.Sprintf("MEM %s  avg %s  peak %s", mem, render.BinSize(uint64(s.memAvg)), render.BinSize(uint64(s.memPeak)))
 	}
-	legend := fmt.Sprintf("old → new · gaps blank · scale CPU 0–%.0f%% / MEM 0–%s", max(100, s.cpuPeak), render.BinSize(uint64(s.memPeak)))
+	legend := fmt.Sprintf("old → new · scale CPU 0–%.0f%%, MEM 0–%s · CPU colored by load", max(100, s.cpuPeak), render.BinSize(uint64(s.memPeak)))
 	lines := []string{title, cpuLine, memLine, render.Dim.Render(legend)}
 	for i := range lines {
 		lines[i] = ansi.Truncate(lines[i], v.width, "…")

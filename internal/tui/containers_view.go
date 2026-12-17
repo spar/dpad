@@ -80,9 +80,10 @@ func NewContainersView(ctx context.Context, c dockerClient) *ContainersView {
 		match: func(c container.Summary, f string) bool {
 			return matches(f, docker.ContainerName(c.Names), c.Image, c.ID, string(c.State), hostName(c))
 		},
-		sort:    sortx.Containers,
-		loading: "loading…",
-		empty:   "no containers",
+		sort:      sortx.Containers,
+		loading:   "loading…",
+		empty:     "No containers here yet",
+		emptyHint: "start one with  docker run -d nginx  · c switches context",
 	}}
 	v.rows = v.containerRows
 	v.refresh = v.refreshUsage

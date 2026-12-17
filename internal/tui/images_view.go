@@ -54,8 +54,9 @@ func NewImagesView(ctx context.Context, c dockerClient) *ImagesView {
 			}
 			return out
 		},
-		loading: "loading…",
-		empty:   "no images",
+		loading:   "loading…",
+		empty:     "No images yet",
+		emptyHint: "pull one with  docker pull nginx",
 	}
 	return v
 }

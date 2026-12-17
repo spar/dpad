@@ -137,3 +137,42 @@ func (a *App) connectionBar() string {
 	}
 	return ansi.Truncate(text, a.width, "…")
 }
+
+// withDaemonState ends the tab bar with the daemon's state, its context and
+// engine version as room allows. With several hosts the hosts line says it.
+func (a *App) withDaemonState(bar string) string {
+	if a.hosts != nil {
+		return bar
+	}
+	dot := render.Dim.Render("◌")
+	word := "connecting"
+	switch {
+	case a.daemon.connected:
+		dot, word = render.Success.Render("●"), ""
+	case a.daemon.err != nil && a.daemon.everConnected:
+		dot, word = render.Warn.Render("◌"), "reconnecting"
+	case a.daemon.err != nil:
+		dot, word = render.Error.Render("✗"), "disconnected"
+	}
+	name, _, _ := strings.Cut(a.daemon.label, " @ ")
+	if name == "" {
+		name = "docker"
+	}
+	parts := []string{name}
+	if word != "" {
+		parts = append(parts, word)
+	} else if i := a.system.info; i != nil && i.Info.ServerVersion != "" {
+		parts = append(parts, i.Engine()+" "+i.Info.ServerVersion)
+	}
+	room := a.width - ansi.StringWidth(bar) - 2
+	for n := len(parts); n >= 0; n-- {
+		text := dot
+		if n > 0 {
+			text += " " + render.Dim.Render(strings.Join(parts[:n], " · "))
+		}
+		if w := ansi.StringWidth(text); w <= room {
+			return bar + strings.Repeat(" ", a.width-ansi.StringWidth(bar)-w) + text
+		}
+	}
+	return bar
+}

@@ -136,9 +136,10 @@ func NewProjectsView() *ProjectsView {
 				return order
 			})
 		},
-		rows:    v.projectRows,
-		loading: "loading…",
-		empty:   "no Compose projects",
+		rows:      v.projectRows,
+		loading:   "loading…",
+		empty:     "No Compose projects running",
+		emptyHint: "run  docker compose up -d  in a project folder and it shows here",
 	}
 	return v
 }

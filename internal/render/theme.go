@@ -37,7 +37,46 @@ var (
 	// barOn and barOff wrap a usage bar inside the selected row so the bar
 	// keeps its own colors; barBg is laid under the bar's styled runs.
 	barOn, barOff, barBg = "\x1b[27m", "\x1b[7m", ""
+	// termFg and termBg are the terminal's own colors, when it reports them.
+	termFg, termBg color.Color
+	// rowTint opens a selected table row with a faint background when the
+	// colors under it are known; empty means rows use Selected instead.
+	rowTint, gutterMark string
 )
+
+// TableGutter gives tables a one-column left margin, where the selected row
+// shows an accent mark. The TUI sets it; CLI output stays flush.
+var TableGutter bool
+
+// SetTerminalColors records the terminal's foreground and background, so a
+// selected row can be a faint blend of the two. Nil keeps what is known.
+func SetTerminalColors(fgc, bgc color.Color) {
+	if fgc != nil {
+		termFg = fgc
+	}
+	if bgc != nil {
+		termBg = bgc
+	}
+}
+
+// selectionTint is 16% of the way from the background to the foreground,
+// from the theme's own colors or else the terminal's.
+func selectionTint() color.Color {
+	fgc, bgc := active.Terminal.Foreground.C(), active.Terminal.Background.C()
+	if fgc == nil {
+		fgc = termFg
+	}
+	if bgc == nil {
+		bgc = termBg
+	}
+	if fgc == nil || bgc == nil {
+		return nil
+	}
+	fr, fg, fb, _ := fgc.RGBA()
+	br, bg, bb, _ := bgc.RGBA()
+	mix := func(f, b uint32) uint8 { return uint8((b*84 + f*16) / 100 >> 8) }
+	return color.RGBA{mix(fr, br), mix(fg, bg), mix(fb, bb), 0xff}
+}
 
 func init() { ApplyTheme(theme.Default()) }
 
@@ -80,6 +119,11 @@ func SetAccent(c color.Color) {
 	Selected = OnAccent(c)
 	barBg = sgrPrefix(lipgloss.NewStyle().Background(c))
 	barOn, barOff = "\x1b[m"+barBg, sgrPrefix(Selected)
+	rowTint, gutterMark = "", ""
+	if tint := selectionTint(); tint != nil {
+		rowTint = sgrPrefix(lipgloss.NewStyle().Background(tint).Bold(true))
+		gutterMark = lipgloss.NewStyle().Foreground(c).Background(tint).Render("▌")
+	}
 }
 
 // DimLine dims s and keeps it dim after any styled text inside it, whose

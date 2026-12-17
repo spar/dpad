@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -14,6 +15,28 @@ type actionDoneMsg struct {
 	text  string
 	err   error
 	image *docker.ImageRemoval
+}
+
+// actionVerbs gives each confirmed action's past tense and the docker
+// command that does the same, so the result line teaches the CLI.
+var actionVerbs = map[string][2]string{
+	"start":        {"started", "docker start"},
+	"stop":         {"stopped", "docker stop"},
+	"restart":      {"restarted", "docker restart"},
+	"pause":        {"paused", "docker pause"},
+	"kill":         {"killed", "docker kill"},
+	"remove":       {"removed", "docker rm -f"},
+	"remove image": {"removed image", "docker rmi"},
+	"remove tag":   {"removed tag", "docker rmi"},
+}
+
+// actionDone is the status line after an action succeeds.
+func actionDone(verb, name string, took time.Duration) string {
+	v, ok := actionVerbs[verb]
+	if !ok {
+		return fmt.Sprintf("%s %s: done", verb, name)
+	}
+	return fmt.Sprintf("%s %s %s in %.1fs %s", render.Success.Render("✓"), v[0], name, took.Seconds(), render.Dim.UnsetBold().Render("· "+v[1]+" "+name))
 }
 
 // pending is an action waiting for y/n confirmation.
