@@ -3,6 +3,7 @@ package render
 import (
 	"regexp"
 	"strings"
+	"sync"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -135,6 +136,29 @@ func LogLineWidth(l docker.LogLine, prefixWidth int, timestamps bool, textWidth 
 	return w
 }
 
+// prefixCache holds, per level, the escape sequences highlight opens each
+// kind of run with, for the theme generation they were made from.
+var prefixCache struct {
+	sync.Mutex
+	generation int
+	byLevel    [LevelError + 1][4]string
+	made       [LevelError + 1]bool
+}
+
+func highlightPrefixes(l Level) [4]string {
+	prefixCache.Lock()
+	defer prefixCache.Unlock()
+	if prefixCache.generation != generation {
+		prefixCache.generation, prefixCache.made = generation, [LevelError + 1]bool{}
+	}
+	if !prefixCache.made[l] {
+		token, text := levelStyles(l)
+		prefixCache.byLevel[l] = [4]string{sgrPrefix(text), sgrPrefix(Dim), sgrPrefix(token), sgrPrefix(Match)}
+		prefixCache.made[l] = true
+	}
+	return prefixCache.byLevel[l]
+}
+
 // highlight styles text by priority: grep match > level token > line tint.
 func highlight(text string, grep *regexp.Regexp) string {
 	const (
@@ -144,7 +168,6 @@ func highlight(text string, grep *regexp.Regexp) string {
 		match
 	)
 	lvl, ts, te := DetectLevel(text)
-	tokenStyle, textStyle := levelStyles(lvl)
 	marks := make([]byte, len(text))
 	// logfmt keys are dimmed so the values stand out.
 	for _, m := range logKey.FindAllStringSubmatchIndex(text, -1) {
@@ -167,7 +190,7 @@ func highlight(text string, grep *regexp.Regexp) string {
 			}
 		}
 	}
-	styles := [...]lipgloss.Style{textStyle, Dim, tokenStyle, Match}
+	pre := highlightPrefixes(lvl)
 
 	var b strings.Builder
 	for start := 0; start < len(text); {
@@ -175,7 +198,14 @@ func highlight(text string, grep *regexp.Regexp) string {
 		for end < len(text) && marks[end] == marks[start] {
 			end++
 		}
-		b.WriteString(styles[marks[start]].Render(text[start:end]))
+		// The same output as Style.Render, tabs included, without rendering
+		// a style for each of a line's many runs.
+		seg := strings.ReplaceAll(text[start:end], "\t", "    ")
+		if p := pre[marks[start]]; p != "" {
+			b.WriteString(p + seg + "\x1b[m")
+		} else {
+			b.WriteString(seg)
+		}
 		start = end
 	}
 	return b.String()

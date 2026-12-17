@@ -229,7 +229,7 @@ func (v *LogsView) setQuery(query string) {
 	v.animating = false
 	v.gen++
 	for i := range v.lines {
-		v.lines[i].matches = v.matches(v.lines[i].line)
+		v.lines[i].matches = v.matches(v.lines[i].line, v.lines[i].raw)
 	}
 	v.rebuild()
 }
@@ -246,7 +246,7 @@ func (v *LogsView) buffered(line docker.LogLine, raw string) bufferedLog {
 			raw, line.Text = line.Text, text
 		}
 	}
-	return bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line), raw: raw}
+	return bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line, raw), raw: raw}
 }
 
 // toggleRaw switches every buffered line between JSON as written and
@@ -264,8 +264,11 @@ func (v *LogsView) toggleRaw() {
 	}
 }
 
-func (v *LogsView) matches(line docker.LogLine) bool {
-	return v.pattern == nil || v.pattern.MatchString(line.Text)
+// matches reports whether the filter keeps a line. A restructured JSON line
+// also matches on its original text, so a filter like "level":"error" works
+// either way.
+func (v *LogsView) matches(line docker.LogLine, raw string) bool {
+	return v.pattern == nil || v.pattern.MatchString(line.Text) || raw != "" && v.pattern.MatchString(raw)
 }
 
 // text styles one line. It runs only for lines being drawn, since styling

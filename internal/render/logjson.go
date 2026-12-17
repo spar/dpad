@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -44,13 +45,13 @@ func StructuredLog(text string) (string, bool) {
 		value := jsonValue(raw)
 		lower := strings.ToLower(key)
 		switch {
-		case level == "" && contains(jsonLevelKeys, lower):
+		case level == "" && slices.Contains(jsonLevelKeys, lower):
 			level = strings.ToUpper(value)
-		case msg == "" && contains(jsonMsgKeys, lower):
+		case msg == "" && slices.Contains(jsonMsgKeys, lower):
 			if json.Unmarshal(raw, &msg) != nil {
 				msg = value
 			}
-		case when == "" && contains(jsonTimeKeys, lower) && logTime(raw) != "":
+		case when == "" && slices.Contains(jsonTimeKeys, lower) && logTime(raw) != "":
 			when = logTime(raw)
 		default:
 			fields = append(fields, field{key, value})
@@ -75,15 +76,6 @@ func StructuredLog(text string) (string, bool) {
 		b.WriteString(sep + f.key + "=" + f.value)
 	}
 	return strings.TrimRight(b.String(), " "), true
-}
-
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
 }
 
 // jsonValue shows a string bare unless it has spaces, and anything else as
