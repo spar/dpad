@@ -403,6 +403,17 @@ Long lines are cut at the edge and `←→` pans across them; press `w` to wrap 
 instead. `t` shows each line's timestamp in local time, and `?` lists the log
 viewer's keys.
 
+Only the level word is colored, so an error line stays readable, and in
+logfmt lines the `key=` part is dimmed so the values stand out. A line that is
+a JSON object is shown like a plain log line: its time (`ts`, `time`,
+`timestamp` or `@timestamp`, as epoch seconds, milliseconds or RFC 3339) in
+local time, the level, the message, then the other fields as `key=value` in
+their original order, for example
+`08:44:36.864 ERROR payment gateway timeout  order_id=97 amount=383.74`.
+Press `J` to see the JSON as written. The filter matches either form, so
+`"level":"error"` still finds those lines, and copies and saves take the lines
+as they appear on screen.
+
 `ctrl+s` saves the lines on screen to a new file as plain text: only the lines
 the filter keeps, with container name prefixes in project logs and timestamps
 if `t` shows them. Only the buffer (the last 5,000 lines) is saved. The file is

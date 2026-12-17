@@ -3,7 +3,7 @@ title: Follow logs from several Docker Compose services at once
 heading: Follow logs from several Compose services
 nav: Compose logs
 description: Stream logs from several containers, Compose services or whole projects in one view, with stable colors, log level highlighting and a live regex filter.
-updated: 2026-12-14
+updated: 2026-12-17
 order: 3
 related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
 -->
@@ -43,12 +43,16 @@ related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
 </table>
 <p>Patterns use Go's regular expression syntax, which has no lookahead, so filter for the lines you want rather than against the ones you don't. <kbd>enter</kbd> keeps the filter, <kbd>esc</kbd> while typing cancels the change, and <kbd>ctrl+l</kbd> clears it. An invalid pattern shows an error and keeps the last valid results. The filter searches the viewer's buffer, up to 5,000 lines; it doesn't fetch older logs.</p>
 
+<h3 id="json-logs">JSON logs</h3>
+<p>A line that is a JSON object reads like a plain log line in the viewer: the time in local time, the level, the message, then the other fields as <code>key=value</code> in their original order, such as <code>08:44:36.864 ERROR payment gateway timeout  order_id=97 amount=383.74</code>. Only the level word is colored. Press <kbd>J</kbd> to see the JSON as written. A filter matches either form, so <code>"level":"error"</code> still works, and copies and saves take the lines as shown.</p>
+
 <h3>Other keys in the log viewer</h3>
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
     <tr><td><kbd>w</kbd></td><td>Wrap long lines (otherwise <kbd>←</kbd> <kbd>→</kbd> pans)</td></tr>
     <tr><td><kbd>t</kbd></td><td>Show each line's timestamp in local time</td></tr>
+    <tr><td><kbd>J</kbd></td><td>Show JSON log lines as written instead of as plain lines</td></tr>
     <tr><td><kbd>y</kbd></td><td>Select lines and copy them to the clipboard (<a href="/docs/copy-to-clipboard/#from-the-log-viewer">how</a>)</td></tr>
     <tr><td><kbd>Y</kbd></td><td>Copy every line the filter shows</td></tr>
     <tr><td><kbd>ctrl+s</kbd></td><td>Save the lines on screen to a file, as plain text</td></tr>
