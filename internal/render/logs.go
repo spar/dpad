@@ -38,6 +38,12 @@ var levelPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\b(FATAL|PANIC|CRITICAL|CRIT|ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE)\b`),
 }
 
+// logKey finds "key=" at the start of a line or after a space.
+var logKey = regexp.MustCompile(`(?:^|\s)([A-Za-z_][\w.-]*=)`)
+
+// logClock finds the time a restructured JSON line starts with.
+var logClock = regexp.MustCompile(`^\d\d:\d\d:\d\d\.\d{3} `)
+
 // DetectLevel finds the log level of a line and the byte span of the token
 // that indicated it (start == end == -1 if none).
 func DetectLevel(line string) (Level, int, int) {
@@ -68,9 +74,9 @@ func parseLevel(s string) Level {
 func levelStyles(l Level) (token, text lipgloss.Style) {
 	switch l {
 	case LevelError:
-		return fg(active.Logs.Error.C()).Bold(true), fg(active.Logs.Error.C())
+		return fg(active.Logs.Error.C()).Bold(true), lipgloss.NewStyle()
 	case LevelWarn:
-		return fg(active.Logs.Warn.C()).Bold(true), fg(active.Logs.Warn.C())
+		return fg(active.Logs.Warn.C()).Bold(true), lipgloss.NewStyle()
 	case LevelInfo:
 		return fg(active.Logs.Info.C()).Bold(true), lipgloss.NewStyle()
 	case LevelDebug:
@@ -133,12 +139,24 @@ func LogLineWidth(l docker.LogLine, prefixWidth int, timestamps bool, textWidth 
 func highlight(text string, grep *regexp.Regexp) string {
 	const (
 		base = iota
+		key
 		token
 		match
 	)
 	lvl, ts, te := DetectLevel(text)
 	tokenStyle, textStyle := levelStyles(lvl)
 	marks := make([]byte, len(text))
+	// logfmt keys are dimmed so the values stand out.
+	for _, m := range logKey.FindAllStringSubmatchIndex(text, -1) {
+		for i := m[2]; i < m[3]; i++ {
+			marks[i] = key
+		}
+	}
+	if m := logClock.FindStringIndex(text); m != nil {
+		for i := m[0]; i < m[1]; i++ {
+			marks[i] = key
+		}
+	}
 	for i := ts; i >= 0 && i < te; i++ {
 		marks[i] = token
 	}
@@ -149,7 +167,7 @@ func highlight(text string, grep *regexp.Regexp) string {
 			}
 		}
 	}
-	styles := [...]lipgloss.Style{textStyle, tokenStyle, Match}
+	styles := [...]lipgloss.Style{textStyle, Dim, tokenStyle, Match}
 
 	var b strings.Builder
 	for start := 0; start < len(text); {

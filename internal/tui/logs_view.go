@@ -36,6 +36,9 @@ type (
 		line    docker.LogLine
 		width   int // display width of line.Text
 		matches bool
+		// raw is the line as the container wrote it when line.Text shows
+		// it restructured from JSON; empty otherwise.
+		raw string
 	}
 	logBatchMsg struct {
 		ch    <-chan docker.LogLine
@@ -79,6 +82,7 @@ type LogsView struct {
 	projectState  projectLogStatus
 	remote        bool
 	timestamps    bool
+	raw           bool // show JSON lines as written, not restructured
 
 	// Paging glides to target over a few frames; gen invalidates stale frames.
 	target    int
@@ -230,6 +234,36 @@ func (v *LogsView) setQuery(query string) {
 	v.rebuild()
 }
 
+// buffered keeps a line, restructuring a JSON one unless raw is on. raw is
+// the line's original text when line.Text is already restructured.
+func (v *LogsView) buffered(line docker.LogLine, raw string) bufferedLog {
+	if raw != "" {
+		line.Text = raw
+	}
+	raw = ""
+	if !v.raw {
+		if text, ok := render.StructuredLog(line.Text); ok {
+			raw, line.Text = line.Text, text
+		}
+	}
+	return bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line), raw: raw}
+}
+
+// toggleRaw switches every buffered line between JSON as written and
+// restructured.
+func (v *LogsView) toggleRaw() {
+	v.raw = !v.raw
+	for i, l := range v.lines {
+		v.lines[i] = v.buffered(l.line, l.raw)
+	}
+	v.rebuild()
+	if v.raw {
+		v.notice = "JSON lines as written · J restructures them"
+	} else {
+		v.notice = "JSON lines restructured · J shows them as written"
+	}
+}
+
 func (v *LogsView) matches(line docker.LogLine) bool {
 	return v.pattern == nil || v.pattern.MatchString(line.Text)
 }
@@ -302,7 +336,7 @@ func (v *LogsView) Update(msg tea.Msg) tea.Cmd {
 			v.prefixWidth = width
 		}
 		for _, line := range msg.lines {
-			v.lines = append(v.lines, bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line)})
+			v.lines = append(v.lines, v.buffered(line, ""))
 		}
 		if over := len(v.lines) - maxLogLines; over > 0 {
 			if !following {
@@ -379,6 +413,9 @@ func (v *LogsView) Update(msg tea.Msg) tea.Cmd {
 		case "t":
 			v.timestamps = !v.timestamps
 			v.setQuery(v.query)
+			return nil
+		case "J":
+			v.toggleRaw()
 			return nil
 		case "G", "end":
 			v.animating = false
@@ -528,7 +565,7 @@ func (v *LogsView) Footer() string {
 	if v.sel.on {
 		return fitHints(v.vp.width, []string{"esc", "cancel", "↑↓", "move", "v", "start range", "shift+↑↓", "extend", "y", "copy", "Y", "copy all shown", "?", "help"}, []string{"shift+↑↓", "Y"}, 1)
 	}
-	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "y", "copy", "w", "wrap", "t", "timestamps", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "t", "w"}, 1)
+	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "y", "copy", "w", "wrap", "t", "timestamps", "J", "json", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "J", "t", "w"}, 1)
 }
 
 func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
