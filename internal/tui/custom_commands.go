@@ -64,6 +64,14 @@ func (a *App) configure(cfg config.Config, err error) {
 	default:
 		err = errors.Join(err, fmt.Errorf("updateCheck: %q is not on or off", cfg.UpdateCheck))
 	}
+	a.tips = true
+	switch cfg.Tips {
+	case "", "on":
+	case "off":
+		a.tips = false
+	default:
+		err = errors.Join(err, fmt.Errorf("tips: %q is not on or off", cfg.Tips))
+	}
 	a.logsDir = cfg.LogsDir
 	err = errors.Join(err, a.configureAlerts(cfg))
 	if err != nil && a.flash == "" {

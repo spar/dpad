@@ -48,6 +48,7 @@ func (a *App) openSettings() {
 		{name: "Update check", key: "N", value: a.updateCheckValue, open: a.toggleUpdateCheck},
 		{name: "Alerts", value: a.alertsValue, open: a.cycleAlerts},
 		{name: "Alert projects", value: a.alertProjectsValue, open: a.openAlertProjects},
+		{name: "Tips", value: a.tipsValue, open: a.toggleTips},
 		{name: "Icons", value: a.iconsValue, open: func() tea.Cmd { a.cycleIcons(); return nil }},
 		{name: "Mouse", value: func() string {
 			if a.mouse {

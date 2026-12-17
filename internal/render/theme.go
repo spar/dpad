@@ -177,6 +177,15 @@ func StatusLine(s string) string {
 	return Dim.Render(b.String())
 }
 
+// StatusKey sets a key in bold in the terminal's own foreground, so it stands
+// out from the dimmed StatusLine around it.
+func StatusKey(k string) string {
+	if ColorDisabled() {
+		return Bold.Render(k)
+	}
+	return "\x1b[39m" + Bold.Render(k)
+}
+
 var (
 	sgrSeq     = regexp.MustCompile(`\x1b\[[0-9;:]*m`)
 	statusNums = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)*(?:%|[KMGTP]?i?B|[kKMGT])?`)
