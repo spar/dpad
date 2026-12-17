@@ -1065,7 +1065,7 @@ func (a *App) helpRows() (string, []action) {
 		keyAction("y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"),
 		keyAction("C", "choose a color theme, previewed as you move"),
 		keyAction("H", "with several hosts: show all of them, then each one by itself; Images, Volumes, Networks, System, Map and prune show the picked host"),
-		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"),
+		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, alerts, tips, icons, mouse, config file location"),
 		keyAction("I", "system: the daemon's host, engine versions, usage and docker system df"),
 		keyAction("M", "map: which domains reach which containers through reverse proxies, and the networks that join them"),
 		keyAction("ctrl+r", "refresh now"),
