@@ -67,7 +67,7 @@ overview, installation and screenshots, see the [README](../README.md).
 | `c` (list tabs) | choose a Docker context for this session; `space` marks several to [watch at once](#several-hosts-at-once) |
 | `H` | with [several hosts](#several-hosts-at-once): show all of them, then each one by itself |
 | `C` | choose a color theme; the screen previews each one (`enter` keeps it and saves it to `config.yaml`, `esc` cancels) |
-| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config, update check or icon mode |
+| `o` | settings: shows the theme, Docker context, editor, CPU graph, host panel, proxy config, update check, alerts, tips, icons, mouse setting and config file location; `enter` on a row opens its picker, or cycles the CPU graph style, host panel, proxy config, update check, alerts, tips or icon mode |
 | `t` (Containers) | show or hide the [host panel](#host-panel-and-system-screen) |
 | `I` | the [System screen](#host-panel-and-system-screen): the daemon's host, engine versions, usage and `docker system df` |
 | `M` | the [Map](#map): which domains reach which containers through reverse proxies, and the networks that join them |
@@ -100,6 +100,15 @@ context and engine version, or that dp is connecting or reconnecting.
 A finished action shows what dp did and the docker command that does the same,
 such as "✓ restarted web in 1.2s · docker restart web". Results clear after a
 few seconds; errors stay until the next key.
+
+The first time dp runs, the status line welcomes you and names `:`, `?` and
+`C`. Moving the selection keeps it; any other key hides it for good. After that,
+the right end of the status line shows a tip: a key worth knowing on the tab
+you're on, or in the log viewer, such as "tip: w opens a container's port in the
+browser". Each run shows the next one, and a tip only appears when it fits next
+to the counts. Turn both off with `o` → Tips, or `tips: off` in `config.yaml`.
+dp counts its runs in `state.yaml`, next to `config.yaml`, so the config file
+isn't rewritten on every start.
 
 The selected row is a faint tint of the terminal's own colors, with a mark in
 the tab's color at its left edge, so its status and usage colors stay readable.
@@ -1090,6 +1099,7 @@ customCommands:
 # updateCheck: off  # only N checks registries; see "Newer images"
 # logsDir: ~/dp-logs  # where ctrl+s in logs saves; see "Logs"
 # alerts: notify  # on, notify or off; see "Alerts"
+# tips: off      # no first-run welcome or status line tips; see "Command palette"
 # alertProjects: [bookshop, monitoring]  # only these projects alert; see "Alerts"
 # hosts:          # watch several daemons at once; see "Several hosts at once"
 #   - context: colima

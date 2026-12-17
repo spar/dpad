@@ -11,17 +11,17 @@
 <meta property="og:url" content="https://dpad.sh/docs/config/">
 <meta property="og:title" content="dpad config file and custom commands · dpad">
 <meta property="og:description" content="Bind your own commands to keys in dpad&#39;s config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.">
-<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=d7bb7bc7a6">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=d47d33c837">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/logo.svg?v=d7bb7bc7a6" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=d7bb7bc7a6">
+<link rel="icon" href="/assets/logo.svg?v=d47d33c837" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=d47d33c837">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=d7bb7bc7a6">
+<link rel="stylesheet" href="/assets/site.css?v=d47d33c837">
 
 <script>(function () {
   var root = document.documentElement;
@@ -30,7 +30,7 @@
     if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
   } catch (e) {}
 })();</script>
-<script src="/assets/site.js?v=d7bb7bc7a6" defer></script>
+<script src="/assets/site.js?v=d47d33c837" defer></script>
 <script type="application/ld+json">
 [
   {
@@ -46,10 +46,10 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-10",
+    "dateModified": "2026-12-17",
     "description": "Bind your own commands to keys in dpad's config.yaml, run them on the selected container or Compose project, and set the theme, editor, mouse and icons.",
     "headline": "Config file and custom commands",
-    "image": "https://dpad.sh/assets/og-image.png?v=d7bb7bc7a6",
+    "image": "https://dpad.sh/assets/og-image.png?v=d47d33c837",
     "inLanguage": "en",
     "isPartOf": {
       "@type": "WebSite",
@@ -89,7 +89,7 @@
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="/"><img src="/assets/logo.svg?v=d7bb7bc7a6" alt="" width="34" height="34">dpad</a>
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=d47d33c837" alt="" width="34" height="34">dpad</a>
   <ul>
     <li><a href="/#install">Install</a></li>
     <li><a href="/#features">Features</a></li>
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Config and custom commands</nav>
   <h1>Config file and custom commands</h1>
-  <p class="updated">Updated 10 December 2026</p>
+  <p class="updated">Updated 17 December 2026</p>
 <p class="lead">dpad works without a config file. Add one when you want your own commands on a key, or to keep settings such as the theme and editor.</p>
 
 <h2>Where it lives</h2>
@@ -152,7 +152,7 @@
     <tr><td>Anywhere</td><td>the path in <code>DPAD_CONFIG</code></td></tr>
   </tbody>
 </table>
-<p>The settings screen (<kbd>o</kbd>) shows which file dp is using. dp reads it at startup.</p>
+<p>The settings screen (<kbd>o</kbd>) shows which file dp is using. dp reads it at startup. Next to it, dp keeps a <code>state.yaml</code> that counts its runs, for the first-run welcome and the tips, so <code>config.yaml</code> only changes when you change a setting.</p>
 
 <h2>Settings</h2>
 <pre>theme: matrix      <span class="c"># see Themes</span>
@@ -165,12 +165,13 @@ updateCheck: off   <span class="c"># only N checks registries for newer images</
 logsDir: ~/dp-logs <span class="c"># where ctrl+s in the log viewer saves; default is the current directory</span>
 alerts: notify     <span class="c"># on (default: bell and status line), notify (also a desktop notification) or off</span>
 alertProjects: [bookshop, monitoring] <span class="c"># only these Compose projects alert; default is every container</span>
+tips: off          <span class="c"># no first-run welcome or tips in the status line</span>
 mouse: false       <span class="c"># leave the mouse to the terminal</span>
 hosts:             <span class="c"># watch several daemons at once; see Docker contexts</span>
   - context: colima
   - name: nas
     host: ssh://me@nas</pre>
-<p>You rarely need to type these. The theme picker (<kbd>C</kbd>) and the settings screen (<kbd>o</kbd>) write <code>theme</code>, <code>editor</code>, <code>cpuGraph</code>, <code>hostPanel</code>, <code>proxyConfig</code>, <code>updateCheck</code>, <code>alerts</code>, <code>alertProjects</code> and <code>icons</code> for you, changing only that line and leaving the rest of the file as you wrote it.</p>
+<p>You rarely need to type these. The theme picker (<kbd>C</kbd>) and the settings screen (<kbd>o</kbd>) write <code>theme</code>, <code>editor</code>, <code>cpuGraph</code>, <code>hostPanel</code>, <code>proxyConfig</code>, <code>updateCheck</code>, <code>alerts</code>, <code>alertProjects</code>, <code>tips</code> and <code>icons</code> for you, changing only that line and leaving the rest of the file as you wrote it.</p>
 <p><code>icons</code> puts a <a href="https://www.nerdfonts.com/">Nerd Font</a> logo for the image before each container name, such as the PostgreSQL elephant. <code>auto</code> turns them on in terminals that ship the symbols themselves (Ghostty, WezTerm and kitty 0.36 or later); choose <code>nerd</code> if your terminal font is a Nerd Font.</p>
 
 <h2>Custom commands</h2>
