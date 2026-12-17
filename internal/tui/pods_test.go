@@ -97,11 +97,11 @@ func TestProjectsSayPodsOnlyOnPodman(t *testing.T) {
 	v := NewProjectsView()
 	v.SetSize(100, 20)
 	v.Update(containersMsg{items: []container.Summary{}})
-	if !strings.Contains(v.View(), "no Compose projects") || strings.Contains(v.View(), "pods") {
+	if !strings.Contains(v.View(), "No Compose projects running") || strings.Contains(v.View(), "pods") {
 		t.Fatalf("Docker empty state: %s", v.View())
 	}
 	v.Update(containersMsg{items: []container.Summary{}, pods: []docker.Pod{}})
-	if !strings.Contains(v.View(), "no Compose projects or pods") {
+	if !strings.Contains(v.View(), "No Compose projects or pods running") {
 		t.Fatalf("Podman empty state: %s", v.View())
 	}
 }

@@ -48,16 +48,10 @@ var (
 // shows an accent mark. The TUI sets it; CLI output stays flush.
 var TableGutter bool
 
-// SetTerminalColors records the terminal's foreground and background, so a
-// selected row can be a faint blend of the two. Nil keeps what is known.
-func SetTerminalColors(fgc, bgc color.Color) {
-	if fgc != nil {
-		termFg = fgc
-	}
-	if bgc != nil {
-		termBg = bgc
-	}
-}
+// SetTerminalForeground and SetTerminalBackground record the colors the
+// terminal reports, so a selected row can be a faint blend of the two.
+func SetTerminalForeground(c color.Color) { termFg = c }
+func SetTerminalBackground(c color.Color) { termBg = c }
 
 // selectionTint is 16% of the way from the background to the foreground,
 // from the theme's own colors or else the terminal's.
@@ -119,12 +113,22 @@ func SetAccent(c color.Color) {
 	Selected = OnAccent(c)
 	barBg = sgrPrefix(lipgloss.NewStyle().Background(c))
 	barOn, barOff = "\x1b[m"+barBg, sgrPrefix(Selected)
-	rowTint, gutterMark = "", ""
-	if tint := selectionTint(); tint != nil {
-		rowTint = sgrPrefix(lipgloss.NewStyle().Background(tint).Bold(true))
-		gutterMark = lipgloss.NewStyle().Foreground(c).Background(tint).Render("▌")
+	// SetAccent runs every frame; the tint only changes with its inputs.
+	if key := (tintKey{c, termFg, termBg, generation}); key != lastTint {
+		lastTint, rowTint, gutterMark = key, "", ""
+		if tint := selectionTint(); tint != nil {
+			rowTint = sgrPrefix(lipgloss.NewStyle().Background(tint).Bold(true))
+			gutterMark = lipgloss.NewStyle().Foreground(c).Background(tint).Render("▌")
+		}
 	}
 }
+
+type tintKey struct {
+	accent, fg, bg color.Color
+	generation     int
+}
+
+var lastTint tintKey
 
 // DimLine dims s and keeps it dim after any styled text inside it, whose
 // reset would otherwise switch the dimming off for the rest of the line.

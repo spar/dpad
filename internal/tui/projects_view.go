@@ -271,7 +271,8 @@ func (v *ProjectsView) Update(msg tea.Msg) tea.Cmd {
 		}
 		podOf := podsByContainer(msg.items, msg.pods)
 		if msg.pods != nil {
-			v.empty = "no Compose projects or pods"
+			v.empty = "No Compose projects or pods running"
+			v.emptyHint = "run  docker compose up -d  or  podman pod create  and it shows here"
 		}
 		snapshot := make([]projectContainerSnapshot, 0, len(msg.items))
 		for _, c := range msg.items {

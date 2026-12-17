@@ -99,14 +99,14 @@ func TestHostPanelShowsTheHostAboveContainers(t *testing.T) {
 	if len(lines) != 24 || !strings.Contains(lines[7], "NAME") {
 		t.Fatalf("the list should start under the panel and the screen stay 24 rows:\n%s", screen)
 	}
-	if got := a.containers().height; got != a.bodyHeight()+1-panelRows {
-		t.Errorf("containers height %d, want %d", got, a.bodyHeight()+1-panelRows)
+	if got := a.containers().height; got != a.bodyHeight()-panelRows {
+		t.Errorf("containers height %d, want %d", got, a.bodyHeight()-panelRows)
 	}
 
-	// Other tabs keep the daemon line.
+	// Other tabs start right under the tab rule; the daemon's state ends the tab bar.
 	press(a, "2")
-	if line := ansi.Strip(strings.Split(a.render(), "\n")[2]); !strings.HasPrefix(line, "daemon:") {
-		t.Errorf("Images tab header = %q", line)
+	if lines := strings.Split(ansi.Strip(a.render()), "\n"); !strings.HasSuffix(lines[0], "●") && !strings.Contains(lines[0], "● ") {
+		t.Errorf("tab bar lacks the daemon state: %q", lines[0])
 	}
 }
 

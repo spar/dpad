@@ -61,8 +61,8 @@ func TestHostPanelTempRow(t *testing.T) {
 			t.Errorf("Temp row lacks %q: %q", want, lines[6])
 		}
 	}
-	if got := a.containers().height; got != a.bodyHeight()-panelRows {
-		t.Errorf("containers height %d, want %d", got, a.bodyHeight()-panelRows)
+	if got := a.containers().height; got != a.bodyHeight()-panelRows-1 {
+		t.Errorf("containers height %d, want %d", got, a.bodyHeight()-panelRows-1)
 	}
 	if len(lines) != 24 {
 		t.Errorf("screen is %d rows, want 24", len(lines))
@@ -95,7 +95,7 @@ func TestTempRowGoesWhenTheHostWatchFails(t *testing.T) {
 		t.Fatal("want a Temp row")
 	}
 	a.updateSystem(hostUpdateMsg{gen: a.system.hostGen, update: docker.HostUpdate{Err: context.DeadlineExceeded}})
-	if a.tempRows() != 0 || a.containers().height != a.bodyHeight()+1-panelRows {
+	if a.tempRows() != 0 || a.containers().height != a.bodyHeight()-panelRows {
 		t.Errorf("a failed watch should drop the Temp row and give its line back")
 	}
 }

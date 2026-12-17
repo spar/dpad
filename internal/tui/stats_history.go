@@ -149,7 +149,7 @@ func (v *StatsView) historyPanel(id, name string, now time.Time) string {
 	width := min(max(v.width-55, 12), 60)
 	cpu, mem, s := h.chart(end, width)
 	cpu, mem = paintHistory(cpu, max(100, s.cpuPeak), render.PercentStyle), paintHistory(mem, 0, func(float64) lipgloss.Style { return render.Header })
-	title := render.Header.Render("History") + render.Bold.Render(" · "+name) + render.Dim.Render(" · last 2m")
+	title := render.Header.Render("History · "+name) + render.Dim.Render(" · last 2m")
 	var cpuLine, memLine string
 	if s.count == 0 {
 		cpuLine = "CPU " + cpu + "  avg —  peak —"

@@ -328,10 +328,10 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		a.resize(msg.Width, msg.Height)
 		return nil
 	case tea.ForegroundColorMsg:
-		render.SetTerminalColors(msg.Color, nil)
+		render.SetTerminalForeground(msg.Color)
 		return nil
 	case tea.BackgroundColorMsg:
-		render.SetTerminalColors(nil, msg.Color)
+		render.SetTerminalBackground(msg.Color)
 		return nil
 	case tea.TerminalVersionMsg:
 		if msg.Name != "" {
@@ -745,7 +745,7 @@ func (a *App) render() string {
 	if header != "" {
 		lines = append(lines, header)
 	}
-	return strings.Join(append(lines, body, statusRule, render.StatusLine(status), ansi.Truncate(a.footer(), a.width, "…")), "\n")
+	return strings.Join(append(lines, body, statusRule, ansi.Truncate(render.StatusLine(status), a.width, "…"), ansi.Truncate(a.footer(), a.width, "…")), "\n")
 }
 
 // tabBarCache holds the tab bar and the rule under it, which only change
@@ -857,14 +857,15 @@ func (a *App) footer() string {
 		return s.Footer()
 	}
 	if _, ok := a.tabs[a.active].(*EventsView); ok {
-		return fitHints(a.width, []string{"tab", "switch", "o", "settings", "/", "filter", "r", "reverse time", "g", "top/follow", "d/enter", "container details", "?", "help", "q", "quit"}, generalHints, 2)
+		return a.pinnedHints([]string{"d/enter", "container details", "r", "reverse time", "g", "top/follow", "/", "filter", "tab", "switch"}, generalHints)
 	}
 
 	if keys := a.bulkHints(); keys != nil {
 		return fitHints(a.width, keys, []string{"q", "?", "ctrl+a", "space"}, 0)
 	}
 	// Row actions come first, then the tab's own, then keys that work
-	// everywhere; ": ? q" stay pinned at the right so they are never dropped.
+	// everywhere; settings, the palette, help and quit stay pinned at the
+	// right so a new user always sees them.
 	var keys []string
 	if _, _, ok := a.tabs[a.active].Selected(); ok {
 		keys = append(keys, "enter", "logs", "d", "details", "e", "shell", "S/x/R", "start/stop/restart", "P/K/D", "pause/kill/remove", "y", "copy")
@@ -888,17 +889,23 @@ func (a *App) footer() string {
 			keys = append(keys, "d/enter", "network details", "y", "copy", "D", "remove", "space", "mark")
 		}
 		keys = append(keys, "X", "prune")
-	} else if projects, ok := a.tabs[a.active].(*ProjectsView); ok && projects.selectedProject() != nil {
-		kind := "project"
-		if projects.selectedProject().pod != nil {
-			kind = "pod"
-		}
-		keys = append(keys, "enter", kind+" logs", "S/x/R", "start/stop/restart", "space", "expand/collapse", "y", "copy")
 	}
 	if projects, ok := a.tabs[a.active].(*ProjectsView); ok {
-		if p := projects.selectedProject(); p != nil && p.pod == nil {
-			keys = append(keys, "e", "edit compose", "u", "update (pull + up)", "D", "down")
-		} else if p == nil {
+		if p := projects.selectedProject(); p != nil {
+			kind := "project"
+			if p.pod != nil {
+				kind = "pod"
+			}
+			keys = append(keys, "enter", kind+" logs")
+			if p.pod == nil {
+				keys = append(keys, "e", "edit compose")
+			}
+			keys = append(keys, "S/x/R", "start/stop/restart")
+			if p.pod == nil {
+				keys = append(keys, "u", "update (pull + up)", "D", "down")
+			}
+			keys = append(keys, "space", "expand/collapse", "y", "copy")
+		} else {
 			keys = append(keys, "u", "update project (pull + up)")
 		}
 		keys = append(keys, "U", "update all", "N", "check for newer images")
@@ -918,19 +925,24 @@ func (a *App) footer() string {
 	if _, ok := a.tabs[a.active].(*ContainersView); ok {
 		keys = append(keys, "I", "system", "M", "map")
 	}
-	keys = append(keys, "/", "filter", a.tabs[a.active].sortKeys(), "sort", "o", "settings", "tab", "switch")
-	pinned := hints(":", "commands", "?", "help", "q", "quit")
-	if a.width < 120 {
-		// Help lists q; narrow footers keep their room for the row's keys.
-		pinned = hints(":", "commands", "?", "help")
+	keys = append(keys, "/", "filter", a.tabs[a.active].sortKeys(), "sort: "+string(a.tabs[a.active].SortKey()), "tab", "switch")
+	return a.pinnedHints(keys, append(slices.Clone(generalHints), a.tabs[a.active].sortKeys(), "N", "U"))
+}
+
+// pinnedHints fits keys on the left, dropping lowFirst first and then from
+// the end, and pins settings, the palette, help and quit to the right edge.
+func (a *App) pinnedHints(keys, lowFirst []string) string {
+	pinned := []string{":", "commands", "?", "help", "q", "quit"}
+	if a.width >= 80 {
+		pinned = append([]string{"o", "settings"}, pinned...)
 	}
-	room := a.width - ansi.StringWidth(pinned) - 3
-	if room < 10 {
-		return fitHints(a.width, append(keys, ":", "commands", "?", "help", "q", "quit"), append(slices.Clone(generalHints), "N", ":"), 2)
+	right := hints(pinned...)
+	room := a.width - ansi.StringWidth(right) - 3
+	if room < 6 {
+		return fitHints(a.width, append(slices.Clone(keys), pinned...), append(slices.Clone(lowFirst), ":"), 2)
 	}
-	lowFirst := append(slices.Clone(generalHints), a.tabs[a.active].sortKeys(), "N", "U")
 	left := fitHints(room, keys, lowFirst, 0)
-	return left + strings.Repeat(" ", max(a.width-ansi.StringWidth(left)-ansi.StringWidth(pinned), 3)) + pinned
+	return left + strings.Repeat(" ", max(a.width-ansi.StringWidth(left)-ansi.StringWidth(right), 3)) + right
 }
 
 // generalHints are dropped first when a footer is too wide: they work on
