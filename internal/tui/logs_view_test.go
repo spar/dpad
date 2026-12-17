@@ -404,3 +404,25 @@ func TestLogsFooterNamesSaveAt80Columns(t *testing.T) {
 		t.Fatalf("footer at 80 columns: %q", footer)
 	}
 }
+
+func TestLogsRestructureJSONAndJShowsItAsWritten(t *testing.T) {
+	v := newTestLogsView(10)
+	raw := `{"level":"error","msg":"payment gateway timeout","order_id":97}`
+	addLogLines(v, raw, "plain line")
+	if got := ansi.Strip(v.View()); !strings.Contains(got, "ERROR payment gateway timeout  order_id=97") {
+		t.Fatalf("JSON line was not restructured: %q", got)
+	}
+	v.setQuery(`"level":"error"`)
+	if v.visible != 1 {
+		t.Fatalf("a filter on the JSON as written kept %d lines, want 1", v.visible)
+	}
+	v.setQuery("")
+	v.Update(tea.KeyPressMsg{Code: 'J', Text: "J"})
+	if got := ansi.Strip(v.View()); !strings.Contains(got, raw) || !strings.Contains(got, "plain line") {
+		t.Fatalf("J did not show the JSON as written: %q", got)
+	}
+	v.Update(tea.KeyPressMsg{Code: 'J', Text: "J"})
+	if got := ansi.Strip(v.View()); strings.Contains(got, raw) {
+		t.Fatalf("J again did not restructure: %q", got)
+	}
+}

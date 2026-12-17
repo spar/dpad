@@ -1103,6 +1103,7 @@ var logsHelp = []action{
 	keyAction("ctrl+l", "clear the filter"),
 	keyAction("w", "wrap long lines (off: ←→ pans)"),
 	keyAction("t", "show timestamps"),
+	keyAction("J", "show JSON lines as written, or as time, level, message and key=value fields"),
 	keyAction("y", "select lines to copy: ↑↓ move, v marks a range, y copies"),
 	keyAction("Y", "copy every shown line to the clipboard"),
 	{keys: "click, drag", help: "select a line, or drag over a range, then y copies"},

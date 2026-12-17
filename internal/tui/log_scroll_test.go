@@ -88,3 +88,13 @@ func BenchmarkLogsFilterKeystroke(b *testing.B) {
 		i++
 	}
 }
+
+func BenchmarkLogsBatchJSON(b *testing.B) {
+	v := benchmarkLogs(b)
+	batch := []docker.LogLine{{Text: `{"ts":1765616624.068,"level":"warn","msg":"slow request","duration_ms":900,"path":"/api/v1/items"}`}}
+	b.ReportAllocs()
+	for b.Loop() {
+		v.Update(logBatchMsg{ch: v.ch, lines: batch})
+		v.View()
+	}
+}

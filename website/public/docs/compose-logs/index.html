@@ -11,17 +11,17 @@
 <meta property="og:url" content="https://dpad.sh/docs/compose-logs/">
 <meta property="og:title" content="Follow logs from several Docker Compose services at once · dpad">
 <meta property="og:description" content="Stream logs from several containers, Compose services or whole projects in one view, with stable colors, log level highlighting and a live regex filter.">
-<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=d47d33c837">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=0b2c6dc1d2">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/logo.svg?v=d47d33c837" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=d47d33c837">
+<link rel="icon" href="/assets/logo.svg?v=0b2c6dc1d2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=0b2c6dc1d2">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=d47d33c837">
+<link rel="stylesheet" href="/assets/site.css?v=0b2c6dc1d2">
 
 <script>(function () {
   var root = document.documentElement;
@@ -30,7 +30,7 @@
     if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
   } catch (e) {}
 })();</script>
-<script src="/assets/site.js?v=d47d33c837" defer></script>
+<script src="/assets/site.js?v=0b2c6dc1d2" defer></script>
 <script type="application/ld+json">
 [
   {
@@ -46,10 +46,10 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-14",
+    "dateModified": "2026-12-17",
     "description": "Stream logs from several containers, Compose services or whole projects in one view, with stable colors, log level highlighting and a live regex filter.",
     "headline": "Follow logs from several Compose services",
-    "image": "https://dpad.sh/assets/og-image.png?v=d47d33c837",
+    "image": "https://dpad.sh/assets/og-image.png?v=0b2c6dc1d2",
     "inLanguage": "en",
     "isPartOf": {
       "@type": "WebSite",
@@ -89,7 +89,7 @@
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="/"><img src="/assets/logo.svg?v=d47d33c837" alt="" width="34" height="34">dpad</a>
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=0b2c6dc1d2" alt="" width="34" height="34">dpad</a>
   <ul>
     <li><a href="/#install">Install</a></li>
     <li><a href="/#features">Features</a></li>
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Compose logs</nav>
   <h1>Follow logs from several Compose services</h1>
-  <p class="updated">Updated 14 December 2026</p>
+  <p class="updated">Updated 17 December 2026</p>
 <p class="lead"><code>docker compose logs</code> covers one project, from its folder, and filtering means piping to <code>grep --line-buffered</code>. dp follows any mix of containers, services and projects in one stream, from anywhere, and filters while lines arrive.</p>
 
 <h2>From the shell</h2>
@@ -159,11 +159,11 @@
 <span class="p">$</span> dp logs --since 15m -t api worker     <span class="c"># last 15 minutes, with timestamps</span>
 <span class="p">$</span> dp logs -f --grep '(?i)error|timeout' shop</pre>
 <p>With several containers, every line starts with the container name in a stable color, and stderr lines are marked with <code>┃</code>. <code>--grep</code> keeps only matching lines and highlights the match. Log levels are colored in plain text, JSON (<code>"level"</code> fields), logfmt (<code>level=</code>) and nginx formats.</p>
-<figure><img src="/assets/cli.svg?v=d47d33c837" width="1348" height="634" loading="lazy" alt="dp ps -a sorted by status, and dp logs interleaving three containers with highlighted log levels"><figcaption><code>dp logs</code> interleaving three containers.</figcaption></figure>
+<figure><img src="/assets/cli.svg?v=0b2c6dc1d2" width="1348" height="634" loading="lazy" alt="dp ps -a sorted by status, and dp logs interleaving three containers with highlighted log levels"><figcaption><code>dp logs</code> interleaving three containers.</figcaption></figure>
 
 <h2>In the TUI</h2>
 <p>Open <code>dp</code>, go to the Projects tab with <kbd>4</kbd>, select a project row and press <kbd>enter</kbd>. You get every container in the project in one viewer, each with its last 500 lines to start. <kbd>enter</kbd> on a single container, in any tab, follows just that one.</p>
-<figure><img src="/assets/shots/logs.svg?v=d47d33c837" width="1348" height="634" loading="lazy" alt="Project log viewer following many containers, filtered by a regex with the matches highlighted"><figcaption>A project's logs filtered with <code>(?i)error|warn</code>.</figcaption></figure>
+<figure><img src="/assets/shots/logs.svg?v=0b2c6dc1d2" width="1348" height="634" loading="lazy" alt="Project log viewer following many containers, filtered by a regex with the matches highlighted"><figcaption>A project's logs filtered with <code>(?i)error|warn</code>.</figcaption></figure>
 
 <h3>Filter with a regular expression</h3>
 <p>Press <kbd>/</kbd> and type a pattern. Only matching lines stay on screen, matches are highlighted, and new lines are filtered as they arrive.</p>
@@ -177,12 +177,16 @@
 </table>
 <p>Patterns use Go's regular expression syntax, which has no lookahead, so filter for the lines you want rather than against the ones you don't. <kbd>enter</kbd> keeps the filter, <kbd>esc</kbd> while typing cancels the change, and <kbd>ctrl+l</kbd> clears it. An invalid pattern shows an error and keeps the last valid results. The filter searches the viewer's buffer, up to 5,000 lines; it doesn't fetch older logs.</p>
 
+<h3 id="json-logs">JSON logs</h3>
+<p>A line that is a JSON object reads like a plain log line in the viewer: the time in local time, the level, the message, then the other fields as <code>key=value</code> in their original order, such as <code>08:44:36.864 ERROR payment gateway timeout  order_id=97 amount=383.74</code>. Only the level word is colored. Press <kbd>J</kbd> to see the JSON as written. A filter matches either form, so <code>"level":"error"</code> still works, and copies and saves take the lines as shown.</p>
+
 <h3>Other keys in the log viewer</h3>
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
     <tr><td><kbd>w</kbd></td><td>Wrap long lines (otherwise <kbd>←</kbd> <kbd>→</kbd> pans)</td></tr>
     <tr><td><kbd>t</kbd></td><td>Show each line's timestamp in local time</td></tr>
+    <tr><td><kbd>J</kbd></td><td>Show JSON log lines as written instead of as plain lines</td></tr>
     <tr><td><kbd>y</kbd></td><td>Select lines and copy them to the clipboard (<a href="/docs/copy-to-clipboard/#from-the-log-viewer">how</a>)</td></tr>
     <tr><td><kbd>Y</kbd></td><td>Copy every line the filter shows</td></tr>
     <tr><td><kbd>ctrl+s</kbd></td><td>Save the lines on screen to a file, as plain text</td></tr>

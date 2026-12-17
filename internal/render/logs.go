@@ -3,6 +3,7 @@ package render
 import (
 	"regexp"
 	"strings"
+	"sync"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -38,6 +39,12 @@ var levelPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\b(FATAL|PANIC|CRITICAL|CRIT|ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE)\b`),
 }
 
+// logKey finds "key=" at the start of a line or after a space.
+var logKey = regexp.MustCompile(`(?:^|\s)([A-Za-z_][\w.-]*=)`)
+
+// logClock finds the time a restructured JSON line starts with.
+var logClock = regexp.MustCompile(`^\d\d:\d\d:\d\d\.\d{3} `)
+
 // DetectLevel finds the log level of a line and the byte span of the token
 // that indicated it (start == end == -1 if none).
 func DetectLevel(line string) (Level, int, int) {
@@ -68,9 +75,9 @@ func parseLevel(s string) Level {
 func levelStyles(l Level) (token, text lipgloss.Style) {
 	switch l {
 	case LevelError:
-		return fg(active.Logs.Error.C()).Bold(true), fg(active.Logs.Error.C())
+		return fg(active.Logs.Error.C()).Bold(true), lipgloss.NewStyle()
 	case LevelWarn:
-		return fg(active.Logs.Warn.C()).Bold(true), fg(active.Logs.Warn.C())
+		return fg(active.Logs.Warn.C()).Bold(true), lipgloss.NewStyle()
 	case LevelInfo:
 		return fg(active.Logs.Info.C()).Bold(true), lipgloss.NewStyle()
 	case LevelDebug:
@@ -129,16 +136,50 @@ func LogLineWidth(l docker.LogLine, prefixWidth int, timestamps bool, textWidth 
 	return w
 }
 
+// prefixCache holds, per level, the escape sequences highlight opens each
+// kind of run with, for the theme generation they were made from.
+var prefixCache struct {
+	sync.Mutex
+	generation int
+	byLevel    [LevelError + 1][4]string
+	made       [LevelError + 1]bool
+}
+
+func highlightPrefixes(l Level) [4]string {
+	prefixCache.Lock()
+	defer prefixCache.Unlock()
+	if prefixCache.generation != generation {
+		prefixCache.generation, prefixCache.made = generation, [LevelError + 1]bool{}
+	}
+	if !prefixCache.made[l] {
+		token, text := levelStyles(l)
+		prefixCache.byLevel[l] = [4]string{sgrPrefix(text), sgrPrefix(Dim), sgrPrefix(token), sgrPrefix(Match)}
+		prefixCache.made[l] = true
+	}
+	return prefixCache.byLevel[l]
+}
+
 // highlight styles text by priority: grep match > level token > line tint.
 func highlight(text string, grep *regexp.Regexp) string {
 	const (
 		base = iota
+		key
 		token
 		match
 	)
 	lvl, ts, te := DetectLevel(text)
-	tokenStyle, textStyle := levelStyles(lvl)
 	marks := make([]byte, len(text))
+	// logfmt keys are dimmed so the values stand out.
+	for _, m := range logKey.FindAllStringSubmatchIndex(text, -1) {
+		for i := m[2]; i < m[3]; i++ {
+			marks[i] = key
+		}
+	}
+	if m := logClock.FindStringIndex(text); m != nil {
+		for i := m[0]; i < m[1]; i++ {
+			marks[i] = key
+		}
+	}
 	for i := ts; i >= 0 && i < te; i++ {
 		marks[i] = token
 	}
@@ -149,7 +190,7 @@ func highlight(text string, grep *regexp.Regexp) string {
 			}
 		}
 	}
-	styles := [...]lipgloss.Style{textStyle, tokenStyle, Match}
+	pre := highlightPrefixes(lvl)
 
 	var b strings.Builder
 	for start := 0; start < len(text); {
@@ -157,7 +198,14 @@ func highlight(text string, grep *regexp.Regexp) string {
 		for end < len(text) && marks[end] == marks[start] {
 			end++
 		}
-		b.WriteString(styles[marks[start]].Render(text[start:end]))
+		// The same output as Style.Render, tabs included, without rendering
+		// a style for each of a line's many runs.
+		seg := strings.ReplaceAll(text[start:end], "\t", "    ")
+		if p := pre[marks[start]]; p != "" {
+			b.WriteString(p + seg + "\x1b[m")
+		} else {
+			b.WriteString(seg)
+		}
 		start = end
 	}
 	return b.String()
