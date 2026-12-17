@@ -725,7 +725,8 @@ func (a *App) render() string {
 	if a.hosts != nil {
 		header = a.connectionBar()
 	} else if a.daemon.err != nil {
-		status = connectionError(a.daemon.err) + " · " + status
+		// The error replaces the old daemon line, which was cut to fit too.
+		status = ansi.Truncate(connectionError(a.daemon.err)+" · "+status, a.width, "…")
 	}
 	if a.panelShown() {
 		panel := a.hostPanel()
@@ -745,7 +746,7 @@ func (a *App) render() string {
 	if header != "" {
 		lines = append(lines, header)
 	}
-	return strings.Join(append(lines, body, statusRule, ansi.Truncate(render.StatusLine(status), a.width, "…"), ansi.Truncate(a.footer(), a.width, "…")), "\n")
+	return strings.Join(append(lines, body, statusRule, render.StatusLine(status), ansi.Truncate(a.footer(), a.width, "…")), "\n")
 }
 
 // tabBarCache holds the tab bar and the rule under it, which only change
