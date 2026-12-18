@@ -54,6 +54,9 @@ type Config struct {
 	// AlertProjects limits alerts to these Compose projects. Empty means
 	// every container.
 	AlertProjects []string `yaml:"alertProjects"`
+	// Tips is off to hide the welcome on the first run and the tips at the
+	// right of the status line. Empty means on.
+	Tips string `yaml:"tips"`
 	// Hosts are the daemons the TUI watches at once when dp is started
 	// without -H, DOCKER_HOST or DOCKER_CONTEXT.
 	Hosts []Host `yaml:"hosts"`
@@ -325,6 +328,9 @@ func SaveIcons(mode string) error { return save("icons", mode) }
 // SaveAlerts sets alerts: in the config file, or removes it when mode is
 // empty.
 func SaveAlerts(mode string) error { return save("alerts", mode) }
+
+// SaveTips sets tips: in the config file, or removes it when mode is empty.
+func SaveTips(mode string) error { return save("tips", mode) }
 
 // SaveAlertProjects sets alertProjects: in the config file as a one-line
 // list, or removes it when names is empty.

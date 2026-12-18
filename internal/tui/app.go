@@ -98,7 +98,10 @@ type App struct {
 	flash           string
 	flashErr        bool
 	flashGen        int
-	helpTop         int // first help row shown when the help is taller than the body
+	tips            bool // the tips: setting
+	welcome         bool // the first run's welcome is showing
+	launch          int  // launches before this one, which picks the tips
+	helpTop         int  // first help row shown when the help is taller than the body
 	daemon          daemonConnection
 	engines         engineSearch
 	mouse           bool
@@ -125,6 +128,7 @@ func Run(ctx context.Context, c dockerClient, cfg config.Config, cfgErr, themeEr
 		app.terminal = terminalFromEnv()
 		render.TableGutter = true
 		app.configure(cfg, cfgErr)
+		app.startTips()
 		if themeErr != nil && app.flash == "" {
 			app.flash, app.flashErr = oneLine(themeErr.Error())+"; using the default theme", true
 			themeErr = nil
@@ -417,6 +421,7 @@ func (a *App) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return tea.Quit
 	}
 	a.flash = ""
+	a.seeKey(key)
 
 	switch {
 	case a.shell != nil:
@@ -707,6 +712,12 @@ func (a *App) render() string {
 		}
 	}
 	status += a.singleHostNote()
+	switch {
+	case a.flash == "" && a.welcome:
+		status = a.withWelcome(status)
+	case a.flash == "":
+		status = a.withTip(status)
+	}
 	if a.flash != "" {
 		st := render.Bold
 		if a.flashErr {
@@ -1054,7 +1065,7 @@ func (a *App) helpRows() (string, []action) {
 		keyAction("y", "copy the selected row's name, ID, image, IP or path to the clipboard (y again copies the first)"),
 		keyAction("C", "choose a color theme, previewed as you move"),
 		keyAction("H", "with several hosts: show all of them, then each one by itself; Images, Volumes, Networks, System, Map and prune show the picked host"),
-		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, icons, mouse, config file location"),
+		keyAction("o", "settings: theme, Docker context, editor, CPU graph, host panel, proxy config, update check, alerts, tips, icons, mouse, config file location"),
 		keyAction("I", "system: the daemon's host, engine versions, usage and docker system df"),
 		keyAction("M", "map: which domains reach which containers through reverse proxies, and the networks that join them"),
 		keyAction("ctrl+r", "refresh now"),

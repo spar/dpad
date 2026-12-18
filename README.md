@@ -285,9 +285,9 @@ browser. Click a domain, proxy, container or network to trace its paths.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/settings.svg" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, icons, mouse setting and config file" width="100%"><br>
+      <img src="docs/images/settings.svg" alt="Settings screen listing the theme, Docker context, editor, CPU graph style, host panel, alerts, tips, icons, mouse setting and config file" width="100%"><br>
       <b>Settings</b><br>
-      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, update check, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config, update check or icon mode. Theme, editor, graph style, host panel, proxy config, update check and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
+      <sub><code>o</code> lists the theme, Docker context, editor, CPU graph style (braille, bars, meter or off), host panel, proxy config, update check, alerts, tips, icons, mouse setting and config file. <code>enter</code> on a row opens its picker or cycles the graph style, host panel, proxy config, update check, alerts, tips or icon mode. Theme, editor, graph style, host panel, proxy config, update check, alerts, tips and icons are saved to <code>config.yaml</code>; a context choice lasts for the session.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/system.svg" alt="System screen with host and engine details, CPU, memory and disk usage, a docker system df table and the host's temperature sensors" width="100%"><br>
@@ -403,7 +403,7 @@ would type `docker`:
 | `X` | preview a prune, then remove exactly what it lists |
 | `c` | choose a Docker context |
 | `C` | choose a color theme, previewed live |
-| `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, icons, mouse, config file location |
+| `o` | settings: theme, Docker context, editor, CPU graph style, host panel, proxy config, update check, alerts, tips, icons, mouse, config file location |
 | `ctrl+r` | refresh, and recheck Compose drift |
 | `:` / `ctrl+p` | command palette: search every action of the current view and run it |
 | `?` / `q` | help for the current view / quit |

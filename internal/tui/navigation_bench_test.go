@@ -68,3 +68,19 @@ func BenchmarkNavigationRefresh(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkNavigationFrameTips(b *testing.B) {
+	a := navigationApp(b, 0)
+	a.tips = true
+	b.ReportAllocs()
+	i := 0
+	for b.Loop() {
+		direction := "j"
+		if i%20 >= 10 {
+			direction = "k"
+		}
+		a.handleKey(key(direction))
+		a.View()
+		i++
+	}
+}
