@@ -78,6 +78,8 @@ overview, installation and screenshots, see the [README](../README.md).
 Keys you bind in the [config file](#custom-commands) appear in `?` help and the
 command palette for the tabs they apply to. When help is taller than the
 window, `↑`/`↓` and `pgup`/`pgdn` scroll it and any other key closes it.
+Help ends with the dpad logo and the version you're running; the settings
+screen shows them too, under its rows, when the window has room.
 
 ### Command palette
 

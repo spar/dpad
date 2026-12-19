@@ -108,6 +108,10 @@ func configPath() string {
 	return path
 }
 
+func (m *settingsMenu) View() string {
+	return withLogo(m.list.View(), m.width, m.height)
+}
+
 func (m *settingsMenu) Status() string { return "Settings" }
 
 func (m *settingsMenu) Footer() string {
