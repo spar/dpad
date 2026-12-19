@@ -131,6 +131,7 @@ Any command or flag dp doesn't handle itself is passed through to docker
 			}
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			tui.Version = buildVersion()
 			if specs := tuiHosts(); len(specs) > 0 {
 				ctx := cmd.Context()
 				if ctx == nil {

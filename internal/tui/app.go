@@ -1004,10 +1004,14 @@ func hints(pairs ...string) string {
 // helpOverflow is how many help rows don't fit the body, 0 when all do.
 func (a *App) helpOverflow() int {
 	_, help := a.helpRows()
-	if len(help)+3 <= a.bodyHeight() {
+	n := len(help)
+	if logoMock == "b" {
+		n += len(logoRows) + 1
+	}
+	if n+3 <= a.bodyHeight() {
 		return 0
 	}
-	return len(help) - max(a.bodyHeight()-2, 1)
+	return n - max(a.bodyHeight()-2, 1)
 }
 
 // helpView shows the keys for the current screen. When they don't fit, the
@@ -1015,9 +1019,12 @@ func (a *App) helpOverflow() int {
 func (a *App) helpView() string {
 	title, help := a.helpRows()
 	lines := strings.Split(helpTable(title, help, a.width), "\n")
+	if logoMock == "b" {
+		lines = append(append(lines, ""), strings.Split(indent(logoLines()), "\n")...)
+	}
 	over := a.helpOverflow()
 	if over == 0 {
-		return strings.Join(lines, "\n") + "\n\n" + render.Dim.Render("press any key to close")
+		return a.helpLogo(strings.Join(lines, "\n") + "\n\n" + render.Dim.Render("press any key to close"))
 	}
 	top := min(a.helpTop, over)
 	rows := lines[1+top : min(1+top+max(a.bodyHeight()-2, 1), len(lines))]
@@ -1025,7 +1032,17 @@ func (a *App) helpView() string {
 	if top == over {
 		hint = "↑↓ scroll · any other key closes"
 	}
-	return lines[0] + "\n" + strings.Join(rows, "\n") + "\n" + render.Dim.Render(hint)
+	return a.helpLogo(lines[0] + "\n" + strings.Join(rows, "\n") + "\n" + render.Dim.Render(hint))
+}
+
+func (a *App) helpLogo(v string) string {
+	switch logoMock {
+	case "a":
+		return withSignature(v, a.width)
+	case "c":
+		return withCorner(v, a.width)
+	}
+	return v
 }
 
 func (a *App) helpRows() (string, []action) {
