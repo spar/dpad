@@ -1004,17 +1004,18 @@ func hints(pairs ...string) string {
 // helpOverflow is how many help rows don't fit the body, 0 when all do.
 func (a *App) helpOverflow() int {
 	_, help := a.helpRows()
-	if len(help)+3 <= a.bodyHeight() {
+	rows := len(help) + logoHeight
+	if rows+3 <= a.bodyHeight() {
 		return 0
 	}
-	return len(help) - max(a.bodyHeight()-2, 1)
+	return rows - max(a.bodyHeight()-2, 1)
 }
 
-// helpView shows the keys for the current screen. When they don't fit, the
-// rows scroll under the header.
+// helpView shows the keys for the current screen, then the logo. When they
+// don't fit, the rows scroll under the header.
 func (a *App) helpView() string {
 	title, help := a.helpRows()
-	lines := strings.Split(helpTable(title, help, a.width), "\n")
+	lines := append(strings.Split(helpTable(title, help, a.width), "\n"), logoBlock(a.width)...)
 	over := a.helpOverflow()
 	if over == 0 {
 		return strings.Join(lines, "\n") + "\n\n" + render.Dim.Render("press any key to close")

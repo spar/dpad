@@ -98,6 +98,7 @@ func run(args []string) int {
 }
 
 func newRoot() *cobra.Command {
+	tui.Version = buildVersion()
 	root := &cobra.Command{
 		Use:   "dp",
 		Short: "dpad: stop juggling docker ps, stats and logs, for Docker and Podman.",
