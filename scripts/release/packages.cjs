@@ -242,9 +242,8 @@ ReleaseNotesUrl: ${homepage}/releases/tag/${tag}
   };
 }
 
-// Commits the manifests to a branch of the fork, cut from upstream's master,
-// and opens a pull request against microsoft/winget-pkgs. github must be
-// authenticated as the fork's owner.
+// Commits the manifests to a branch of the fork and opens a pull request
+// against microsoft/winget-pkgs. github must be authenticated as the fork's owner.
 async function publishWinget({ github, core, tag, sumsFile, fork }) {
   const sums = parseSums(fs.readFileSync(sumsFile, 'utf8'));
   const { dir, files } = wingetManifests(tag, sums);
@@ -273,8 +272,11 @@ async function publishWinget({ github, core, tag, sumsFile, fork }) {
     return;
   }
 
-  const base = (await github.rest.git.getRef({ ...up, ref: 'heads/master' })).data.object.sha;
   const repo = { owner: fork, repo: up.repo };
+  // Cut the branch from the fork's master, however old: GitHub refuses a branch
+  // that brings workflow files new to the fork unless the token has the
+  // workflow scope. The manifests are new files, so an old base can't conflict.
+  const base = (await github.rest.git.getRef({ ...repo, ref: 'heads/master' })).data.object.sha;
   const tree = await github.rest.git.createTree({
     ...repo,
     base_tree: base,
