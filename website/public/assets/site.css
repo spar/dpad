@@ -98,7 +98,7 @@ h1 { font: 700 60px/1.08 var(--sans); letter-spacing: -0.03em; margin: 22px 0 18
 .lede { color: var(--muted); font-size: 19px; max-width: 62ch; margin: 0 0 32px; }
 
 .install { display: inline-block; text-align: left; width: min(680px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
-.tabs { display: flex; border-bottom: 1px solid var(--line); font: 13px var(--mono); }
+.tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); font: 13px var(--mono); }
 .tabs button { font: inherit; background: none; border: 0; cursor: pointer; padding: 9px 16px; color: var(--dim); }
 .tabs button:hover { color: var(--muted); }
 .tabs button.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--brand); }

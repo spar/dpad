@@ -11,17 +11,17 @@
 <meta property="og:url" content="https://dpad.sh/docs/getting-started/">
 <meta property="og:title" content="Get started with dpad, a terminal UI for Docker and Podman · dpad">
 <meta property="og:description" content="Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.">
-<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=0b2c6dc1d2">
+<meta property="og:image" content="https://dpad.sh/assets/og-image.png?v=b4ca4e4124">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="dpad, a colorful terminal UI for the docker CLI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e1f">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'sha256-F3PTjDnyzEQ3PAtS&#43;GmScgTuEbTqUU2yriLJBfgp12o='; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/logo.svg?v=0b2c6dc1d2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=0b2c6dc1d2">
+<link rel="icon" href="/assets/logo.svg?v=b4ca4e4124" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=b4ca4e4124">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=0b2c6dc1d2">
+<link rel="stylesheet" href="/assets/site.css?v=b4ca4e4124">
 
 <script>(function () {
   var root = document.documentElement;
@@ -30,7 +30,7 @@
     if (localStorage.getItem('dpad-theme') === 'light') root.setAttribute('data-theme', 'light');
   } catch (e) {}
 })();</script>
-<script src="/assets/site.js?v=0b2c6dc1d2" defer></script>
+<script src="/assets/site.js?v=b4ca4e4124" defer></script>
 <script type="application/ld+json">
 [
   {
@@ -46,10 +46,10 @@
       "name": "dpad",
       "url": "https://dpad.sh/"
     },
-    "dateModified": "2026-12-17",
+    "dateModified": "2026-12-31",
     "description": "Install dpad on macOS, Linux or Windows, open the terminal UI for Docker or Podman with dp, and learn the tabs and keys you need on the first day.",
     "headline": "Getting started",
-    "image": "https://dpad.sh/assets/og-image.png?v=0b2c6dc1d2",
+    "image": "https://dpad.sh/assets/og-image.png?v=b4ca4e4124",
     "inLanguage": "en",
     "isPartOf": {
       "@type": "WebSite",
@@ -89,7 +89,7 @@
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="/"><img src="/assets/logo.svg?v=0b2c6dc1d2" alt="" width="34" height="34">dpad</a>
+  <a class="brand" href="/"><img src="/assets/logo.svg?v=b4ca4e4124" alt="" width="34" height="34">dpad</a>
   <ul>
     <li><a href="/#install">Install</a></li>
     <li><a href="/#features">Features</a></li>
@@ -140,7 +140,7 @@
 <article class="prose">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a> <span>›</span> Getting started</nav>
   <h1>Getting started</h1>
-  <p class="updated">Updated 17 December 2026</p>
+  <p class="updated">Updated 31 December 2026</p>
 <p class="lead">dpad installs one program with two names, <code>dpad</code> and the short <code>dp</code>. Run <code>dp</code> on its own for the full-screen terminal UI, or use it in place of <code>docker</code> for everyday commands.</p>
 
 <h2>What you need</h2>
@@ -158,6 +158,10 @@
 <div class="install"><div class="cmd"><code><span class="p">$</span>curl -fsSL https://dpad.sh/install | sh</code><button type="button" class="copy">copy</button></div></div>
 <p>The script picks amd64 or arm64, checks the download against the release's SHA-256 checksum and installs into <code>~/.local/bin</code> for your user. If your shell can't find <code>dp</code> afterwards, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell profile. Run the same command again to upgrade. <code>dpad.sh/install</code> redirects to <a href="https://github.com/spar/dpad/blob/main/scripts/install.sh">scripts/install.sh</a> on GitHub, so you can read it first.</p>
 
+<h3>Windows with winget</h3>
+<div class="install"><div class="cmd"><code><span class="p">&gt;</span>winget install spar.dpad</code><button type="button" class="copy">copy</button></div></div>
+<p>This adds the <code>dp</code> command only, not <code>dpad</code>. If your shell can't find <code>dp</code> afterwards, open a new terminal. Upgrade later with <code>winget upgrade spar.dpad</code>. Microsoft reviews each version before it appears, so winget can be a few releases behind.</p>
+
 <h3>Windows with Scoop</h3>
 <div class="install"><div class="cmd"><code><span class="p">&gt;</span>scoop bucket add spar https://github.com/spar/scoop-bucket; scoop install spar/dpad</code><button type="button" class="copy">copy</button></div></div>
 
@@ -170,7 +174,7 @@
 <h2>Open the TUI</h2>
 <div class="install"><div class="cmd"><code><span class="p">$</span>dp</code><button type="button" class="copy">copy</button></div></div>
 <p>dp connects to the same daemon as <code>docker</code>: it follows <code>DOCKER_HOST</code>, <code>DOCKER_CONTEXT</code> and your current Docker context. There is nothing to configure.</p>
-<figure><img src="/assets/shots/containers.svg?v=0b2c6dc1d2" width="1348" height="634" loading="lazy" alt="The Containers tab: the host panel, then colored states, health, ports, and a CPU graph and memory for each running container"><figcaption>The Containers tab, the first thing you see. The host panel on top shows the machine Docker runs on.</figcaption></figure>
+<figure><img src="/assets/shots/containers.svg?v=b4ca4e4124" width="1348" height="634" loading="lazy" alt="The Containers tab: the host panel, then colored states, health, ports, and a CPU graph and memory for each running container"><figcaption>The Containers tab, the first thing you see. The host panel on top shows the machine Docker runs on.</figcaption></figure>
 
 <h3>The tabs</h3>
 <table>
