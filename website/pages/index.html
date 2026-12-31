@@ -2,7 +2,7 @@
 title: dpad: stop juggling docker ps, stats and logs, for Docker and Podman
 description: dpad (dp) is an open source terminal UI and CLI for Docker and Podman: live container stats, multi-container logs and Compose project controls.
 og: A terminal UI and CLI for Docker and Podman: live stats with sparklines, logs from many containers in one stream and Compose project controls. Anything else goes straight to docker.
-updated: 2026-12-07
+updated: 2026-12-31
 layout: bare
 -->
 <main class="home">
@@ -14,11 +14,13 @@ layout: bare
   <div class="install" data-tabs>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" class="on" aria-selected="true" data-tab="brew">Homebrew</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="winget">winget</button>
       <button type="button" role="tab" aria-selected="false" data-tab="scoop">Scoop</button>
       <button type="button" role="tab" aria-selected="false" data-tab="sh">Script</button>
       <button type="button" role="tab" aria-selected="false" data-tab="ps">PowerShell</button>
     </div>
     <div class="cmd" data-panel="brew"><code><span class="p">$</span>brew install spar/tap/dpad</code><button type="button" class="copy">copy</button></div>
+    <div class="cmd" data-panel="winget" hidden><code><span class="p">&gt;</span>winget install spar.dpad</code><button type="button" class="copy">copy</button></div>
     <div class="cmd" data-panel="scoop" hidden><code><span class="p">&gt;</span>scoop bucket add spar https://github.com/spar/scoop-bucket; scoop install spar/dpad</code><button type="button" class="copy">copy</button></div>
     <div class="cmd" data-panel="sh" hidden><code><span class="p">$</span>curl -fsSL https://dpad.sh/install | sh</code><button type="button" class="copy">copy</button></div>
     <div class="cmd" data-panel="ps" hidden><code><span class="p">&gt;</span>irm https://dpad.sh/install.ps1 | iex</code><button type="button" class="copy">copy</button></div>
@@ -134,6 +136,7 @@ layout: bare
     <tbody>
       <tr><td>macOS, Linux (Homebrew)</td><td><code><span class="p">$</span> brew install spar/tap/dpad</code></td></tr>
       <tr><td>macOS, Linux (script)</td><td><code><span class="p">$</span> curl -fsSL https://dpad.sh/install | sh</code></td></tr>
+      <tr><td>Windows (winget)</td><td><code><span class="p">&gt;</span> winget install spar.dpad</code></td></tr>
       <tr><td>Windows (Scoop)</td><td><code><span class="p">&gt;</span> scoop bucket add spar https://github.com/spar/scoop-bucket</code><br><code><span class="p">&gt;</span> scoop install spar/dpad</code></td></tr>
       <tr><td>Windows (PowerShell script)</td><td><code><span class="p">&gt;</span> irm https://dpad.sh/install.ps1 | iex</code></td></tr>
     </tbody>
