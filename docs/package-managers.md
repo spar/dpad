@@ -6,7 +6,7 @@ Each release updates these packages from the release's `SHA256SUMS`:
 |---|---|---|
 | Homebrew (macOS, Linux) | [spar/homebrew-tap](https://github.com/spar/homebrew-tap), `Formula/dpad.rb` | `brew install spar/tap/dpad` |
 | Scoop (Windows) | [spar/scoop-bucket](https://github.com/spar/scoop-bucket), `bucket/dpad.json` | `scoop bucket add spar https://github.com/spar/scoop-bucket` then `scoop install spar/dpad` |
-| winget (Windows) | [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), `manifests/s/spar/dpad`, not published yet (see [winget](#winget)) | `winget install spar.dpad` |
+| winget (Windows) | [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), `manifests/s/spar/dpad` | `winget install spar.dpad` |
 | AUR (Arch Linux) | `dpad-bin`, not published yet (see [AUR](#aur)) | `yay -S dpad-bin` (or any AUR helper) |
 
 Homebrew, Scoop and the AUR install the prebuilt binaries as `dpad` plus a `dp`

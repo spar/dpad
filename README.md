@@ -36,13 +36,14 @@ brew install spar/tap/dpad
 ## Install
 
 dpad needs a running Docker engine or Podman. It uses the `docker` CLI when
-it's installed and `podman` otherwise. Every method installs both `dpad` and
-the short `dp` command. Pick one line:
+it's installed and `podman` otherwise. Homebrew, Scoop and the install scripts
+add both `dpad` and the short `dp` command; winget adds `dp` only. Pick one line:
 
 | Platform | Method | Command |
 | --- | --- | --- |
 | macOS, Linux | [Homebrew](#homebrew) | `brew install spar/tap/dpad` |
 | macOS, Linux, WSL2 | [Install script](#install-scripts) | `curl -fsSL https://dpad.sh/install \| sh` |
+| Windows | [winget](#winget) | `winget install spar.dpad` |
 | Windows | [Scoop](#scoop) | `scoop bucket add spar https://github.com/spar/scoop-bucket; scoop install spar/dpad` |
 | Windows | [PowerShell script](#install-scripts) | `irm https://dpad.sh/install.ps1 \| iex` |
 | Any | [Release archive](#release-archives), [`go install`](#from-source) or [source](#from-source) | see below |
@@ -56,6 +57,16 @@ brew install spar/tap/dpad
 ```
 
 Upgrade with `brew upgrade dpad`.
+
+### winget
+
+```powershell
+winget install spar.dpad
+```
+
+Upgrade with `winget upgrade spar.dpad`. Microsoft reviews each version before
+it appears, so winget can be a few releases behind. If your shell can't find
+`dp` after installing, open a new terminal.
 
 ### Scoop
 
@@ -491,7 +502,7 @@ Task guides and comparisons are on the website: [dpad.sh/docs](https://dpad.sh/d
 - **[Running locally](docs/local-development.md):** prerequisites for macOS, Linux and Windows, building, installing, troubleshooting.
 - **[Demo environment](testenv/README.md):** what each demo container shows, plus a guided feature tour.
 - **[Self-hosted CI runners](docs/self-hosted-runner.md):** running CI on your own Docker hosts with the shared runners from gh-private-runners.
-- **[Package managers](docs/package-managers.md):** how releases update the Homebrew tap and Scoop bucket (and the AUR package once it is set up), and their one-time setup.
+- **[Package managers](docs/package-managers.md):** how releases update the Homebrew tap, Scoop bucket and winget package (and the AUR package once it is set up), and their one-time setup.
 
 ## Contributing
 
