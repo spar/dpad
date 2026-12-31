@@ -1,5 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { parseSums, formula, scoop, pkgbuild, srcinfo, wingetManifests, publishWinget } = require('./packages.cjs');
 
 const names = ['darwin-amd64.tar.gz', 'darwin-arm64.tar.gz', 'linux-amd64.tar.gz',
@@ -63,12 +66,14 @@ test('rejects missing assets and odd tags', () => {
   assert.throws(() => scoop('main', sums), /unexpected release tag/);
 });
 
-test('skips a winget release while an earlier submission is still open', async () => {
-  const fs = require('node:fs');
-  const os = require('node:os');
-  const path = require('node:path');
+function writeSums() {
   const sumsFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dpad-')), 'SHA256SUMS');
   fs.writeFileSync(sumsFile, names.map((n, i) => `${hash(i)}  ${n}`).join('\n') + '\n');
+  return sumsFile;
+}
+
+test('skips a winget release while an earlier submission is still open', async () => {
+  const sumsFile = writeSums();
   const queries = [];
   const created = [];
   const notFound = () => Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }));
@@ -87,4 +92,34 @@ test('skips a winget release while an earlier submission is still open', async (
   assert.deepEqual(queries, ['repo:microsoft/winget-pkgs is:pr is:open author:spar "spar.dpad" in:title']);
   assert.equal(created.length, 0);
   assert.match(info[0], /pull\/1$/);
+});
+
+test('cuts the winget branch from the fork, which can be behind upstream', async () => {
+  const masters = { spar: 'fork-sha', microsoft: 'upstream-sha' };
+  const calls = {};
+  const record = (name, data) => async (args) => { calls[name] = args; return { data }; };
+  const github = {
+    rest: {
+      repos: { getContent: async ({ path }) => {
+        if (path === 'manifests/s/spar/dpad') return { data: [] };
+        throw Object.assign(new Error('Not Found'), { status: 404 });
+      } },
+      search: { issuesAndPullRequests: async () => ({ data: { items: [] } }) },
+      git: {
+        getRef: async ({ owner }) => ({ data: { object: { sha: masters[owner] } } }),
+        createTree: record('tree', { sha: 'tree-sha' }),
+        createCommit: record('commit', { sha: 'commit-sha' }),
+        createRef: record('ref', {}),
+      },
+      pulls: { create: record('pull', { html_url: 'https://github.com/microsoft/winget-pkgs/pull/2' }) },
+    },
+  };
+  await publishWinget({ github, core: { info: () => {} }, tag: 'v1.2.3', sumsFile: writeSums(), fork: 'spar' });
+  assert.equal(calls.tree.base_tree, 'fork-sha');
+  assert.deepEqual(calls.commit.parents, ['fork-sha']);
+  assert.equal(calls.ref.owner, 'spar');
+  assert.equal(calls.ref.sha, 'commit-sha');
+  assert.equal(calls.pull.owner, 'microsoft');
+  assert.equal(calls.pull.head, 'spar:spar.dpad-1.2.3');
+  assert.equal(calls.pull.title, 'New version: spar.dpad version 1.2.3');
 });

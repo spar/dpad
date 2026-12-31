@@ -23,7 +23,7 @@ workflow downloads `SHA256SUMS` from the release and renders the manifests with
 - The Homebrew formula and Scoop manifest are committed to their repositories
   through the GitHub API with the `PACKAGES_TOKEN` secret.
 - The winget manifests (schema 1.28.0) are committed to a new branch of the
-  `spar/winget-pkgs` fork, cut from upstream `master`, and a pull request is
+  `spar/winget-pkgs` fork, cut from the fork's own `master`, and a pull request is
   opened against microsoft/winget-pkgs with the `WINGET_TOKEN` secret. The step
   does nothing if that version is already upstream or any dpad pull request is
   still open there, so a release made while one is under review is not
@@ -67,9 +67,9 @@ gh workflow run packages.yml --repo spar/dpad -f tag=v0.4.0
    `spar/winget-pkgs`.
 2. Create a [classic personal access token](https://github.com/settings/tokens/new)
    with the `public_repo` scope. Fine-grained tokens cannot open pull requests
-   on repositories you don't own. Add the `workflow` scope too if branch creation
-   fails with a permissions error, which happens when upstream changed workflow
-   files.
+   on repositories you don't own. The token doesn't need the `workflow` scope,
+   and the fork doesn't need syncing: branches start from the fork's own
+   `master`, so they never bring in upstream's workflow changes.
 3. Save it as an Actions secret:
 
    ```sh
