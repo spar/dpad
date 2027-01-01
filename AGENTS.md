@@ -29,6 +29,7 @@ Setup instructions for macOS, Linux and Windows are in
 | `themes/` | built-in color themes, one YAML file each, embedded in the binary |
 | `testenv/` | demo compose environment (`make demo-up`) |
 | `scripts/screenshots/` | regenerates `docs/images` from the demo (`make screenshots`) |
+| `scripts/promo/` | the promo video and the code that renders it; its empty `go.mod` keeps the video out of `go install` downloads |
 | `website/` | the dpad.sh site: page sources in `pages/`, built into plain HTML in `public/` by `make website`, served by Cloudflare ([docs/website.md](docs/website.md)) |
 
 ## Commands
