@@ -29,7 +29,10 @@ brew install spar/tap/dpad
 
 **[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Commands](#commands) · [Compared with other tools](#compared-with-other-tools) · [Docs](#documentation)**
 
-<img src="docs/images/demo.svg" alt="dp terminal UI: live CPU graphs on the Containers tab, the Stats and Projects tabs, reviewing a Compose file edit, then following a Compose project's logs and filtering them by regex, the container details and the Map of proxy routes and networks" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/promo-still.webp">
+  <img src="docs/images/promo.webp" alt="Animated tour of the dp terminal UI: all containers in one list, the Containers, Stats, Projects and Logs tabs as floating layers, CPU and memory as 3D bars, a Compose project's logs filtered by regex, and the built-in themes" width="100%">
+</picture>
 
 </div>
 
