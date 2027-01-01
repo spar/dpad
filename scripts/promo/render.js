@@ -1,9 +1,11 @@
 // node render.js --music stay.mp3 [--out FILE] [--4k] [--size WxH] [--fps N] [--samples N] [--frame SECONDS]
+// node render.js --loop [--out FILE]
 const fs = require("fs");
 const http = require("http");
+const os = require("os");
 const path = require("path");
 const { once } = require("events");
-const { spawn } = require("child_process");
+const { execFileSync, spawn } = require("child_process");
 const { parseArgs } = require("util");
 const esbuild = require("esbuild");
 const { chromium } = require("playwright-core");
@@ -14,10 +16,24 @@ const MUSIC_START = 12.234; // seconds into the track, so its drop lands on beat
 const SECONDS = (BEATS * 60) / BPM;
 const FRAMES_PER_BROWSER = 600;
 
+// The README's silent loop: the start and end of each shot, in beats. It starts
+// on the full terminal, because that is what shows while the page loads, and
+// ends on the typed command that leads back to it.
+const LOOP_SHOTS = [
+  [7.6, 16],
+  [27.3, 34.6],
+  [37, 48.1],
+  [50, 59.1],
+  [1.6, 7.6],
+];
+const LOOP_FPS = 15;
+const LOOP_QUALITY = 50;
+
 const { values: args } = parseArgs({
   options: {
     music: { type: "string" },
-    out: { type: "string", default: "dpad-promo.mp4" },
+    out: { type: "string" },
+    loop: { type: "boolean", default: false },
     "4k": { type: "boolean", default: false },
     size: { type: "string" },
     fps: { type: "string", default: "60" },
@@ -25,7 +41,11 @@ const { values: args } = parseArgs({
     frame: { type: "string" },
   },
 });
-const [width, height] = (args.size ?? (args["4k"] ? "3840x2160" : "1920x1080")).split("x").map(Number);
+// The README column is 838 pixels wide, so the loop is twice that for sharp
+// text on high-density screens.
+const size = args.loop ? "1680x945" : args["4k"] ? "3840x2160" : "1920x1080";
+const out = args.out ?? (args.loop ? path.join(__dirname, "../../docs/images/promo.webp") : "dpad-promo.mp4");
+const [width, height] = (args.size ?? size).split("x").map(Number);
 const fps = Number(args.fps);
 const samples = Number(args.samples ?? (width > 1920 ? 48 : 24));
 const textScale = width > 1920 ? 3 : 1;
@@ -70,13 +90,13 @@ async function open(port) {
   return { browser, page };
 }
 
-async function draw(page, seconds) {
+async function draw(page, seconds, type = "image/jpeg") {
   const data = await page.evaluate(
-    ([t, n, f]) => {
+    ([t, n, f, type]) => {
       renderAt(t, n, f);
-      return lost() ? null : grab("image/jpeg", 0.97);
+      return lost() ? null : grab(type, 0.97);
     },
-    [seconds, samples, fps],
+    [seconds, samples, fps, type],
   );
   if (!data) throw new Error(`the browser lost its GPU context at ${seconds.toFixed(2)}s`);
   return Buffer.from(data, "base64");
@@ -93,10 +113,30 @@ function encoder() {
       ...(args.music ? ["-ss", MUSIC_START, "-i", args.music, "-map", "0:v", "-map", "1:a", "-af", audio] : []),
       ...["-t", SECONDS, "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"],
       ...["-c:v", "libx264", "-preset", "slow", "-crf", "18", ...bt709],
-      ...["-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", args.out],
+      ...["-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out],
     ].map(String),
     { stdio: ["pipe", "inherit", "inherit"] },
   );
+}
+
+async function loop(port) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "promo-loop-"));
+  const { browser, page } = await open(port);
+  const beat = 60 / BPM;
+  const times = LOOP_SHOTS.flatMap(([from, to]) =>
+    Array.from({ length: Math.round((to - from) * beat * LOOP_FPS) }, (_, i) => from * beat + i / LOOP_FPS),
+  );
+  const files = [];
+  for (const [i, seconds] of times.entries()) {
+    files.push(path.join(dir, `${String(i).padStart(4, "0")}.png`));
+    fs.writeFileSync(files[i], await draw(page, seconds, "image/png"));
+  }
+  await browser.close();
+  // -kmax 1 stores every frame whole. Frames stored as changes leave faint
+  // boxes behind in the plain background.
+  const frame = ["-lossy", "-q", LOOP_QUALITY, "-m", 6, "-d", Math.round(1000 / LOOP_FPS)];
+  execFileSync("img2webp", ["-loop", 0, "-kmin", 0, "-kmax", 1, "-sharp_yuv", ...frame, ...files, "-o", out].map(String));
+  fs.rmSync(dir, { recursive: true });
 }
 
 async function main() {
@@ -104,8 +144,14 @@ async function main() {
   const { port } = server.address();
   if (args.frame) {
     const { browser, page } = await open(port);
-    fs.writeFileSync(args.out, await draw(page, Number(args.frame)));
+    fs.writeFileSync(out, await draw(page, Number(args.frame)));
     await browser.close();
+    server.close();
+    return;
+  }
+
+  if (args.loop) {
+    await loop(port);
     server.close();
     return;
   }

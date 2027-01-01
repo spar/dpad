@@ -34,8 +34,15 @@ the browser's path if it isn't Google Chrome in its usual place.
 ## The README loop
 
 `docs/images/promo.webp`, at the top of the README, is a silent 21-second loop
-cut from the video, because GitHub doesn't play README videos on its own. After
-changing the video, run `./loop.py` to cut it again; it needs ffmpeg and Pillow.
+of the video's main shots, because GitHub doesn't play README videos on its own.
+It is rendered straight from the scene at twice the README's width, so the
+terminal text is sharp on high-density screens. Cutting it from the 1080p video
+looks soft. It needs `img2webp` (`brew install webp`):
+
+```bash
+node render.js --loop
+```
+
 Readers who ask their system for reduced motion see
 `docs/images/promo-still.webp` instead.
 
