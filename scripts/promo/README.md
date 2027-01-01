@@ -31,6 +31,14 @@ node render.js --frame 33 --out still.jpg  # one frame, 33 seconds in
 On an M2 Pro, 1080p takes about two minutes and 4K about six. Set `CHROME` to
 the browser's path if it isn't Google Chrome in its usual place.
 
+## The README loop
+
+`docs/images/promo.webp`, at the top of the README, is a silent 21-second loop
+cut from the video, because GitHub doesn't play README videos on its own. After
+changing the video, run `./loop.py` to cut it again; it needs ffmpeg and Pillow.
+Readers who ask their system for reduced motion see
+`docs/images/promo-still.webp` instead.
+
 ## How it works
 
 - `main.js` draws the scene with [three.js](https://threejs.org/). Every cut is
