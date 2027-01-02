@@ -44,6 +44,9 @@ func (a *App) screens() []screen {
 	if a.editorPicker != nil {
 		open = append(open, a.editorPicker)
 	}
+	if a.logSources != nil {
+		open = append(open, a.logSources)
+	}
 	if a.alertProjects != nil {
 		open = append(open, a.alertProjects)
 	}

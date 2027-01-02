@@ -511,7 +511,21 @@ podman-compose made is left empty.
 Press `space` on a project row to collapse or expand it, or `enter` to follow its
 containers' logs with colored name prefixes. Lines appear as they arrive; regex
 filtering and scrolling work as in single-container logs. Each container starts
-with its last 500 lines, sharing the 5,000-line viewer buffer. Project log sessions
+with its last 500 lines, sharing the 5,000-line viewer buffer.
+
+When one container drowns out the rest, press `H` for the list of containers in
+the logs, noisiest in the last minute first, with how many lines each has in the
+buffer. `space` hides or shows the selected one, `a` shows all of them again and
+`esc` returns to the logs. To hide the container a line came from without the
+list, put the cursor on the line with `y` or a click and press `H`; as `y` starts
+on the newest line on screen, `y` `H` hides whatever just logged. The status
+line counts the hidden containers. They stay hidden, by name, when they are
+recreated, until you close the viewer. Copying and saving leave hidden lines
+out. Their lines are still buffered, so showing a container brings back what it
+logged, but they are the first to go when the buffer is full and never push out
+the lines of the other containers.
+
+Project log sessions
 follow Compose labels as containers are added, scaled down, recreated, or
 restarted. The existing Docker event subscription and ten-second polling fallback
 update membership. Empty projects stay open waiting for new containers.

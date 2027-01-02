@@ -238,6 +238,7 @@ saved current context.
 - Every container gets a stable color; stderr lines are marked with `┃`.
 - Log levels are highlighted in plain text, JSON, logfmt and nginx formats.
 - Press `/` to filter by regular expression. Matches are highlighted and new lines are filtered as they arrive.
+- In project logs, `H` lists the containers, noisiest first, and `space` hides one that drowns out the rest.
 - `w` wraps long lines and `t` shows timestamps.
 - `y` puts a cursor on the newest line: `y` again copies it, `v` or `shift+↑↓` selects a range, and a mouse click or drag works too. `Y` copies every line the filter shows.
 - `ctrl+s` saves the lines on screen, filter applied, to a plain text file for a bug report.

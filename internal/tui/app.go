@@ -82,6 +82,7 @@ type App struct {
 	themePicker     *themePicker
 	editorPicker    *editorPicker
 	alertProjects   *alertProjectsPicker
+	logSources      *logSourcePicker
 	settings        *settingsMenu
 	systemView      *systemView
 	mapView         *mapView
@@ -1102,6 +1103,7 @@ var paletteHelp = action{keys: ": / ctrl+p", help: "command palette: search the 
 var logsHelp = []action{
 	keyAction("/", "filter buffered lines by regular expression (enter keeps, esc cancels)"),
 	keyAction("ctrl+l", "clear the filter"),
+	keyAction("H", "in project logs: choose containers to hide, noisiest first; while selecting a line, hide the container it came from"),
 	keyAction("w", "wrap long lines (off: ←→ pans)"),
 	keyAction("t", "show timestamps"),
 	keyAction("J", "show JSON lines as written, or as time, level, message and key=value fields"),

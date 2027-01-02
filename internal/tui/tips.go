@@ -23,6 +23,7 @@ var generalTips = []tip{
 var logsTips = []tip{
 	{"y", "selects lines to copy, v marks a range"},
 	{"ctrl+s", "saves the shown lines to a file"},
+	{"H", "hides noisy containers in project logs"},
 	{"/", "filters lines by regular expression"},
 	{"w", "wraps long lines"},
 }
