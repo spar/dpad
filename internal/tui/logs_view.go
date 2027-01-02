@@ -36,6 +36,7 @@ type (
 		line    docker.LogLine
 		width   int // display width of line.Text
 		matches bool
+		hidden  bool // its container is hidden
 		// raw is the line as the container wrote it when line.Text shows
 		// it restructured from JSON; empty otherwise.
 		raw string
@@ -54,6 +55,9 @@ type (
 	}
 )
 
+// shown reports whether the line is on screen or can be scrolled to.
+func (l bufferedLog) shown() bool { return l.matches && !l.hidden }
+
 // LogsView follows container logs in a scrollable, filterable pane.
 type LogsView struct {
 	name          string
@@ -63,7 +67,8 @@ type LogsView struct {
 	errc          chan error
 	cancel        context.CancelFunc
 	lines         []bufferedLog
-	shown         []int // buffer index of each line the filter keeps
+	shown         []int           // buffer index of each line the filter keeps
+	hidden        map[string]bool // containers whose lines are not shown
 	sel           logSelection
 	vp            logScroll
 	ended         bool
@@ -246,7 +251,7 @@ func (v *LogsView) buffered(line docker.LogLine, raw string) bufferedLog {
 			raw, line.Text = line.Text, text
 		}
 	}
-	return bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line, raw), raw: raw}
+	return bufferedLog{line: line, width: ansi.StringWidth(line.Text), matches: v.matches(line, raw), hidden: v.hidden[line.Container], raw: raw}
 }
 
 // toggleRaw switches every buffered line between JSON as written and
@@ -290,15 +295,18 @@ func (v *LogsView) rebuild() {
 	shown := make([]int, 0, len(v.lines))
 	widths := make([]int, 0, len(v.lines))
 	for i, l := range v.lines {
-		if l.matches {
+		if l.shown() {
 			shown = append(shown, i)
 			widths = append(widths, render.LogLineWidth(l.line, v.prefixWidth, v.timestamps, l.width))
 		}
 	}
 	v.visible, v.shown = len(shown), shown
-	if len(shown) == 0 && v.query != "" {
+	switch {
+	case len(shown) == 0 && v.query != "":
 		v.vp.SetContentLines([]string{"no matching log lines"})
-	} else {
+	case len(shown) == 0 && len(v.hidden) > 0:
+		v.vp.SetContentLines([]string{"every line is from a hidden container · H shows them"})
+	default:
 		lines := v.lines
 		v.vp.SetLines(widths, func(i int) string { return v.text(lines[shown[i]].line) })
 	}
@@ -341,23 +349,10 @@ func (v *LogsView) Update(msg tea.Msg) tea.Cmd {
 		for _, line := range msg.lines {
 			v.lines = append(v.lines, v.buffered(line, ""))
 		}
-		if over := len(v.lines) - maxLogLines; over > 0 {
-			if !following {
-				visible := 0
-				for _, line := range v.lines[:over] {
-					if line.matches {
-						visible++
-					}
-				}
-				v.vp.SetYOffset(max(v.vp.YOffset()-visible, 0))
-				if v.animating {
-					v.target = max(v.target-visible, 0)
-				}
-			}
-			v.lines = v.lines[over:]
-			v.sel.cursor = max(v.sel.cursor-over, 0)
-			if v.sel.anchor >= 0 {
-				v.sel.anchor = max(v.sel.anchor-over, 0)
+		if gone := v.trim(); gone > 0 && !following {
+			v.vp.SetYOffset(max(v.vp.YOffset()-gone, 0))
+			if v.animating {
+				v.target = max(v.target-gone, 0)
 			}
 		}
 		v.rebuild()
@@ -521,6 +516,9 @@ func (v *LogsView) Status() string {
 		return v.notice
 	}
 	s := "logs: " + render.Accent.Render(v.name)
+	if len(v.hidden) > 0 {
+		s += " · " + render.Warn.Render(plural(len(v.hidden), "container")+" hidden")
+	}
 	if v.sel.on && len(v.shown) > 0 {
 		// The selection comes first: project details would push it off a narrow status line.
 		s += v.selectStatus()
@@ -566,9 +564,19 @@ func (v *LogsView) Footer() string {
 		return v.search.View() + " " + render.Dim.Render(logSearchHints)
 	}
 	if v.sel.on {
-		return fitHints(v.vp.width, []string{"esc", "cancel", "↑↓", "move", "v", "start range", "shift+↑↓", "extend", "y", "copy", "Y", "copy all shown", "?", "help"}, []string{"shift+↑↓", "Y"}, 1)
+		pairs := []string{"esc", "cancel", "↑↓", "move", "v", "start range", "shift+↑↓", "extend", "y", "copy"}
+		if v.prefixWidth > 0 {
+			pairs = append(pairs, "H", "hide container")
+		}
+		pairs = append(pairs, "Y", "copy all shown", "?", "help")
+		return fitHints(v.vp.width, pairs, []string{"shift+↑↓", "Y"}, 1)
 	}
-	return fitHints(v.vp.width, []string{"esc", "back", "/", "regex filter", "y", "copy", "w", "wrap", "t", "timestamps", "J", "json", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help"}, []string{"←→", "J", "t", "w"}, 1)
+	pairs := []string{"esc", "back", "/", "regex filter"}
+	if v.prefixWidth > 0 {
+		pairs = append(pairs, "H", "hide containers")
+	}
+	pairs = append(pairs, "y", "copy", "w", "wrap", "t", "timestamps", "J", "json", "ctrl+s", "save", "←→", "pan", "g/G", "top/follow", "?", "help")
+	return fitHints(v.vp.width, pairs, []string{"←→", "J", "t", "w", "g/G"}, 1)
 }
 
 func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
@@ -586,6 +594,9 @@ func (v *LogsView) handleKey(a *App, msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		case key == "y":
 			v.startSelect()
+			return nil
+		case key == "H":
+			v.openSources(a)
 			return nil
 		case key == "Y":
 			return v.copyShown(0, len(v.shown))
@@ -628,7 +639,7 @@ func (v *LogsView) save(dir string, now time.Time) string {
 	var b strings.Builder
 	n := 0
 	for _, l := range v.lines {
-		if l.matches {
+		if l.shown() {
 			b.WriteString(render.PlainLogLine(l.line, v.prefixWidth, v.timestamps))
 			b.WriteByte('\n')
 			n++

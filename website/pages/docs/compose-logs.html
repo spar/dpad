@@ -3,7 +3,7 @@ title: Follow logs from several Docker Compose services at once
 heading: Follow logs from several Compose services
 nav: Compose logs
 description: Stream logs from several containers, Compose services or whole projects in one view, with stable colors, log level highlighting and a live regex filter.
-updated: 2026-12-17
+updated: 2027-01-02
 order: 3
 related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
 -->
@@ -41,7 +41,12 @@ related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
     <tr><td><code>"level":"(warn|error)"</code></td><td>JSON warnings and errors</td></tr>
   </tbody>
 </table>
-<p>Patterns use Go's regular expression syntax, which has no lookahead, so filter for the lines you want rather than against the ones you don't. <kbd>enter</kbd> keeps the filter, <kbd>esc</kbd> while typing cancels the change, and <kbd>ctrl+l</kbd> clears it. An invalid pattern shows an error and keeps the last valid results. The filter searches the viewer's buffer, up to 5,000 lines; it doesn't fetch older logs.</p>
+<p>Patterns use Go's regular expression syntax, which has no lookahead, so filter for the lines you want rather than against the ones you don't. To leave out a whole container, <a href="#hide-a-noisy-container">hide it</a> instead. <kbd>enter</kbd> keeps the filter, <kbd>esc</kbd> while typing cancels the change, and <kbd>ctrl+l</kbd> clears it. An invalid pattern shows an error and keeps the last valid results. The filter searches the viewer's buffer, up to 5,000 lines; it doesn't fetch older logs.</p>
+
+<h3 id="hide-a-noisy-container">Hide a noisy container</h3>
+<p>When one container in a project drowns out the rest, press <kbd>H</kbd>. dp lists the containers in the logs, noisiest in the last minute first, so the one you want is usually already selected: <kbd>space</kbd> hides it and <kbd>esc</kbd> goes back to the logs. <kbd>space</kbd> again shows it, and <kbd>a</kbd> shows all of them.</p>
+<p>You can also hide a container from one of its lines. Click the line, or press <kbd>y</kbd> to put the cursor on the newest one, then press <kbd>H</kbd>.</p>
+<p>A hidden container stays hidden when it restarts or is recreated, until you close the viewer. Hiding works together with the filter, and copies and saves leave the hidden lines out. Hidden lines are the first to go when the buffer is full, so a container that keeps logging doesn't push out the lines you are reading.</p>
 
 <h3 id="json-logs">JSON logs</h3>
 <p>A line that is a JSON object reads like a plain log line in the viewer: the time in local time, the level, the message, then the other fields as <code>key=value</code> in their original order, such as <code>08:44:36.864 ERROR payment gateway timeout  order_id=97 amount=383.74</code>. Only the level word is colored. Press <kbd>J</kbd> to see the JSON as written. A filter matches either form, so <code>"level":"error"</code> still works, and copies and saves take the lines as shown.</p>
@@ -50,6 +55,7 @@ related: /docs/docker-stats/, /docs/events/, /docs/remote-docker-ssh/
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
+    <tr><td><kbd>H</kbd></td><td>Choose containers to hide (<a href="#hide-a-noisy-container">how</a>)</td></tr>
     <tr><td><kbd>w</kbd></td><td>Wrap long lines (otherwise <kbd>←</kbd> <kbd>→</kbd> pans)</td></tr>
     <tr><td><kbd>t</kbd></td><td>Show each line's timestamp in local time</td></tr>
     <tr><td><kbd>J</kbd></td><td>Show JSON log lines as written instead of as plain lines</td></tr>

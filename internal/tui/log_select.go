@@ -112,6 +112,11 @@ func (v *LogsView) selectKey(key string) (tea.Cmd, bool) {
 	case "Y":
 		v.endSelect()
 		return v.copyShown(0, len(v.shown)), true
+	case "H":
+		if v.prefixWidth == 0 {
+			return nil, false
+		}
+		v.hideSelected()
 	case "esc", "q":
 		v.endSelect()
 	case "/":
