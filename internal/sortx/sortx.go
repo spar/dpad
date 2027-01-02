@@ -116,9 +116,11 @@ func StatsByRates(items []docker.Stats, key Key, reverse bool, rates map[string]
 	})
 }
 
-// containerStateRank orders states so active containers come first.
+// containerStateRank orders states so active containers come first. Running and
+// restarting share a rank because a crash-looping container flips between them
+// every few seconds, and its row would jump up and down the list.
 var containerStateRank = map[container.ContainerState]int{
-	"running": 0, "restarting": 1, "paused": 2, "created": 3, "exited": 4, "dead": 5,
+	"running": 0, "restarting": 0, "paused": 1, "created": 2, "exited": 3, "dead": 4,
 }
 
 func Containers(items []container.Summary, key Key, reverse bool) {

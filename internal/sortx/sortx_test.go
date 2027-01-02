@@ -81,6 +81,32 @@ func TestContainersByStatus(t *testing.T) {
 	}
 }
 
+func TestContainersByStatusKeepsCrashLoopInPlace(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		want := []string{"api", "mailer", "web", "db", "old"}
+		if reverse {
+			slices.Reverse(want)
+		}
+		for _, state := range []container.ContainerState{"running", "restarting"} {
+			items := []container.Summary{
+				{Names: []string{"/old"}, State: "exited"},
+				{Names: []string{"/web"}, State: "running"},
+				{Names: []string{"/db"}, State: "paused"},
+				{Names: []string{"/mailer"}, State: state},
+				{Names: []string{"/api"}, State: "running"},
+			}
+			Containers(items, Status, reverse)
+			var got []string
+			for _, c := range items {
+				got = append(got, docker.ContainerName(c.Names))
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("mailer %s, reverse %v: got %v, want %v", state, reverse, got, want)
+			}
+		}
+	}
+}
+
 func TestImagesDanglingLast(t *testing.T) {
 	items := []image.Summary{
 		{ID: "1", Size: 5},
